@@ -84,9 +84,17 @@ export const EncryptedBackupModal: React.FC<Props> = ({
     setIsLoading(true);
     try {
       const snapshot = await restoreEncryptedBackup(fileContent, importPassword);
-      setSuccessMsg(
-        `Akun ${snapshot.accountId} (${snapshot.messages.length} pesan) berhasil dipulihkan!`
-      );
+      const count =
+        (snapshot.messages?.length || 0) +
+        Object.values(snapshot.directMessagesCache || {}).reduce(
+          (sum, a) => sum + (Array.isArray(a) ? a.length : 0),
+          0
+        ) +
+        Object.values(snapshot.groupMessages || {}).reduce(
+          (sum, a) => sum + (Array.isArray(a) ? a.length : 0),
+          0
+        );
+      setSuccessMsg(`Akun ${snapshot.accountId} (${count} pesan) berhasil dipulihkan!`);
       setTimeout(() => {
         onRestoreSuccess();
         onClose();

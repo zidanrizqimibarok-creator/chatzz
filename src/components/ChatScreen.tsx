@@ -1,8 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Contact, DisappearingTimer, Message, MessageReply, PinnedMessageInfo } from '../types';
+import { Contact, DisappearingTimer, GroupRoom, Message, MessageReply, PinnedMessageInfo } from '../types';
 import { WallpaperModal, WALLPAPER_PRESETS } from './Modals/WallpaperModal';
 import { DeleteMessageModal } from './Modals/DeleteMessageModal';
 import { ShareContactModal } from './Modals/ShareContactModal';
+import { ContactInfoModal } from './Modals/ContactInfoModal';
+import { ForwardModal } from './Modals/ForwardModal';
+import { RichMessageText } from './RichMessageText';
 import { EmojiSticker } from './EmojiSticker';
 import { EmojiEffectOverlay } from './EmojiEffectOverlay';
 import { ContactCardBubble, parseContactCardMessage } from './ContactCardBubble';
@@ -22,6 +25,7 @@ interface Props {
   myPin: string;
   contact: Contact;
   contacts: Contact[];
+  groups?: GroupRoom[];
   messages: Message[];
   isPartnerTyping?: boolean;
   onlinePeers?: Record<string, { name?: string; status: string; lastSeen: number }>;
@@ -42,6 +46,12 @@ interface Props {
   onPinMessage?: (msg: Message | null) => void;
   onSetDisappearingTimer?: (sec: DisappearingTimer) => void;
   onSelectSharedContact?: (pin: string, name: string) => void;
+  onEditNickname?: () => void;
+  onToggleMute?: () => void;
+  onTogglePinContact?: () => void;
+  onForwardMessage?: (text: string, targetPins: string[], targetGroupIds: string[]) => void;
+  onOpenPin?: (pin: string) => void;
+  onCopyPin?: (pin: string) => void;
   onDeleteMessageForEveryone: (timestamp: number) => void;
   onDeleteMessageForMe: (timestamp: number) => void;
   onClearChatHistory?: () => void;
@@ -69,6 +79,7 @@ export const ChatScreen: React.FC<Props> = ({
   myPin,
   contact,
   contacts,
+  groups = [],
   messages,
   isPartnerTyping,
   onlinePeers = {},
@@ -84,6 +95,12 @@ export const ChatScreen: React.FC<Props> = ({
   onPinMessage,
   onSetDisappearingTimer,
   onSelectSharedContact,
+  onEditNickname,
+  onToggleMute,
+  onTogglePinContact,
+  onForwardMessage,
+  onOpenPin,
+  onCopyPin,
   onDeleteMessageForEveryone,
   onDeleteMessageForMe,
   onClearChatHistory,
@@ -100,6 +117,8 @@ export const ChatScreen: React.FC<Props> = ({
   const [showPlusMenu, setShowPlusMenu] = useState(false);
   const [showHeaderMenu, setShowHeaderMenu] = useState(false);
   const [isShareContactOpen, setIsShareContactOpen] = useState(false);
+  const [isContactInfoOpen, setIsContactInfoOpen] = useState(false);
+  const [forwardText, setForwardText] = useState<string | null>(null);
   const [clockText, setClockText] = useState(() => formatClockTime(Date.now()));
   const [canvasEffect, setCanvasEffect] = useState<CanvasEmojiEffectSpec | null>(null);
 
@@ -184,7 +203,7 @@ export const ChatScreen: React.FC<Props> = ({
     if (effectClearTimerRef.current) clearTimeout(effectClearTimerRef.current);
     effectClearTimerRef.current = setTimeout(() => {
       setCanvasEffect(null);
-    }, 2600);
+    }, 1550);
   };
 
   useEffect(() => {
@@ -490,30 +509,39 @@ export const ChatScreen: React.FC<Props> = ({
             <span className="text-xs font-semibold hidden sm:inline">Obrolan</span>
           </button>
 
-          <div className="relative shrink-0">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-semibold text-xs border border-white/50 shadow-sm">
-              {displayName.charAt(0).toUpperCase()}
+          <button
+            type="button"
+            onClick={() => setIsContactInfoOpen(true)}
+            className="flex items-center gap-2 min-w-0 text-left cursor-pointer hover:opacity-85 transition"
+            title="Lihat Info & Ubah Nama Kontak"
+          >
+            <div className="relative shrink-0">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-semibold text-xs border border-white/50 shadow-sm">
+                {displayName.charAt(0).toUpperCase()}
+              </div>
+              <span
+                className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
+                  isPeerOnline ? 'bg-emerald-500' : 'bg-slate-400'
+                }`}
+                title={isPeerOnline ? 'Online' : 'Offline'}
+              />
             </div>
-            <span
-              className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
-                isPeerOnline ? 'bg-emerald-500' : 'bg-slate-400'
-              }`}
-              title={isPeerOnline ? 'Online' : 'Offline'}
-            />
-          </div>
 
-          <div className="min-w-0">
-            <h3 className="font-semibold text-[14px] truncate leading-tight flex items-center gap-1.5">
-              <span>{displayName}</span>
-              {disappearingTimer > 0 && (
-                <span
-                  className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 font-semibold"
-                  title="Pesan menghilang aktif"
-                >
-                  ⏳ {TIMER_LABELS[disappearingTimer]}
-                </span>
-              )}
-            </h3>
+            <div className="min-w-0">
+              <h3 className="font-semibold text-[14px] truncate leading-tight flex items-center gap-1.5">
+                <span className="truncate">{displayName}</span>
+                {contact.isMuted && (
+                  <i className="fa-solid fa-bell-slash text-[10px] opacity-55 shrink-0" title="Dibisukan"></i>
+                )}
+                {disappearingTimer > 0 && (
+                  <span
+                    className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-semibold shrink-0"
+                    title="Pesan menghilang aktif"
+                  >
+                    ⏳ {TIMER_LABELS[disappearingTimer]}
+                  </span>
+                )}
+              </h3>
 
             <div className="text-[11px] leading-tight truncate flex items-center gap-1.5">
               {isPartnerTyping ? (
@@ -541,6 +569,7 @@ export const ChatScreen: React.FC<Props> = ({
               )}
             </div>
           </div>
+          </button>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -573,6 +602,28 @@ export const ChatScreen: React.FC<Props> = ({
 
             {showHeaderMenu && (
               <div className="absolute right-0 top-12 w-56 jelly-glass rounded-[28px] py-2 z-30 animate-fade-in-slide shadow-2xl">
+                <button
+                  onClick={() => {
+                    setIsContactInfoOpen(true);
+                    setShowHeaderMenu(false);
+                  }}
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                >
+                  <i className="fa-regular fa-address-card text-sky-500 w-4"></i>
+                  <span>Info &amp; Ubah Nama</span>
+                </button>
+                {onToggleMute && (
+                  <button
+                    onClick={() => {
+                      onToggleMute();
+                      setShowHeaderMenu(false);
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                  >
+                    <i className={`fa-solid ${contact.isMuted ? 'fa-bell text-emerald-500' : 'fa-bell-slash text-amber-500'} w-4`}></i>
+                    <span>{contact.isMuted ? 'Bunyikan Notifikasi' : 'Bisukan Notifikasi'}</span>
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setShowSearch(!showSearch);
@@ -828,6 +879,12 @@ export const ChatScreen: React.FC<Props> = ({
                           setSelectedActionTimestamp(isActionOpen ? null : msg.timestamp);
                         }
                       }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        if (!msg.deletedForEveryone) {
+                          onToggleReaction(msg.timestamp, '❤️');
+                        }
+                      }}
                       className={`relative max-w-[82%] sm:max-w-[68%] px-4 py-2.5 cursor-pointer transition-transform ${
                         isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
                       }`}
@@ -914,9 +971,11 @@ export const ChatScreen: React.FC<Props> = ({
                           <i className="fa-regular fa-image text-[11px]"></i> Media foto
                         </span>
                       ) : (
-                        <p className="text-[14px] sm:text-[13.5px] whitespace-pre-wrap break-words leading-snug">
-                          {msg.text}
-                        </p>
+                        <RichMessageText
+                          text={msg.text}
+                          isMe={isMe}
+                          onSelectPin={onOpenPin}
+                        />
                       )}
 
                       <div
@@ -1050,6 +1109,20 @@ export const ChatScreen: React.FC<Props> = ({
                           >
                             <i className="fa-solid fa-pen text-indigo-500"></i>
                             <span>Edit</span>
+                          </button>
+                        )}
+
+                        {onForwardMessage && !isLegacyImage && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForwardText(msg.text);
+                              setSelectedActionTimestamp(null);
+                            }}
+                            className="px-3 py-1.5 rounded-full bg-white/65 hover:bg-white text-[11px] font-semibold text-slate-800 flex items-center gap-1"
+                          >
+                            <i className="fa-solid fa-share text-emerald-500"></i>
+                            <span>Teruskan</span>
                           </button>
                         )}
 
@@ -1325,6 +1398,46 @@ export const ChatScreen: React.FC<Props> = ({
             onDeleteMessageForEveryone(messageToDelete.timestamp);
             setMessageToDelete(null);
           }
+        }}
+      />
+
+      <ContactInfoModal
+        isOpen={isContactInfoOpen}
+        contact={contact}
+        isOnline={isPeerOnline}
+        lastSeen={peerLastSeen}
+        disappearingTimer={disappearingTimer}
+        starredCount={messages.filter((m) => m.isStarred && !m.deletedForEveryone).length}
+        onClose={() => setIsContactInfoOpen(false)}
+        onEditNickname={() => onEditNickname?.()}
+        onStartVoiceCall={onStartVoiceCall}
+        onToggleMute={() => onToggleMute?.()}
+        onTogglePin={() => onTogglePinContact?.()}
+        onSetDisappearingTimer={(sec) => onSetDisappearingTimer?.(sec)}
+        onToggleStarredFilter={() => setOnlyStarred((v) => !v)}
+        onToggleBlock={onToggleBlock}
+        onClearHistory={() => onClearChatHistory?.()}
+        onCopyPin={(pin) => {
+          if (onCopyPin) {
+            onCopyPin(pin);
+          } else {
+            navigator.clipboard?.writeText(pin);
+            onShowToast('ID Disalin', `ID ${pin} disalin.`);
+          }
+        }}
+      />
+
+      <ForwardModal
+        isOpen={!!forwardText}
+        messagePreview={forwardText || ''}
+        contacts={contacts}
+        groups={groups}
+        onClose={() => setForwardText(null)}
+        onForward={(targetPins, targetGroupIds) => {
+          if (forwardText && onForwardMessage) {
+            onForwardMessage(forwardText, targetPins, targetGroupIds);
+          }
+          setForwardText(null);
         }}
       />
     </div>

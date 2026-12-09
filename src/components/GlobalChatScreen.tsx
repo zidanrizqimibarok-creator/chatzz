@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Contact, GlobalMessage, MessageReply, PollData } from '../types';
+import { Contact, GlobalMessage, GroupRoom, MessageReply, PollData } from '../types';
 import { EmojiSticker } from './EmojiSticker';
 import { EmojiEffectOverlay } from './EmojiEffectOverlay';
 import { PollModal } from './Modals/PollModal';
 import { ShareContactModal } from './Modals/ShareContactModal';
+import { ForwardModal } from './Modals/ForwardModal';
+import { RichMessageText } from './RichMessageText';
 import { PollMessageCard, parsePollMessage } from './PollMessageCard';
 import { ContactCardBubble, parseContactCardMessage } from './ContactCardBubble';
 import {
@@ -17,6 +19,7 @@ interface Props {
   myPin: string;
   myName: string;
   contacts?: Contact[];
+  groups?: GroupRoom[];
   messages: GlobalMessage[];
   isConnected?: boolean;
   onlineCount?: number;
@@ -24,6 +27,8 @@ interface Props {
   typingPeers?: { pin: string; name: string }[];
   onClose: () => void;
   onSelectDirectPin?: (pin: string) => void;
+  onSaveContact?: (pin: string, suggestedName?: string) => void;
+  onForwardMessage?: (text: string, targetPins: string[], targetGroupIds: string[]) => void;
   onSendGlobalMessage: (text: string, replyTo?: MessageReply) => void;
   onSendGlobalTyping?: (isTyping: boolean) => void;
   onEditGlobalMessage?: (messageId: string, newText: string) => void;
@@ -45,6 +50,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
   myPin,
   myName,
   contacts = [],
+  groups = [],
   messages,
   isConnected = false,
   onlineCount = 1,
@@ -52,6 +58,8 @@ export const GlobalChatScreen: React.FC<Props> = ({
   typingPeers = [],
   onClose,
   onSelectDirectPin,
+  onSaveContact,
+  onForwardMessage,
   onSendGlobalMessage,
   onSendGlobalTyping,
   onEditGlobalMessage,
@@ -66,6 +74,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
   const [showPlusMenu, setShowPlusMenu] = useState(false);
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
   const [isShareContactOpen, setIsShareContactOpen] = useState(false);
+  const [forwardText, setForwardText] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -123,7 +132,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
     if (effectTimerRef.current) clearTimeout(effectTimerRef.current);
     effectTimerRef.current = setTimeout(() => {
       setCanvasEffect(null);
-    }, 2600);
+    }, 1550);
   };
 
   useEffect(() => {
@@ -403,7 +412,10 @@ export const GlobalChatScreen: React.FC<Props> = ({
         ) : (
           displayedMessages.map((m, idx) => {
             const safeSenderPin = m.senderPin || 'UNKNOWN';
-            const safeSenderName = m.senderName || 'Pengguna Lumo';
+            const knownContact = contacts.find((c) => c.pin === safeSenderPin);
+            const safeSenderName = knownContact
+              ? knownContact.customNickname || knownContact.name
+              : m.senderName || 'Pengguna Lumo';
             const safeText = typeof m.text === 'string' ? m.text : '';
             const isMe = safeSenderPin === myPin;
             const stickerInfo = parseEmojiSticker(safeText);
@@ -482,15 +494,28 @@ export const GlobalChatScreen: React.FC<Props> = ({
                         <span className="text-[10px] text-emerald-600 font-semibold">Disalin ✓</span>
                       )}
                       {!isMe && onSelectDirectPin && safeSenderPin !== 'LV-LUMO-0001' && safeSenderPin !== 'UNKNOWN' && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectDirectPin(safeSenderPin);
-                          }}
-                          className="text-[10px] text-sky-600 font-semibold hover:underline"
-                        >
-                          Chat Pribadi
-                        </button>
+                        <>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectDirectPin(safeSenderPin);
+                            }}
+                            className="text-[10px] text-sky-600 font-semibold hover:underline"
+                          >
+                            Chat Pribadi
+                          </button>
+                          {onSaveContact && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSaveContact(safeSenderPin, safeSenderName);
+                              }}
+                              className="text-[10px] text-emerald-600 font-semibold hover:underline"
+                            >
+                              {knownContact ? 'Ubah Nama' : 'Simpan'}
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
 
@@ -499,6 +524,10 @@ export const GlobalChatScreen: React.FC<Props> = ({
                       onClick={(e) => {
                         e.stopPropagation();
                         setActiveActionId(isActionOpen ? null : m.id);
+                      }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        onToggleGlobalReaction?.(m.id, '❤️');
                       }}
                       className="relative cursor-pointer"
                     >
@@ -576,7 +605,11 @@ export const GlobalChatScreen: React.FC<Props> = ({
                               onStartChat={(pin) => onSelectDirectPin?.(pin)}
                             />
                           ) : (
-                            <p className="leading-snug whitespace-pre-wrap">{safeText}</p>
+                            <RichMessageText
+                              text={safeText}
+                              isMe={isMe}
+                              onSelectPin={onSelectDirectPin}
+                            />
                           )}
 
                           <div
@@ -662,6 +695,19 @@ export const GlobalChatScreen: React.FC<Props> = ({
                               >
                                 <i className="fa-regular fa-copy opacity-65"></i>
                                 <span>Salin</span>
+                              </button>
+                            )}
+                            {!poll && onForwardMessage && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setForwardText(safeText);
+                                  setActiveActionId(null);
+                                }}
+                                className="px-3 py-1.5 rounded-full bg-white/65 hover:bg-white text-[11px] font-semibold text-slate-800 flex items-center gap-1"
+                              >
+                                <i className="fa-solid fa-share text-emerald-500"></i>
+                                <span>Teruskan</span>
                               </button>
                             )}
                             <button
@@ -896,6 +942,20 @@ export const GlobalChatScreen: React.FC<Props> = ({
           dispatchMessage(
             `[CONTACT]:${JSON.stringify({ pin: c.pin, name: c.customNickname || c.name })}`
           );
+        }}
+      />
+
+      <ForwardModal
+        isOpen={!!forwardText}
+        messagePreview={forwardText || ''}
+        contacts={contacts}
+        groups={groups}
+        onClose={() => setForwardText(null)}
+        onForward={(targetPins, targetGroupIds) => {
+          if (forwardText && onForwardMessage) {
+            onForwardMessage(forwardText, targetPins, targetGroupIds);
+          }
+          setForwardText(null);
         }}
       />
     </div>

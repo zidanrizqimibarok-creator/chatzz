@@ -30,7 +30,9 @@ interface Props {
   onDeleteContact: (pin: string) => void;
   onTogglePinContact: (pin: string) => void;
   onToggleArchiveContact?: (pin: string) => void;
+  onToggleMuteContact?: (pin: string) => void;
   onMarkUnreadContact?: (pin: string) => void;
+  onMarkAllRead?: () => void;
   onEditNickname: (pin: string, current: string) => void;
   onViewStory: (story: Story) => void;
 }
@@ -67,7 +69,9 @@ export const ContactsScreen: React.FC<Props> = ({
   onDeleteContact,
   onTogglePinContact,
   onToggleArchiveContact,
+  onToggleMuteContact,
   onMarkUnreadContact,
+  onMarkAllRead,
   onEditNickname,
   onViewStory,
 }) => {
@@ -159,8 +163,9 @@ export const ContactsScreen: React.FC<Props> = ({
     }
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
-    const displayName = (c.customNickname || c.name).toLowerCase();
-    return displayName.includes(q) || c.pin.toLowerCase().includes(q);
+    const custom = (c.customNickname || '').toLowerCase();
+    const profileName = (c.name || '').toLowerCase();
+    return custom.includes(q) || profileName.includes(q) || c.pin.toLowerCase().includes(q);
   });
 
   const filteredGroups = groups.filter((g) => {
@@ -192,6 +197,9 @@ export const ContactsScreen: React.FC<Props> = ({
 
   const archivedCount = contacts.filter((c) => c.isArchived).length;
   const activeContactCount = contacts.filter((c) => !c.isArchived).length;
+  const totalUnreadChats =
+    contacts.reduce((sum, c) => sum + getContactPreview(c.pin).unreadCount, 0) +
+    groups.reduce((sum, g) => sum + getGroupPreview(g.id).unreadCount, 0);
 
   return (
     <div
@@ -225,7 +233,7 @@ export const ContactsScreen: React.FC<Props> = ({
         <div className="grid grid-cols-4 jelly-glass p-1 rounded-full gap-1">
           {[
             { id: 'all', label: `Semua (${activeContactCount})` },
-            { id: 'unread', label: 'Belum' },
+            { id: 'unread', label: totalUnreadChats > 0 ? `Belum (${totalUnreadChats})` : 'Belum' },
             { id: 'groups', label: `Grup (${groups.length})` },
             { id: 'archived', label: `Arsip${archivedCount > 0 ? ` (${archivedCount})` : ''}` },
           ].map((tab) => (
@@ -242,6 +250,19 @@ export const ContactsScreen: React.FC<Props> = ({
             </button>
           ))}
         </div>
+
+        {totalUnreadChats > 0 && onMarkAllRead && (
+          <div className="flex justify-end px-1">
+            <button
+              type="button"
+              onClick={onMarkAllRead}
+              className="text-[11px] font-semibold text-sky-500 hover:opacity-80 flex items-center gap-1"
+            >
+              <i className="fa-solid fa-check-double text-[10px]"></i>
+              <span>Tandai Semua Dibaca</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Stories Jelly Row */}
@@ -293,6 +314,9 @@ export const ContactsScreen: React.FC<Props> = ({
                     <div className="flex items-center justify-between mb-0.5">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <h4 className="font-semibold text-[14px] truncate">{group.name}</h4>
+                        {group.isMuted && (
+                          <i className="fa-solid fa-bell-slash text-[10px] opacity-55 shrink-0" title="Dibisukan"></i>
+                        )}
                         <span className="text-[10px] font-semibold text-emerald-600 shrink-0 tabular-nums">
                           · {onlineInGroup} online
                         </span>
@@ -423,6 +447,9 @@ export const ContactsScreen: React.FC<Props> = ({
                         {contact.isPinned && (
                           <i className="fa-solid fa-thumbtack text-[10px] text-sky-500 shrink-0"></i>
                         )}
+                        {contact.isMuted && (
+                          <i className="fa-solid fa-bell-slash text-[10px] opacity-55 shrink-0" title="Notifikasi dibisukan"></i>
+                        )}
                         <h4 className="font-semibold text-[14px] truncate">{displayName}</h4>
                         <span
                           className={`text-[10px] font-semibold shrink-0 ${
@@ -531,6 +558,19 @@ export const ContactsScreen: React.FC<Props> = ({
                             <span>{contact.isArchived ? 'Keluarkan Arsip' : 'Arsipkan'}</span>
                           </button>
                         )}
+                        {onToggleMuteContact && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onToggleMuteContact(contact.pin);
+                              setOpenActionPin(null);
+                            }}
+                            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                          >
+                            <i className={`fa-solid ${contact.isMuted ? 'fa-bell text-emerald-500' : 'fa-bell-slash text-amber-500'} w-3.5`}></i>
+                            <span>{contact.isMuted ? 'Bunyikan Notif' : 'Bisukan Notif'}</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -540,7 +580,7 @@ export const ContactsScreen: React.FC<Props> = ({
                           className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
                         >
                           <i className="fa-solid fa-pen opacity-65 w-3.5"></i>
-                          <span>Edit Nama</span>
+                          <span>Ubah Nama Kontak</span>
                         </button>
                         <div className="my-1 border-t border-slate-400/15"></div>
                         <button

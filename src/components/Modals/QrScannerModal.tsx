@@ -6,7 +6,7 @@ interface Props {
   myPin: string;
   myName: string;
   onClose: () => void;
-  onAddContact: (pin: string) => void;
+  onAddContact: (pin: string, customName?: string) => void;
   onCopyPin: () => void;
 }
 
@@ -23,6 +23,7 @@ export const QrScannerModal: React.FC<Props> = ({
   const [cameraError, setCameraError] = useState<string>('');
   const [inputCodeOrUrl, setInputCodeOrUrl] = useState<string>('');
   const [scannedPin, setScannedPin] = useState<string>('');
+  const [customContactName, setCustomContactName] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [pasteError, setPasteError] = useState<string>('');
 
@@ -43,7 +44,7 @@ export const QrScannerModal: React.FC<Props> = ({
         width: 320,
         margin: 2,
         color: {
-          dark: '#1c1c1e',
+          dark: '#0f172a',
           light: '#ffffff',
         },
         errorCorrectionLevel: 'H',
@@ -133,8 +134,10 @@ export const QrScannerModal: React.FC<Props> = ({
 
   const handleConfirmAdd = () => {
     if (!scannedPin) return;
-    onAddContact(scannedPin);
+    onAddContact(scannedPin, customContactName.trim() || undefined);
     setScannedPin('');
+    setCustomContactName('');
+    setInputCodeOrUrl('');
     onClose();
   };
 
@@ -148,15 +151,15 @@ export const QrScannerModal: React.FC<Props> = ({
   return (
     <div className="ios-backdrop" onClick={handleClose}>
       <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
-        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="w-9 h-1.5 rounded-full bg-slate-400/30 mx-auto mt-2.5 sm:hidden shrink-0" />
 
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-slate-400/15 flex items-center justify-between">
           <div className="w-12" />
-          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Kode QR Kontak</h3>
+          <h3 className="text-[15px] font-bold">Kode QR Kontak</h3>
           <button
             onClick={handleClose}
-            className="text-[14px] text-[#007aff] font-semibold w-12 text-right"
+            className="text-[13px] text-sky-500 font-semibold w-12 text-right"
           >
             Tutup
           </button>
@@ -164,14 +167,14 @@ export const QrScannerModal: React.FC<Props> = ({
 
         <div className="p-5 overflow-y-auto space-y-4">
           {/* Segmented Control */}
-          <div className="bg-[#f2f2f7] p-0.5 rounded-xl flex">
+          <div className="jelly-glass p-1 rounded-full grid grid-cols-3 gap-1">
             <button
               onClick={() => {
                 setActiveTab('my_qr');
                 stopCamera();
               }}
-              className={`flex-1 py-1.5 rounded-[10px] text-[12px] font-semibold transition ${
-                activeTab === 'my_qr' ? 'bg-white text-[#1c1c1e] shadow-sm' : 'text-[#8e8e93]'
+              className={`py-1.5 rounded-full text-[12px] font-semibold transition ${
+                activeTab === 'my_qr' ? 'bg-sky-500 text-white shadow-sm' : 'opacity-70'
               }`}
             >
               QR Saya
@@ -181,8 +184,8 @@ export const QrScannerModal: React.FC<Props> = ({
                 setActiveTab('scan_camera');
                 startCamera();
               }}
-              className={`flex-1 py-1.5 rounded-[10px] text-[12px] font-semibold transition ${
-                activeTab === 'scan_camera' ? 'bg-white text-[#1c1c1e] shadow-sm' : 'text-[#8e8e93]'
+              className={`py-1.5 rounded-full text-[12px] font-semibold transition ${
+                activeTab === 'scan_camera' ? 'bg-sky-500 text-white shadow-sm' : 'opacity-70'
               }`}
             >
               Kamera
@@ -192,8 +195,8 @@ export const QrScannerModal: React.FC<Props> = ({
                 setActiveTab('paste_link');
                 stopCamera();
               }}
-              className={`flex-1 py-1.5 rounded-[10px] text-[12px] font-semibold transition ${
-                activeTab === 'paste_link' ? 'bg-white text-[#1c1c1e] shadow-sm' : 'text-[#8e8e93]'
+              className={`py-1.5 rounded-full text-[12px] font-semibold transition ${
+                activeTab === 'paste_link' ? 'bg-sky-500 text-white shadow-sm' : 'opacity-70'
               }`}
             >
               Tempel Link
@@ -202,23 +205,23 @@ export const QrScannerModal: React.FC<Props> = ({
 
           {activeTab === 'my_qr' && (
             <div className="flex flex-col items-center text-center pt-1">
-              <div className="w-12 h-12 rounded-full bg-[#007aff] text-white font-bold text-base flex items-center justify-center mb-2">
+              <div className="w-12 h-12 rounded-full bg-sky-500 text-white font-bold text-base flex items-center justify-center mb-2 shadow-sm">
                 {myName.charAt(0).toUpperCase()}
               </div>
-              <h4 className="font-bold text-[15px] text-[#1c1c1e]">{myName}</h4>
-              <span className="text-[12px] font-mono text-[#007aff] bg-[#007aff]/10 px-3 py-0.5 rounded-full mt-1">
+              <h4 className="font-bold text-[15px]">{myName}</h4>
+              <span className="text-[12px] font-mono text-sky-500 bg-sky-500/12 px-3 py-0.5 rounded-full mt-1">
                 {myPin}
               </span>
 
-              <div className="p-3 bg-[#f2f2f7] rounded-2xl my-4">
+              <div className="p-3 jelly-glass rounded-3xl my-4">
                 {qrDataUrl ? (
                   <img
                     src={qrDataUrl}
                     alt={`QR Code ${myPin}`}
-                    className="w-44 h-44 rounded-xl bg-white p-1.5 object-contain"
+                    className="w-44 h-44 rounded-2xl bg-white p-1.5 object-contain"
                   />
                 ) : (
-                  <div className="w-44 h-44 bg-white rounded-xl flex items-center justify-center text-xs text-[#8e8e93]">
+                  <div className="w-44 h-44 bg-white/80 rounded-2xl flex items-center justify-center text-xs text-slate-500">
                     Membuat QR...
                   </div>
                 )}
@@ -239,9 +242,9 @@ export const QrScannerModal: React.FC<Props> = ({
 
           {activeTab === 'scan_camera' && (
             <div className="flex flex-col items-center text-center">
-              <div className="relative w-64 h-64 bg-[#1c1c1e] rounded-2xl overflow-hidden flex items-center justify-center">
+              <div className="relative w-64 h-64 bg-slate-900 rounded-3xl overflow-hidden flex items-center justify-center">
                 <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
-                <div className="absolute inset-8 border-2 border-dashed border-white/60 rounded-xl pointer-events-none" />
+                <div className="absolute inset-8 border-2 border-dashed border-white/60 rounded-2xl pointer-events-none" />
                 {!cameraActive && (
                   <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center p-4 text-white">
                     <i className="fa-solid fa-camera text-2xl text-white/60 mb-2"></i>
@@ -254,7 +257,7 @@ export const QrScannerModal: React.FC<Props> = ({
                   </div>
                 )}
               </div>
-              <p className="text-[12px] text-[#8e8e93] mt-3 max-w-[240px]">
+              <p className="text-[12px] opacity-65 mt-3 max-w-[240px]">
                 Arahkan kamera ke kode QR teman untuk membuka obrolan.
               </p>
             </div>
@@ -263,12 +266,12 @@ export const QrScannerModal: React.FC<Props> = ({
           {activeTab === 'paste_link' && (
             <div className="space-y-3">
               {pasteError && (
-                <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-[12px] px-3.5 py-2.5 rounded-xl font-medium">
+                <div className="bg-rose-500/15 text-rose-500 text-[12px] px-3.5 py-2.5 rounded-2xl font-medium">
                   {pasteError}
                 </div>
               )}
               <div>
-                <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+                <label className="text-[11px] font-semibold opacity-65 uppercase tracking-wider block mb-1.5">
                   Tautan Undangan atau ID
                 </label>
                 <textarea
@@ -289,15 +292,23 @@ export const QrScannerModal: React.FC<Props> = ({
           )}
 
           {scannedPin && (
-            <div className="p-3.5 bg-[#34c759]/10 rounded-2xl flex flex-col items-center text-center gap-2">
-              <span className="text-[12px] font-semibold text-[#248a3d]">
+            <div className="p-4 bg-emerald-500/12 rounded-3xl flex flex-col items-center text-center gap-2.5">
+              <span className="text-[12px] font-semibold text-emerald-500">
                 ID Teman Ditemukan
               </span>
-              <span className="font-mono text-[14px] font-bold text-[#1c1c1e] bg-white px-3 py-1 rounded-lg">
+              <span className="font-mono text-[14px] font-bold jelly-glass px-3.5 py-1 rounded-full">
                 {scannedPin}
               </span>
+              <input
+                type="text"
+                value={customContactName}
+                onChange={(e) => setCustomContactName(e.target.value)}
+                placeholder="Nama kontak versi kamu (opsional)..."
+                maxLength={28}
+                className="ios-input text-center"
+              />
               <button onClick={handleConfirmAdd} className="ios-btn-primary w-full">
-                Mulai Obrolan
+                Simpan &amp; Mulai Obrolan
               </button>
             </div>
           )}
@@ -306,3 +317,4 @@ export const QrScannerModal: React.FC<Props> = ({
     </div>
   );
 };
+

@@ -12,8 +12,16 @@ const MOOD_CLASS: Record<StickerAnimationMood, string> = {
   heartbeat: 'sticker-anim-heartbeat',
   laugh: 'sticker-anim-laugh',
   wave: 'sticker-anim-wave',
-  burst: 'sticker-anim-burst',
+  fire: 'sticker-anim-fire',
+  rocket: 'sticker-anim-rocket',
+  party: 'sticker-anim-party',
+  sparkle: 'sticker-anim-sparkle',
   tremble: 'sticker-anim-tremble',
+  cool: 'sticker-anim-cool',
+  kiss: 'sticker-anim-kiss',
+  ghost: 'sticker-anim-ghost',
+  music: 'sticker-anim-music',
+  nature: 'sticker-anim-nature',
   spring: 'sticker-anim-spring',
 };
 
@@ -59,16 +67,16 @@ export const EmojiSticker: React.FC<Props> = ({ emojis, align = 'left', onReplay
         </span>
       )}
 
-      {/* Animated Emojis */}
+      {/* Animated Emojis (staggered fast entrance & distinct per-emoji motion) */}
       <span className="relative z-10 inline-flex items-center gap-1">
         {emojis.map((emo, idx) => {
           const { mood } = getEmojiAnimationMood(emo);
           return (
             <span
               key={`${emo}_${idx}`}
-              className={`inline-block leading-none drop-shadow-sm transition-transform duration-200 group-active/sticker:scale-90 ${sizeClass} ${MOOD_CLASS[mood]}`}
+              className={`inline-block leading-none drop-shadow-sm transition-transform duration-150 group-active/sticker:scale-90 ${sizeClass} ${MOOD_CLASS[mood]}`}
               style={{
-                animationDelay: `${idx * 130}ms`,
+                animationDelay: `${idx * 75}ms`,
               }}
             >
               {emo}

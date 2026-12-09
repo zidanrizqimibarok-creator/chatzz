@@ -1,12 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
-import { createTransferSession, importTransferSession } from '../../localvault/transfer';
+import {
+  createWebRTCSenderSession,
+  acceptWebRTCSenderOffer,
+  confirmAndApplyTransfer,
+  prepareFileOrLegacyTransferPreview,
+  SenderWebRTCSession,
+  ReceiverWebRTCSession,
+  TransferSummaryPreview,
+} from '../../localvault/transfer';
+import { createEncryptedTransferFile } from '../../localvault/backup';
+import { resetLocalVaultForNewAccount } from '../../localvault/auth';
 
 interface Props {
   isOpen: boolean;
   currentAccountId: string;
   onClose: () => void;
   onTransferSuccess: () => void;
+  onOldDeviceRevoked?: () => void;
 }
 
 export const DeviceTransferModal: React.FC<Props> = ({
@@ -14,77 +25,185 @@ export const DeviceTransferModal: React.FC<Props> = ({
   currentAccountId,
   onClose,
   onTransferSuccess,
+  onOldDeviceRevoked,
 }) => {
   const [activeTab, setActiveTab] = useState<'send' | 'receive'>('send');
+  const [transferMethod, setTransferMethod] = useState<'p2p' | 'file'>('p2p');
   const [password, setPassword] = useState('');
-  const [newDeviceName, setNewDeviceName] = useState('Perangkat Baru');
-  const [transferPayloadInput, setTransferPayloadInput] = useState('');
+  const [newDeviceName, setNewDeviceName] = useState(() =>
+    typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
+      ? 'Smartphone Baru'
+      : 'Desktop Baru'
+  );
 
-  const [transferSessionData, setTransferSessionData] = useState<{
-    transferId: string;
-    accountId: string;
-    expiresAt: number;
-    qrPayload: string;
-  } | null>(null);
+  // WebRTC Sender State
+  const senderSessionRef = useRef<SenderWebRTCSession | null>(null);
+  const [senderQrUrl, setSenderQrUrl] = useState('');
+  const [senderOfferCode, setSenderOfferCode] = useState('');
+  const [senderTransferId, setSenderTransferId] = useState('');
+  const [expiresAt, setExpiresAt] = useState<number>(0);
+  const [answerCodeInput, setAnswerCodeInput] = useState('');
+  const [senderCompleted, setSenderCompleted] = useState(false);
+  const [revokeOldConfirmed, setRevokeOldConfirmed] = useState(false);
 
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  // WebRTC / File Receiver State
+  const receiverSessionRef = useRef<ReceiverWebRTCSession | null>(null);
+  const [offerInput, setOfferInput] = useState('');
+  const [answerQrUrl, setAnswerQrUrl] = useState('');
+  const [answerCodeText, setAnswerCodeText] = useState('');
+  const [previewData, setPreviewData] = useState<TransferSummaryPreview | null>(null);
+
+  // Common UX State
+  const [statusText, setStatusText] = useState('');
+  const [progress, setProgress] = useState<number>(0);
   const [timeLeft, setTimeLeft] = useState<number>(600);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
   useEffect(() => {
-    if (!transferSessionData) return;
+    if (!expiresAt) return;
     const interval = setInterval(() => {
-      const remaining = Math.max(0, Math.floor((transferSessionData.expiresAt - Date.now()) / 1000));
+      const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
       setTimeLeft(remaining);
       if (remaining <= 0) {
         clearInterval(interval);
-        setTransferSessionData(null);
-        setErrorMsg('Sesi transfer kadaluarsa. Silakan buat sesi baru.');
+        senderSessionRef.current?.close();
+        senderSessionRef.current = null;
+        setSenderOfferCode('');
+        setErrorMsg('Sesi transfer kadaluarsa (>10 menit). Buat sesi baru.');
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [transferSessionData]);
+  }, [expiresAt]);
+
+  // Clean up WebRTC sessions on close/unmount
+  useEffect(() => {
+    if (!isOpen) {
+      senderSessionRef.current?.close();
+      senderSessionRef.current = null;
+      receiverSessionRef.current?.close();
+      receiverSessionRef.current = null;
+      setSenderOfferCode('');
+      setSenderQrUrl('');
+      setAnswerQrUrl('');
+      setAnswerCodeText('');
+      setPreviewData(null);
+      setProgress(0);
+      setStatusText('');
+      setErrorMsg('');
+      setSuccessMsg('');
+      setSenderCompleted(false);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleCreateSession = async (e: React.FormEvent) => {
+  const handleStartP2PSend = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
-
     if (!password) {
-      setErrorMsg('Masukkan kata sandi akun untuk mengamankan data transfer.');
+      setErrorMsg('Masukkan kata sandi akun untuk enkripsi transfer AES-256-GCM.');
       return;
     }
 
     try {
       setIsLoading(true);
-      const session = await createTransferSession(password);
-      setTransferSessionData(session);
-
-      const url = await QRCode.toDataURL(session.qrPayload, {
-        width: 240,
-        margin: 2,
-        color: { dark: '#1c1c1e', light: '#ffffff' },
+      senderSessionRef.current?.close();
+      const session = await createWebRTCSenderSession(password, {
+        onStatusChange: (msg) => setStatusText(msg),
+        onProgress: (pct) => setProgress(pct),
+        onCompleted: () => {
+          setSenderCompleted(true);
+          setSuccessMsg('Transfer P2P berhasil dikirim ke perangkat baru!');
+        },
+        onError: (err) => setErrorMsg(err),
       });
-      setQrDataUrl(url);
-      setSuccessMsg('Sesi transfer aktif. Pindai QR ini di perangkat baru Anda.');
+      senderSessionRef.current = session;
+      setSenderTransferId(session.transferId);
+      setExpiresAt(session.expiresAt);
+      setSenderOfferCode(session.offerCode);
+
+      try {
+        const url = await QRCode.toDataURL(session.offerCode, {
+          width: 240,
+          margin: 1,
+          errorCorrectionLevel: 'L',
+          color: { dark: '#0f172a', light: '#ffffff' },
+        });
+        setSenderQrUrl(url);
+      } catch {
+        setSenderQrUrl('');
+      }
+      setStatusText('Siap pairing! Salin atau pindai kode di HP baru lalu tempel kode balasan di bawah.');
     } catch (err: any) {
-      setErrorMsg(err.message || 'Gagal membuat sesi transfer.');
+      setErrorMsg(err?.message || 'Gagal menyiapkan transfer langsung P2P.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleImportSession = async (e: React.FormEvent) => {
+  const handleApplySenderAnswer = async () => {
+    setErrorMsg('');
+    if (!answerCodeInput.trim() || !senderSessionRef.current) {
+      setErrorMsg('Tempelkan kode balasan dari perangkat baru.');
+      return;
+    }
+    try {
+      setIsLoading(true);
+      await senderSessionRef.current.applyAnswerCode(answerCodeInput);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Kode balasan tidak valid.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleShareOfflineFile = async () => {
+    setErrorMsg('');
+    setSuccessMsg('');
+    if (!password) {
+      setErrorMsg('Masukkan kata sandi akun terlebih dahulu.');
+      return;
+    }
+    try {
+      setIsLoading(true);
+      const file = await createEncryptedTransferFile(password);
+      const nav = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+      if (nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        await nav.share({
+          title: 'LocalVault Transfer Akun',
+          text: `Berkas transfer terenkripsi Lumo (${currentAccountId})`,
+          files: [file],
+        });
+        setSuccessMsg('Berkas dikirim melalui Nearby Share / Bluetooth!');
+      } else {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        a.click();
+        URL.revokeObjectURL(url);
+        setSuccessMsg('Berkas .vault diunduh! Kirim lewat Bluetooth/Wi-Fi ke HP baru.');
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        setErrorMsg(err?.message || 'Gagal menyiapkan berkas transfer.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAcceptP2POffer = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
-
-    if (!transferPayloadInput.trim()) {
-      setErrorMsg('Tempelkan data transfer atau hasil pindai QR.');
+    if (!offerInput.trim()) {
+      setErrorMsg('Tempelkan kode pairing dari perangkat lama.');
       return;
     }
     if (!password) {
@@ -94,13 +213,97 @@ export const DeviceTransferModal: React.FC<Props> = ({
 
     try {
       setIsLoading(true);
-      const res = await importTransferSession(transferPayloadInput.trim(), password, newDeviceName);
-      setSuccessMsg(`Berhasil memindahkan akun ${res.account.accountId}!`);
+      // Support both v2 WebRTC offer AND v1 legacy/file JSON pasted directly!
+      const parsed = JSON.parse(offerInput.trim());
+      if (parsed.transferVersion === 1 || parsed.fileType === 'encrypted-backup') {
+        const preview = await prepareFileOrLegacyTransferPreview(offerInput, password);
+        setPreviewData(preview);
+        setSuccessMsg('Data terverifikasi! Periksa ringkasan sebelum mengonfirmasi.');
+        return;
+      }
+
+      receiverSessionRef.current?.close();
+      const receiver = await acceptWebRTCSenderOffer(offerInput, password, {
+        onStatusChange: (msg) => setStatusText(msg),
+        onProgress: (pct) => setProgress(pct),
+        onReadyPreview: (preview) => {
+          setPreviewData(preview);
+          setSuccessMsg('Aliran data diterima! Periksa ringkasan lalu konfirmasi pemulihan.');
+        },
+        onError: (err) => setErrorMsg(err),
+      });
+      receiverSessionRef.current = receiver;
+      setAnswerCodeText(receiver.answerCode);
+      try {
+        const url = await QRCode.toDataURL(receiver.answerCode, {
+          width: 220,
+          margin: 1,
+          errorCorrectionLevel: 'L',
+          color: { dark: '#0f172a', light: '#ffffff' },
+        });
+        setAnswerQrUrl(url);
+      } catch {
+        setAnswerQrUrl('');
+      }
+      setStatusText('Kirimkan kode balasan ini ke perangkat lama agar aliran dimulai!');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal memproses kode pairing.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleReceiveFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setErrorMsg('');
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!password) {
+      setErrorMsg('Masukkan kata sandi akun di atas terlebih dahulu sebelum memilih berkas.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        setIsLoading(true);
+        const content = ev.target?.result as string;
+        const preview = await prepareFileOrLegacyTransferPreview(content, password);
+        setPreviewData(preview);
+        setSuccessMsg('Berkas terbaca & didekripsi lokal!');
+      } catch (err: any) {
+        setErrorMsg(err?.message || 'Kata sandi salah atau berkas tidak valid.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleConfirmImport = async () => {
+    if (!previewData) return;
+    try {
+      setIsLoading(true);
+      await confirmAndApplyTransfer(previewData.snapshot, newDeviceName);
+      receiverSessionRef.current?.sendCompletionAck();
+      setSuccessMsg(`Akun ${previewData.accountId} aktif dengan Device ID baru!`);
       setTimeout(() => {
         onTransferSuccess();
-      }, 1000);
+      }, 700);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Gagal memulihkan akun dari sesi transfer.');
+      setErrorMsg(err?.message || 'Gagal menerapkan data ke perangkat ini.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRevokeOldDevice = async () => {
+    try {
+      setIsLoading(true);
+      await resetLocalVaultForNewAccount();
+      setRevokeOldConfirmed(true);
+      onOldDeviceRevoked?.();
+      onClose();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal mencabut akses perangkat lama.');
     } finally {
       setIsLoading(false);
     }
@@ -118,10 +321,12 @@ export const DeviceTransferModal: React.FC<Props> = ({
         <div className="w-10 h-1.5 bg-slate-400/30 rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
 
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/40">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-400/20">
           <div>
-            <h3 className="font-bold text-sm">Pindah Akun Antar Perangkat</h3>
-            <p className="text-[11px] opacity-65">Migrasi lokal langsung tanpa server pusat</p>
+            <h3 className="font-bold text-sm">Pindah Akun Tanpa Cloud</h3>
+            <p className="text-[11px] opacity-65">
+              WebRTC P2P langsung (16KB/potong) &amp; berkas offline AES-256
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -131,18 +336,8 @@ export const DeviceTransferModal: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* Info Note */}
-        <div className="jelly-glass rounded-[22px] p-3 my-3 text-[11px] leading-relaxed">
-          <div className="font-semibold mb-1">
-            ID Kontak ({currentAccountId || 'LV-XXXX'}) vs ID Transfer
-          </div>
-          <p className="opacity-70">
-            ID Kontak bersifat permanen untuk chat. Sesi Transfer berlaku 10 menit untuk memindahkan akun ke perangkat baru.
-          </p>
-        </div>
-
-        {/* Liquid Glass Segmented Control */}
-        <div className="grid grid-cols-2 jelly-glass p-1 rounded-full mb-3 shrink-0 gap-1">
+        {/* Mode Switch */}
+        <div className="grid grid-cols-2 jelly-glass p-1 rounded-full my-3 shrink-0 gap-1">
           <button
             type="button"
             onClick={() => {
@@ -151,9 +346,7 @@ export const DeviceTransferModal: React.FC<Props> = ({
               setSuccessMsg('');
             }}
             className={`py-2 rounded-full text-xs font-semibold transition ${
-              activeTab === 'send'
-                ? 'bg-sky-500 text-white shadow-sm'
-                : 'opacity-70 hover:opacity-100'
+              activeTab === 'send' ? 'bg-sky-500 text-white shadow-sm' : 'opacity-70 hover:opacity-100'
             }`}
           >
             Kirim dari Perangkat Ini
@@ -166,12 +359,36 @@ export const DeviceTransferModal: React.FC<Props> = ({
               setSuccessMsg('');
             }}
             className={`py-2 rounded-full text-xs font-semibold transition ${
-              activeTab === 'receive'
-                ? 'bg-sky-500 text-white shadow-sm'
-                : 'opacity-70 hover:opacity-100'
+              activeTab === 'receive' ? 'bg-sky-500 text-white shadow-sm' : 'opacity-70 hover:opacity-100'
             }`}
           >
             Terima di Perangkat Baru
+          </button>
+        </div>
+
+        {/* Sub-method selector (P2P Direct vs Offline File Share) */}
+        <div className="flex items-center gap-2 mb-3">
+          <button
+            type="button"
+            onClick={() => setTransferMethod('p2p')}
+            className={`flex-1 py-1.5 px-3 rounded-full text-[11px] font-semibold transition ${
+              transferMethod === 'p2p'
+                ? 'bg-emerald-500/18 text-emerald-700 border border-emerald-500/30'
+                : 'jelly-glass opacity-75'
+            }`}
+          >
+            <i className="fa-solid fa-wifi mr-1"></i> Langsung P2P (QR / WebRTC)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTransferMethod('file')}
+            className={`flex-1 py-1.5 px-3 rounded-full text-[11px] font-semibold transition ${
+              transferMethod === 'file'
+                ? 'bg-indigo-500/18 text-indigo-700 border border-indigo-500/30'
+                : 'jelly-glass opacity-75'
+            }`}
+          >
+            <i className="fa-solid fa-share-nodes mr-1"></i> Bluetooth / Berkas Offline
           </button>
         </div>
 
@@ -187,47 +404,134 @@ export const DeviceTransferModal: React.FC<Props> = ({
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto space-y-3">
-          {activeTab === 'send' ? (
-            transferSessionData ? (
-              <div className="space-y-3 text-center">
-                <div className="bg-white p-3 rounded-[24px] border border-white/70 shadow-sm inline-block">
-                  {qrDataUrl && (
-                    <img src={qrDataUrl} alt="QR Transfer Akun" className="w-44 h-44 mx-auto" />
-                  )}
-                </div>
+        {progress > 0 && progress < 100 && (
+          <div className="mb-3 space-y-1">
+            <div className="flex justify-between text-[11px] font-semibold">
+              <span className="truncate opacity-80">{statusText || 'Memindahkan...'}</span>
+              <span className="font-mono text-sky-600 tabular-nums">{progress}%</span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-slate-400/20 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-sky-400 to-emerald-500 transition-all duration-150"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+        )}
 
-                <div className="text-xs opacity-75">
-                  Sesi berlaku:{' '}
+        <div className="flex-1 overflow-y-auto space-y-3 pr-0.5">
+          {activeTab === 'send' ? (
+            transferMethod === 'file' ? (
+              <div className="space-y-3">
+                <div className="jelly-glass rounded-[22px] p-3.5 text-xs opacity-85 leading-relaxed">
+                  Cocok jika perangkat berjauhan atau berbeda Wi-Fi: buat berkas terenkripsi{' '}
+                  <span className="font-mono font-semibold">.vault</span> secara bertahap (hemat RAM)
+                  lalu kirim via Bluetooth, Nearby Share, atau USB tanpa lewat server cloud.
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
+                    Kata Sandi Enkripsi Akun
+                  </label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Masukkan kata sandi akun..."
+                    className="ios-input"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={handleShareOfflineFile}
+                  className="ios-btn-primary w-full"
+                >
+                  {isLoading ? 'Mengemas Berkas...' : 'Kirim via Nearby / Unduh .vault'}
+                </button>
+              </div>
+            ) : senderOfferCode ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs px-1">
+                  <span className="font-mono font-bold text-sky-600">{senderTransferId}</span>
                   <span className="font-mono font-bold text-amber-500">
-                    {formatTimer(timeLeft)}
+                    Sisa {formatTimer(timeLeft)}
                   </span>
                 </div>
 
-                <div className="jelly-glass p-3 rounded-[22px] text-left flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="text-[10px] opacity-65 block">ID Sesi Transfer</span>
-                    <span className="font-mono text-xs font-bold text-sky-600">
-                      {transferSessionData.transferId}
-                    </span>
+                {statusText && (
+                  <div className="text-[11px] opacity-80 jelly-glass px-3 py-2 rounded-[16px]">
+                    {statusText}
                   </div>
+                )}
+
+                {senderQrUrl && (
+                  <div className="text-center">
+                    <div className="bg-white p-2.5 rounded-[22px] border border-white/70 shadow-sm inline-block">
+                      <img src={senderQrUrl} alt="QR Pairing" className="w-40 h-40 mx-auto" />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard.writeText(transferSessionData.qrPayload);
-                      setSuccessMsg('Data transfer disalin!');
+                      navigator.clipboard.writeText(senderOfferCode);
+                      setSuccessMsg('Kode pairing disalin! Tempel di perangkat baru.');
                     }}
-                    className="ios-btn-secondary min-h-[36px] px-3.5 py-1.5 text-xs shrink-0"
+                    className="ios-btn-secondary flex-1"
                   >
-                    Salin Data
+                    <i className="fa-regular fa-copy text-xs"></i>
+                    <span>Salin Kode Pairing</span>
                   </button>
                 </div>
+
+                {!senderCompleted ? (
+                  <div className="jelly-glass rounded-[22px] p-3 space-y-2">
+                    <label className="text-[11px] font-semibold opacity-75 block">
+                      Langkah 2: Tempel Kode Balasan dari HP Baru
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={answerCodeInput}
+                      onChange={(e) => setAnswerCodeInput(e.target.value)}
+                      placeholder="Tempelkan kode balasan WebRTC di sini..."
+                      className="ios-input font-mono text-xs resize-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={isLoading || !answerCodeInput.trim()}
+                      onClick={handleApplySenderAnswer}
+                      className="ios-btn-primary w-full"
+                    >
+                      Mulai Alirkan Data P2P
+                    </button>
+                  </div>
+                ) : (
+                  <div className="bg-amber-500/12 border border-amber-400/30 rounded-[22px] p-3.5 space-y-2.5">
+                    <div className="text-xs font-bold text-amber-700">
+                      Cabut Akses Perangkat Lama?
+                    </div>
+                    <p className="text-[11px] opacity-80 leading-relaxed">
+                      Akun Anda sudah dipulihkan di perangkat baru dengan Device ID baru. Demi keamanan 1 akun ketat, Anda dapat menghapus akses dari perangkat lama ini.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={isLoading || revokeOldConfirmed}
+                      onClick={handleRevokeOldDevice}
+                      className="ios-btn-danger w-full"
+                    >
+                      Cabut &amp; Bersihkan Perangkat Lama
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
-              <form onSubmit={handleCreateSession} className="space-y-3">
-                <p className="text-xs opacity-70 leading-relaxed">
-                  Akun &amp; riwayat dienkripsi lokal menggunakan AES-256-GCM sebelum dipindahkan.
-                </p>
+              <form onSubmit={handleStartP2PSend} className="space-y-3">
+                <div className="jelly-glass rounded-[22px] p-3.5 text-[11px] opacity-80 leading-relaxed">
+                  Account ID (<span className="font-mono font-bold">{currentAccountId}</span>) tetap
+                  sama, QR hanya berisi metadata pairing kecil tanpa membocorkan sandi atau isi chat.
+                </div>
                 <div>
                   <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
                     Kata Sandi Akun
@@ -241,25 +545,121 @@ export const DeviceTransferModal: React.FC<Props> = ({
                   />
                 </div>
                 <button type="submit" disabled={isLoading} className="ios-btn-primary w-full">
-                  {isLoading ? 'Menyiapkan...' : 'Buat QR & Kode Transfer'}
+                  {isLoading ? 'Membuka Jalur P2P...' : 'Buat Kode Pairing WebRTC'}
                 </button>
               </form>
             )
-          ) : (
-            <form onSubmit={handleImportSession} className="space-y-3">
+          ) : previewData ? (
+            /* Confirmation Preview Before Overwriting Account */
+            <div className="space-y-3">
+              <div className="jelly-glass rounded-[24px] p-4 space-y-2">
+                <div className="text-xs font-bold text-sky-600">
+                  Ringkasan Data Akun Siap Dipindahkan
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="bg-white/50 rounded-[16px] p-2.5">
+                    <span className="text-[10px] opacity-65 block">Account ID (Tetap)</span>
+                    <span className="font-mono font-bold text-sky-600">{previewData.accountId}</span>
+                  </div>
+                  <div className="bg-white/50 rounded-[16px] p-2.5">
+                    <span className="text-[10px] opacity-65 block">Username</span>
+                    <span className="font-semibold truncate block">{previewData.username}</span>
+                  </div>
+                  <div className="bg-white/50 rounded-[16px] p-2.5">
+                    <span className="text-[10px] opacity-65 block">Kontak &amp; Grup</span>
+                    <span className="font-mono font-bold tabular-nums">
+                      {previewData.contactCount} kontak · {previewData.groupCount} grup
+                    </span>
+                  </div>
+                  <div className="bg-white/50 rounded-[16px] p-2.5">
+                    <span className="text-[10px] opacity-65 block">Riwayat Pesan</span>
+                    <span className="font-mono font-bold tabular-nums">
+                      {previewData.messageCount} pesan
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
-                  Data Transfer / Hasil Scan QR
+                  Nama Perangkat Baru (Device ID baru akan dibuat otomatis)
                 </label>
-                <textarea
-                  value={transferPayloadInput}
-                  onChange={(e) => setTransferPayloadInput(e.target.value)}
-                  placeholder="Tempelkan kode transfer dari perangkat lama..."
-                  rows={3}
-                  className="ios-input font-mono resize-none"
+                <input
+                  type="text"
+                  value={newDeviceName}
+                  onChange={(e) => setNewDeviceName(e.target.value)}
+                  className="ios-input"
                 />
               </div>
 
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewData(null)}
+                  className="ios-btn-secondary flex-1"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={handleConfirmImport}
+                  className="ios-btn-primary flex-1"
+                >
+                  {isLoading ? 'Memulihkan...' : 'Konfirmasi Pemulihan'}
+                </button>
+              </div>
+            </div>
+          ) : transferMethod === 'file' ? (
+            <div className="space-y-3">
+              <div>
+                <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
+                  Kata Sandi Akun
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Kata sandi akun lama..."
+                  className="ios-input"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
+                  Pilih Berkas .vault dari Bluetooth / Penyimpanan
+                </label>
+                <input
+                  type="file"
+                  accept=".vault,.json"
+                  onChange={handleReceiveFileUpload}
+                  className="w-full jelly-glass rounded-[20px] px-3 py-2 text-xs file:mr-3 file:py-1.5 file:px-3.5 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-sky-500 file:text-white cursor-pointer"
+                />
+              </div>
+            </div>
+          ) : answerCodeText ? (
+            <div className="space-y-3 text-center">
+              <p className="text-xs opacity-80">
+                Salin atau pindai <strong>Kode Balasan</strong> ini di perangkat lama untuk mulai mengalirkan data:
+              </p>
+              {answerQrUrl && (
+                <div className="bg-white p-2.5 rounded-[22px] border border-white/70 shadow-sm inline-block">
+                  <img src={answerQrUrl} alt="QR Balasan" className="w-40 h-40 mx-auto" />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(answerCodeText);
+                  setSuccessMsg('Kode balasan disalin! Tempelkan di HP lama.');
+                }}
+                className="ios-btn-primary w-full"
+              >
+                <i className="fa-regular fa-copy text-xs"></i>
+                <span>Salin Kode Balasan</span>
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleAcceptP2POffer} className="space-y-3">
               <div>
                 <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
                   Kata Sandi Akun
@@ -272,22 +672,20 @@ export const DeviceTransferModal: React.FC<Props> = ({
                   className="ios-input"
                 />
               </div>
-
               <div>
                 <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
-                  Nama Perangkat Baru
+                  Kode Pairing WebRTC / Kode Transfer
                 </label>
-                <input
-                  type="text"
-                  value={newDeviceName}
-                  onChange={(e) => setNewDeviceName(e.target.value)}
-                  placeholder="Contoh: Ponsel Baru"
-                  className="ios-input"
+                <textarea
+                  rows={3}
+                  value={offerInput}
+                  onChange={(e) => setOfferInput(e.target.value)}
+                  placeholder="Tempelkan kode pairing dari perangkat lama..."
+                  className="ios-input font-mono text-xs resize-none"
                 />
               </div>
-
               <button type="submit" disabled={isLoading} className="ios-btn-primary w-full">
-                {isLoading ? 'Memulihkan...' : 'Impor Akun ke Perangkat Ini'}
+                {isLoading ? 'Memproses...' : 'Buat Kode Balasan & Terima Data'}
               </button>
             </form>
           )}

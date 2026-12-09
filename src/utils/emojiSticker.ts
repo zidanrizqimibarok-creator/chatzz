@@ -1,7 +1,7 @@
 /**
  * Lumo Liquid Jelly Emoji Sticker & Canvas Effect Detector
  * Automatically turns 1–3 keyboard emojis into animated Liquid Jelly stickers
- * and launches floating particle effects whenever expressive emojis are typed.
+ * with 15 distinct fast expressive moods and multi-pattern particle bursts.
  */
 
 export type StickerAnimationMood =
@@ -9,9 +9,19 @@ export type StickerAnimationMood =
   | 'heartbeat'
   | 'laugh'
   | 'wave'
-  | 'burst'
+  | 'fire'
+  | 'rocket'
+  | 'party'
+  | 'sparkle'
   | 'tremble'
+  | 'cool'
+  | 'kiss'
+  | 'ghost'
+  | 'music'
+  | 'nature'
   | 'spring';
+
+export type CanvasParticlePattern = 'float' | 'fountain' | 'rain' | 'burst';
 
 export interface EmojiStickerParseResult {
   isSticker: boolean;
@@ -23,6 +33,7 @@ export interface CanvasEmojiEffectSpec {
   id: string;
   particles: string[];
   tint: string;
+  pattern: CanvasParticlePattern;
 }
 
 const EMOJI_BASE_REGEX = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
@@ -104,79 +115,159 @@ export function extractEmojisFromText(text: string): string[] {
 }
 
 const BLUSH_SET = new Set([
-  '☺', '☺️', '😊', '🥰', '😍', '😘', '😗', '😙', '😚', '🤗', '😌', '😇', '🥹', '🫶', '💕',
+  '☺', '☺️', '😊', '🥰', '😍', '🤩', '🤗', '😌', '😇', '🥹', '🫶', '💕', '🙂', '🫠',
 ]);
+const KISS_SET = new Set(['😘', '😗', '😙', '😚', '💋']);
 const HEART_SET = new Set([
-  '❤', '❤️', '🩷', '🧡', '💛', '💚', '💙', '🩵', '💜', '🖤', '🩶', '🤍', '🤎', '💖', '💗', '💓', '💞', '💘', '💝', '💋',
+  '❤', '❤️', '🩷', '🧡', '💛', '💚', '💙', '🩵', '💜', '🖤', '🩶', '🤍', '🤎', '💖', '💗', '💓', '💞', '💘', '💝',
 ]);
 const LAUGH_SET = new Set([
-  '😂', '🤣', '😆', '😹', '😜', '🤪', '😝', '😛', '🤭', '😁', '😄', '😃', '😀',
+  '😂', '🤣', '😆', '😹', '😜', '🤪', '😝', '😛', '🤭', '😁', '😄', '😃', '😀', '😸',
 ]);
 const WAVE_SET = new Set([
-  '👋', '🤚', '🖐', '🖐️', '✋', '🖖', '👌', '🤌', '🤏', '✌', '✌️', '🤞', '🤟', '🤘', '🤙', '👍', '👎', '👏', '🙌', '🙏', '🤝', '🫡',
+  '👋', '🤚', '🖐', '🖐️', '✋', '🖖', '👌', '🤌', '🤏', '✌', '✌️', '🤞', '🤟', '🤘', '🤙', '👍', '👎', '👏', '🙌', '🙏', '🤝', '🫡', '🫶',
 ]);
-const BURST_SET = new Set([
-  '🔥', '⚡', '💥', '✨', '🌟', '⭐', '💫', '🎉', '🎊', '🥳', '🚀', '💯', '🏆', '👑', '💎', '🪩',
-]);
+const FIRE_SET = new Set(['🔥', '🌶', '🌶️', '❤️‍🔥', '💥', '⚡', '☄', '☄️', '🌋']);
+const ROCKET_SET = new Set(['🚀', '🛸', '✈', '✈️', '💨', '🏎', '🏎️', '⚡']);
+const PARTY_SET = new Set(['🎉', '🎊', '🥳', '🏆', '👑', '🪩', '💯', '🎈', '🥂']);
+const SPARKLE_SET = new Set(['✨', '🌟', '⭐', '💫', '💎', '🔮', '🌙', '❄', '❄️', '☀️', '☀']);
 const TREMBLE_SET = new Set([
-  '😭', '😢', '😥', '😰', '😨', '😱', '🥺', '😔', '😞', '💔', '🥶', '🫨',
+  '😭', '😢', '😥', '😰', '😨', '😱', '🥺', '😔', '😞', '💔', '🥶', '🫨', '😓', '🌧', '🌧️',
 ]);
+const COOL_SET = new Set(['😎', '🕶', '🕶️', '😏', '🤨', '🧐', '🤫', '🫡', '😈']);
+const GHOST_SET = new Set(['👻', '👽', '👾', '🤖', '💀', '☠', '☠️', '🎃', '🛸']);
+const MUSIC_SET = new Set(['🎵', '🎶', '🎧', '🎤', '💃', '🕺', '🎸', '🥁', '🎹', '🎷']);
+const NATURE_SET = new Set(['🌸', '🌹', '🌺', '🌻', '🌷', '💐', '🦋', '🍀', '🌿', '🌈', '🌊', '🍂']);
 
 /**
- * Pick an expressive animation mood for ANY emoji typed on keyboard!
+ * Pick an expressive animation mood & particle pattern for ANY emoji typed on keyboard!
  */
 export function getEmojiAnimationMood(emoji: string): {
   mood: StickerAnimationMood;
   auraColor: string;
   accentParticle?: string;
+  pattern: CanvasParticlePattern;
 } {
   const normalized = emoji.replace(/\uFE0F/g, '');
 
+  if (KISS_SET.has(emoji) || KISS_SET.has(normalized)) {
+    return {
+      mood: 'kiss',
+      auraColor: 'rgba(244, 114, 182, 0.40)',
+      accentParticle: '💋',
+      pattern: 'float',
+    };
+  }
   if (BLUSH_SET.has(emoji) || BLUSH_SET.has(normalized)) {
     return {
       mood: 'blush',
-      auraColor: 'rgba(251, 146, 178, 0.36)',
+      auraColor: 'rgba(251, 146, 178, 0.38)',
       accentParticle: '✨',
+      pattern: 'float',
     };
   }
   if (HEART_SET.has(emoji) || HEART_SET.has(normalized)) {
     return {
       mood: 'heartbeat',
-      auraColor: 'rgba(244, 63, 94, 0.36)',
+      auraColor: 'rgba(244, 63, 94, 0.38)',
       accentParticle: '💗',
+      pattern: 'fountain',
     };
   }
   if (LAUGH_SET.has(emoji) || LAUGH_SET.has(normalized)) {
     return {
       mood: 'laugh',
-      auraColor: 'rgba(250, 204, 21, 0.38)',
+      auraColor: 'rgba(250, 204, 21, 0.40)',
       accentParticle: '✨',
+      pattern: 'burst',
+    };
+  }
+  if (FIRE_SET.has(emoji) || FIRE_SET.has(normalized)) {
+    return {
+      mood: 'fire',
+      auraColor: 'rgba(249, 115, 22, 0.42)',
+      accentParticle: '✨',
+      pattern: 'fountain',
+    };
+  }
+  if (ROCKET_SET.has(emoji) || ROCKET_SET.has(normalized)) {
+    return {
+      mood: 'rocket',
+      auraColor: 'rgba(56, 189, 248, 0.40)',
+      accentParticle: '💨',
+      pattern: 'fountain',
+    };
+  }
+  if (PARTY_SET.has(emoji) || PARTY_SET.has(normalized)) {
+    return {
+      mood: 'party',
+      auraColor: 'rgba(168, 85, 247, 0.38)',
+      accentParticle: '🎊',
+      pattern: 'burst',
+    };
+  }
+  if (SPARKLE_SET.has(emoji) || SPARKLE_SET.has(normalized)) {
+    return {
+      mood: 'sparkle',
+      auraColor: 'rgba(250, 204, 21, 0.36)',
+      accentParticle: '✨',
+      pattern: 'burst',
     };
   }
   if (WAVE_SET.has(emoji) || WAVE_SET.has(normalized)) {
     return {
       mood: 'wave',
-      auraColor: 'rgba(56, 189, 248, 0.34)',
+      auraColor: 'rgba(56, 189, 248, 0.36)',
       accentParticle: '🫧',
-    };
-  }
-  if (BURST_SET.has(emoji) || BURST_SET.has(normalized)) {
-    return {
-      mood: 'burst',
-      auraColor: 'rgba(249, 115, 22, 0.34)',
-      accentParticle: '✨',
+      pattern: 'float',
     };
   }
   if (TREMBLE_SET.has(emoji) || TREMBLE_SET.has(normalized)) {
     return {
       mood: 'tremble',
-      auraColor: 'rgba(96, 165, 250, 0.32)',
+      auraColor: 'rgba(96, 165, 250, 0.34)',
+      accentParticle: '💧',
+      pattern: 'rain',
+    };
+  }
+  if (COOL_SET.has(emoji) || COOL_SET.has(normalized)) {
+    return {
+      mood: 'cool',
+      auraColor: 'rgba(14, 165, 233, 0.36)',
+      accentParticle: '⚡',
+      pattern: 'burst',
+    };
+  }
+  if (GHOST_SET.has(emoji) || GHOST_SET.has(normalized)) {
+    return {
+      mood: 'ghost',
+      auraColor: 'rgba(139, 92, 246, 0.34)',
+      accentParticle: '✨',
+      pattern: 'float',
+    };
+  }
+  if (MUSIC_SET.has(emoji) || MUSIC_SET.has(normalized)) {
+    return {
+      mood: 'music',
+      auraColor: 'rgba(236, 72, 153, 0.36)',
+      accentParticle: '🎶',
+      pattern: 'fountain',
+    };
+  }
+  if (NATURE_SET.has(emoji) || NATURE_SET.has(normalized)) {
+    return {
+      mood: 'nature',
+      auraColor: 'rgba(52, 211, 153, 0.34)',
+      accentParticle: '🌸',
+      pattern: 'rain',
     };
   }
 
   return {
     mood: 'spring',
-    auraColor: 'rgba(56, 189, 248, 0.25)',
+    auraColor: 'rgba(56, 189, 248, 0.28)',
+    accentParticle: '✨',
+    pattern: 'float',
   };
 }
 
@@ -188,18 +279,20 @@ export function detectCanvasEmojiEffect(text: string): CanvasEmojiEffectSpec | n
   if (found.length === 0) return null;
 
   const primary = found[0];
-  const { mood, auraColor, accentParticle } = getEmojiAnimationMood(primary);
+  const { mood, auraColor, accentParticle, pattern } = getEmojiAnimationMood(primary);
 
   const unique = Array.from(new Set(found.slice(0, 3)));
   if (accentParticle && !unique.includes(accentParticle)) {
     unique.push(accentParticle);
   }
-  if (mood === 'burst' && !unique.includes('🎉')) unique.push('✨');
+  if (mood === 'party' && !unique.includes('🎉')) unique.push('✨');
   if (mood === 'heartbeat' && !unique.includes('💖')) unique.push('💖');
+  if (mood === 'fire' && !unique.includes('💥')) unique.push('💥');
 
   return {
     id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     particles: unique,
     tint: auraColor,
+    pattern,
   };
 }

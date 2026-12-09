@@ -5,6 +5,8 @@ import { DeleteMessageModal } from './Modals/DeleteMessageModal';
 import { GroupInfoModal } from './Modals/GroupInfoModal';
 import { PollModal } from './Modals/PollModal';
 import { ShareContactModal } from './Modals/ShareContactModal';
+import { ForwardModal } from './Modals/ForwardModal';
+import { RichMessageText } from './RichMessageText';
 import { EmojiSticker } from './EmojiSticker';
 import { EmojiEffectOverlay } from './EmojiEffectOverlay';
 import { PollMessageCard, parsePollMessage } from './PollMessageCard';
@@ -21,6 +23,7 @@ interface Props {
   myName: string;
   group: GroupRoom;
   contacts: Contact[];
+  groups?: GroupRoom[];
   messages: Message[];
   onlinePeers?: Record<string, { name?: string; status: string; lastSeen: number }>;
   typingMembers?: { pin: string; name: string }[];
@@ -42,6 +45,10 @@ interface Props {
   onLeaveGroup: (groupId: string) => void;
   onSelectDirectContact: (contact: Contact) => void;
   onSelectSharedContact?: (pin: string, name: string) => void;
+  onEditMemberNickname?: (pin: string, currentName: string) => void;
+  onToggleMuteGroup?: (groupId: string) => void;
+  onForwardMessage?: (text: string, targetPins: string[], targetGroupIds: string[]) => void;
+  onOpenPin?: (pin: string) => void;
   onShowToast: (title: string, body: string) => void;
   onCopyPin: (pin: string) => void;
 }
@@ -77,6 +84,7 @@ export const GroupChatScreen: React.FC<Props> = ({
   myName,
   group,
   contacts,
+  groups = [],
   messages,
   onlinePeers = {},
   typingMembers = [],
@@ -97,6 +105,10 @@ export const GroupChatScreen: React.FC<Props> = ({
   onLeaveGroup,
   onSelectDirectContact,
   onSelectSharedContact,
+  onEditMemberNickname,
+  onToggleMuteGroup,
+  onForwardMessage,
+  onOpenPin,
   onShowToast,
   onCopyPin,
 }) => {
@@ -109,6 +121,7 @@ export const GroupChatScreen: React.FC<Props> = ({
   const [showPlusMenu, setShowPlusMenu] = useState(false);
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
   const [isShareContactOpen, setIsShareContactOpen] = useState(false);
+  const [forwardText, setForwardText] = useState<string | null>(null);
   const [clockText, setClockText] = useState(() => formatClockTime(Date.now()));
   const [canvasEffect, setCanvasEffect] = useState<CanvasEmojiEffectSpec | null>(null);
 
@@ -183,7 +196,7 @@ export const GroupChatScreen: React.FC<Props> = ({
     if (effectClearTimerRef.current) clearTimeout(effectClearTimerRef.current);
     effectClearTimerRef.current = setTimeout(() => {
       setCanvasEffect(null);
-    }, 2600);
+    }, 1550);
   };
 
   useEffect(() => {
@@ -508,7 +521,12 @@ export const GroupChatScreen: React.FC<Props> = ({
             </div>
 
             <div className="truncate">
-              <h3 className="font-semibold text-[14px] leading-tight truncate">{group.name}</h3>
+              <h3 className="font-semibold text-[14px] leading-tight truncate flex items-center gap-1.5">
+                <span className="truncate">{group.name}</span>
+                {group.isMuted && (
+                  <i className="fa-solid fa-bell-slash text-[10px] opacity-55 shrink-0" title="Dibisukan"></i>
+                )}
+              </h3>
               <p className="text-[11px] opacity-75 truncate flex items-center gap-1.5">
                 {typingMembers.length > 0 ? (
                   <span className="text-sky-600 font-bold">
@@ -745,6 +763,12 @@ export const GroupChatScreen: React.FC<Props> = ({
                           setSelectedActionTs(isActionOpen ? null : msg.timestamp);
                         }
                       }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        if (!msg.deletedForEveryone) {
+                          onToggleReaction(msg.timestamp, '❤️');
+                        }
+                      }}
                       className={`relative max-w-[82%] sm:max-w-[68%] px-4 py-2.5 cursor-pointer ${
                         isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
                       }`}
@@ -827,9 +851,11 @@ export const GroupChatScreen: React.FC<Props> = ({
                           </button>
                         </div>
                       ) : (
-                        <p className="text-[14px] sm:text-[13.5px] whitespace-pre-wrap break-words leading-snug">
-                          {msg.text}
-                        </p>
+                        <RichMessageText
+                          text={msg.text}
+                          isMe={isMe}
+                          onSelectPin={onOpenPin}
+                        />
                       )}
 
                       <div
@@ -950,6 +976,19 @@ export const GroupChatScreen: React.FC<Props> = ({
                           >
                             <i className="fa-solid fa-pen text-indigo-500"></i>
                             <span>Edit</span>
+                          </button>
+                        )}
+                        {onForwardMessage && !isLegacyImage && !poll && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForwardText(msg.text);
+                              setSelectedActionTs(null);
+                            }}
+                            className="px-3 py-1.5 rounded-full bg-white/65 hover:bg-white text-[11px] font-semibold text-slate-800 flex items-center gap-1"
+                          >
+                            <i className="fa-solid fa-share text-emerald-500"></i>
+                            <span>Teruskan</span>
                           </button>
                         )}
                         <button
@@ -1195,10 +1234,14 @@ export const GroupChatScreen: React.FC<Props> = ({
         onAddMembers={onAddMembers}
         onRemoveMember={onRemoveMember}
         onLeaveGroup={onLeaveGroup}
+        onEditMemberNickname={onEditMemberNickname}
+        onToggleMuteGroup={onToggleMuteGroup}
         onSelectDirectChat={(pin) => {
           const contact = contacts.find((c) => c.pin === pin);
           if (contact) {
             onSelectDirectContact(contact);
+          } else if (onOpenPin) {
+            onOpenPin(pin);
           } else {
             onShowToast('Kontak Belum Disimpan', `ID ${pin} belum tersimpan di kontak.`);
           }
@@ -1252,6 +1295,20 @@ export const GroupChatScreen: React.FC<Props> = ({
             }
             setMessageToDelete(null);
           }
+        }}
+      />
+
+      <ForwardModal
+        isOpen={!!forwardText}
+        messagePreview={forwardText || ''}
+        contacts={contacts}
+        groups={groups}
+        onClose={() => setForwardText(null)}
+        onForward={(targetPins, targetGroupIds) => {
+          if (forwardText && onForwardMessage) {
+            onForwardMessage(forwardText, targetPins, targetGroupIds);
+          }
+          setForwardText(null);
         }}
       />
     </div>

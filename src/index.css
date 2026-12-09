@@ -12,19 +12,40 @@
   #root {
     margin: 0;
     padding: 0;
-    width: 100vw;
-    height: 100dvh;
+    width: var(--app-width, 100vw);
+    height: var(--app-height, 100dvh);
+    max-width: 100%;
+    max-height: 100%;
     background-color: #eef5ff;
     color: #0f172a;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow: hidden;
+    overscroll-behavior: none;
   }
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Cross-Browser Fullscreen Lock Without Skew / Tilt / Clipping */
+html:fullscreen,
+html:-webkit-full-screen,
+html:-moz-full-screen,
+html:-ms-fullscreen,
+body:fullscreen,
+body:-webkit-full-screen,
+#lumo-app:fullscreen,
+#lumo-app:-webkit-full-screen {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  inset: 0 !important;
+  transform: none !important;
 }
 
 /* Subtle Custom Scrollbar */
@@ -56,8 +77,10 @@
    ========================================================= */
 
 .app-window {
-  width: 100vw;
-  height: 100dvh;
+  width: var(--app-width, 100%);
+  height: var(--app-height, 100dvh);
+  max-width: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -459,43 +482,110 @@
 }
 
 /* =========================================================
-   Full-Canvas Emoji Particle & Lumo Jelly Sticker Effects
+   Fast Varied Emoji Particle Patterns & Lumo Jelly Stickers
    ========================================================= */
 
 @keyframes canvasEmojiFloat {
   0% {
     opacity: 0;
-    transform: translate3d(0, 40px, 0) scale(0.5) rotate(-10deg);
+    transform: translate3d(0, 28px, 0) scale(0.48) rotate(-12deg);
   }
-  15% {
+  16% {
+    opacity: 1;
+    transform: translate3d(var(--drift-x, 14px), -26px, 0) scale(1.18) rotate(8deg);
+  }
+  72% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x-end, -18px), -260px, 0) scale(0.82) rotate(18deg);
+  }
+}
+
+@keyframes canvasEmojiFountain {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.4);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(calc(var(--drift-x, 14px) * 0.6), -110px, 0) scale(1.25) rotate(-8deg);
+  }
+  58% {
     opacity: 0.95;
-    transform: translate3d(var(--drift-x, 12px), -20px, 0) scale(1.15) rotate(8deg);
+    transform: translate3d(var(--drift-x, 18px), -210px, 0) scale(1.05) rotate(10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x-end, -22px), -285px, 0) scale(0.75) rotate(18deg);
+  }
+}
+
+@keyframes canvasEmojiRain {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0) scale(0.6) rotate(-8deg);
+  }
+  18% {
+    opacity: 0.95;
+    transform: translate3d(calc(var(--drift-x, 10px) * 0.4), 55px, 0) scale(1.1) rotate(6deg);
   }
   75% {
     opacity: 0.85;
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--drift-x-end, -18px), -280px, 0) scale(0.8) rotate(18deg);
+    transform: translate3d(var(--drift-x-end, -14px), 270px, 0) scale(0.85) rotate(14deg);
+  }
+}
+
+@keyframes canvasEmojiBurst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.3) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(calc(var(--burst-x, 40px) * 0.55), calc(var(--burst-y, -40px) * 0.55), 0) scale(1.28) rotate(12deg);
+  }
+  70% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--burst-x, 80px), var(--burst-y, -80px), 0) scale(0.72) rotate(24deg);
   }
 }
 
 .canvas-emoji-particle {
-  animation: canvasEmojiFloat var(--duration, 2.2s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: canvasEmojiFloat var(--duration, 1.15s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+.canvas-particle-fountain {
+  animation: canvasEmojiFountain var(--duration, 1.1s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+.canvas-particle-rain {
+  animation: canvasEmojiRain var(--duration, 1.2s) cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+  will-change: transform, opacity;
+}
+.canvas-particle-burst {
+  animation: canvasEmojiBurst var(--duration, 1s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
 }
 
 @keyframes stickerSpringPop {
   0% {
     opacity: 0;
-    transform: scale(0.32) translateY(14px) rotate(-10deg);
+    transform: scale(0.28) translateY(14px) rotate(-10deg);
   }
-  55% {
+  52% {
     opacity: 1;
-    transform: scale(1.18) translateY(-4px) rotate(4deg);
+    transform: scale(1.2) translateY(-4px) rotate(4deg);
   }
   75% {
-    transform: scale(0.94) translateY(1px) rotate(-2deg);
+    transform: scale(0.95) translateY(1px) rotate(-2deg);
   }
   100% {
     opacity: 1;
@@ -504,63 +594,119 @@
 }
 
 @keyframes stickerBlushFloat {
-  0%, 100% { transform: translateY(0px) scale(1) rotate(0deg); }
-  30% { transform: translateY(-5px) scale(1.06) rotate(-3deg); }
-  65% { transform: translateY(-2px) scale(1.04) rotate(3deg); }
+  0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  25% { transform: translateY(-6px) scale(1.09) rotate(-5deg); }
+  55% { transform: translateY(-2px) scale(1.05) rotate(5deg); }
+  80% { transform: translateY(-4px) scale(1.07) rotate(-2deg); }
 }
 
 @keyframes stickerHeartbeat {
   0%, 100% { transform: scale(1); }
-  14% { transform: scale(1.22); }
-  28% { transform: scale(0.98); }
-  42% { transform: scale(1.16); }
-  70% { transform: scale(1); }
+  14% { transform: scale(1.26); }
+  28% { transform: scale(0.96); }
+  42% { transform: scale(1.20); }
+  66% { transform: scale(1); }
 }
 
 @keyframes stickerLaughChuckle {
   0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
-  20% { transform: translateY(-6px) rotate(-8deg) scale(1.08); }
-  40% { transform: translateY(0px) rotate(8deg) scale(1.05); }
-  60% { transform: translateY(-5px) rotate(-6deg) scale(1.08); }
-  80% { transform: translateY(0px) rotate(5deg) scale(1.02); }
+  20% { transform: translateY(-7px) rotate(-11deg) scale(1.1); }
+  40% { transform: translateY(1px) rotate(11deg) scale(1.04); }
+  60% { transform: translateY(-6px) rotate(-8deg) scale(1.09); }
+  80% { transform: translateY(0) rotate(6deg) scale(1.03); }
 }
 
 @keyframes stickerWaveTilt {
   0%, 100% { transform: rotate(0deg) scale(1); }
-  20% { transform: rotate(16deg) scale(1.07); }
-  40% { transform: rotate(-12deg) scale(1.07); }
-  60% { transform: rotate(14deg) scale(1.05); }
-  80% { transform: rotate(-6deg) scale(1.02); }
+  18% { transform: rotate(22deg) scale(1.09); }
+  36% { transform: rotate(-16deg) scale(1.09); }
+  54% { transform: rotate(18deg) scale(1.06); }
+  74% { transform: rotate(-8deg) scale(1.03); }
 }
 
-@keyframes stickerBurstSurge {
-  0%, 100% { transform: scale(1) translateY(0) rotate(0deg); }
-  25% { transform: scale(1.14) translateY(-6px) rotate(-4deg); }
-  50% { transform: scale(1.06) translateY(-3px) rotate(4deg); }
-  75% { transform: scale(1.12) translateY(-5px) rotate(-2deg); }
+@keyframes stickerFireFlicker {
+  0%, 100% { transform: scale(1) translateY(0) skewX(0deg); }
+  20% { transform: scale(1.14, 1.2) translateY(-5px) skewX(-4deg); }
+  45% { transform: scale(1.05, 1.1) translateY(-2px) skewX(5deg); }
+  70% { transform: scale(1.16, 1.22) translateY(-6px) skewX(-3deg); }
+}
+
+@keyframes stickerRocketLaunch {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  20% { transform: translate(-2px, 2px) rotate(-4deg) scale(1.06); }
+  50% { transform: translate(4px, -9px) rotate(5deg) scale(1.14); }
+  75% { transform: translate(-1px, -4px) rotate(-2deg) scale(1.08); }
+}
+
+@keyframes stickerPartyPop {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  20% { transform: scale(1.22) rotate(-14deg) translateY(-5px); }
+  45% { transform: scale(0.95) rotate(12deg) translateY(1px); }
+  70% { transform: scale(1.16) rotate(-8deg) translateY(-4px); }
+}
+
+@keyframes stickerSparkleTwinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  30% { transform: scale(1.22) rotate(16deg); opacity: 0.92; }
+  60% { transform: scale(0.92) rotate(-12deg); opacity: 1; }
+  85% { transform: scale(1.14) rotate(8deg); opacity: 0.96; }
 }
 
 @keyframes stickerTrembleQuiver {
   0%, 100% { transform: translateX(0) translateY(0) rotate(0deg); }
-  20% { transform: translateX(-2px) translateY(1px) rotate(-2deg); }
-  40% { transform: translateX(2px) translateY(-1px) rotate(2deg); }
-  60% { transform: translateX(-2px) translateY(1px) rotate(-1deg); }
-  80% { transform: translateX(2px) translateY(0) rotate(1deg); }
+  20% { transform: translateX(-3px) translateY(1.5px) rotate(-3deg); }
+  40% { transform: translateX(3px) translateY(-1.5px) rotate(3deg); }
+  60% { transform: translateX(-2.5px) translateY(1px) rotate(-2deg); }
+  80% { transform: translateX(2.5px) translateY(0) rotate(2deg); }
+}
+
+@keyframes stickerCoolNod {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-4px) rotate(-6deg) scale(1.1); }
+  55% { transform: translateY(1px) rotate(4deg) scale(1.05); }
+  80% { transform: translateY(-2px) rotate(-2deg) scale(1.07); }
+}
+
+@keyframes stickerKissLean {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.2) rotate(-8deg) translateX(-3px); }
+  55% { transform: scale(1.04) rotate(5deg) translateX(2px); }
+  80% { transform: scale(1.14) rotate(-4deg); }
+}
+
+@keyframes stickerGhostHover {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 1; }
+  35% { transform: translateY(-8px) scale(1.08) rotate(-5deg); opacity: 0.85; }
+  70% { transform: translateY(-3px) scale(1.04) rotate(5deg); opacity: 0.96; }
+}
+
+@keyframes stickerMusicGroove {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-6px) rotate(-9deg) scale(1.12); }
+  50% { transform: translateY(1px) rotate(0deg) scale(0.96); }
+  75% { transform: translateY(-6px) rotate(9deg) scale(1.12); }
+}
+
+@keyframes stickerNatureSway {
+  0%, 100% { transform: rotate(0deg) translateY(0) scale(1); }
+  33% { transform: rotate(-10deg) translateY(-4px) scale(1.08); }
+  66% { transform: rotate(10deg) translateY(-2px) scale(1.06); }
 }
 
 @keyframes stickerGentleFloat {
   0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-4px) scale(1.04); }
+  35% { transform: translateY(-6px) scale(1.1) rotate(-3deg); }
+  70% { transform: translateY(-2px) scale(1.04) rotate(3deg); }
 }
 
 @keyframes stickerAuraPulse {
   0%, 100% {
-    opacity: 0.45;
+    opacity: 0.48;
     transform: scale(0.92);
   }
   50% {
-    opacity: 0.85;
-    transform: scale(1.12);
+    opacity: 0.9;
+    transform: scale(1.16);
   }
 }
 
@@ -571,7 +717,7 @@
   }
   40% {
     opacity: 1;
-    transform: translateY(-6px) scale(1.05);
+    transform: translateY(-6px) scale(1.12);
   }
   100% {
     opacity: 0;
@@ -580,38 +726,62 @@
 }
 
 .sticker-pop-enter {
-  animation: stickerSpringPop 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  animation: stickerSpringPop 0.36s cubic-bezier(0.22, 1.35, 0.36, 1) both;
 }
 
 .sticker-anim-blush {
-  animation: stickerBlushFloat 2.6s ease-in-out infinite;
+  animation: stickerBlushFloat 1.25s ease-in-out infinite;
 }
 .sticker-anim-heartbeat {
-  animation: stickerHeartbeat 1.5s ease-in-out infinite;
+  animation: stickerHeartbeat 0.95s ease-in-out infinite;
 }
 .sticker-anim-laugh {
-  animation: stickerLaughChuckle 1.8s ease-in-out infinite;
+  animation: stickerLaughChuckle 0.95s ease-in-out infinite;
 }
 .sticker-anim-wave {
-  animation: stickerWaveTilt 1.9s ease-in-out infinite;
+  animation: stickerWaveTilt 1s ease-in-out infinite;
   transform-origin: 70% 80%;
 }
-.sticker-anim-burst {
-  animation: stickerBurstSurge 2s ease-in-out infinite;
+.sticker-anim-fire {
+  animation: stickerFireFlicker 0.78s ease-in-out infinite;
+}
+.sticker-anim-rocket {
+  animation: stickerRocketLaunch 0.88s ease-in-out infinite;
+}
+.sticker-anim-party {
+  animation: stickerPartyPop 0.95s ease-in-out infinite;
+}
+.sticker-anim-sparkle {
+  animation: stickerSparkleTwinkle 1.05s ease-in-out infinite;
 }
 .sticker-anim-tremble {
-  animation: stickerTrembleQuiver 2.2s ease-in-out infinite;
+  animation: stickerTrembleQuiver 0.78s ease-in-out infinite;
+}
+.sticker-anim-cool {
+  animation: stickerCoolNod 1.15s ease-in-out infinite;
+}
+.sticker-anim-kiss {
+  animation: stickerKissLean 1.05s ease-in-out infinite;
+}
+.sticker-anim-ghost {
+  animation: stickerGhostHover 1.2s ease-in-out infinite;
+}
+.sticker-anim-music {
+  animation: stickerMusicGroove 0.85s ease-in-out infinite;
+}
+.sticker-anim-nature {
+  animation: stickerNatureSway 1.25s ease-in-out infinite;
 }
 .sticker-anim-spring {
-  animation: stickerGentleFloat 2.8s ease-in-out infinite;
+  animation: stickerGentleFloat 1.15s ease-in-out infinite;
 }
 
 .sticker-aura {
-  animation: stickerAuraPulse 2.4s ease-in-out infinite;
+  animation: stickerAuraPulse 1.4s ease-in-out infinite;
 }
 
 .sticker-sparkle {
-  animation: stickerSparkleOrbit 2.2s ease-out infinite;
+  animation: stickerSparkleOrbit 1.3s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -620,12 +790,23 @@
   .sticker-anim-heartbeat,
   .sticker-anim-laugh,
   .sticker-anim-wave,
-  .sticker-anim-burst,
+  .sticker-anim-fire,
+  .sticker-anim-rocket,
+  .sticker-anim-party,
+  .sticker-anim-sparkle,
   .sticker-anim-tremble,
+  .sticker-anim-cool,
+  .sticker-anim-kiss,
+  .sticker-anim-ghost,
+  .sticker-anim-music,
+  .sticker-anim-nature,
   .sticker-anim-spring,
   .sticker-aura,
   .sticker-sparkle,
-  .canvas-emoji-particle {
+  .canvas-emoji-particle,
+  .canvas-particle-fountain,
+  .canvas-particle-rain,
+  .canvas-particle-burst {
     animation: none !important;
   }
 }

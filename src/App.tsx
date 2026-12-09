@@ -266,7 +266,11 @@ export default function App() {
   const [contactToDelete, setContactToDelete] = useState<string | null>(null);
   const [isClearCacheConfirmOpen, setIsClearCacheConfirmOpen] = useState<boolean>(false);
   const [viewingStory, setViewingStory] = useState<Story | null>(null);
-  const [editingContact, setEditingContact] = useState<{ pin: string; current: string } | null>(null);
+  const [editingContact, setEditingContact] = useState<{
+    pin: string;
+    current: string;
+    originalName?: string;
+  } | null>(null);
   const [copiedRecoveryKey, setCopiedRecoveryKey] = useState<boolean>(false);
 
   // Stories
@@ -301,57 +305,149 @@ export default function App() {
     }, 3000);
   }, []);
 
-  const tryRequestFullscreen = useCallback(() => {
+  // Keep document.body theme class & accurate dynamic viewport variables synced for all browsers & modals
+  useEffect(() => {
     if (typeof document === 'undefined') return;
-    if (userExitedFullscreenRef.current || document.fullscreenElement) return;
-    const el = document.documentElement as HTMLElement & {
-      webkitRequestFullscreen?: () => Promise<void>;
+    const classes = Array.from(document.body.classList).filter((c) => c.startsWith('theme-'));
+    classes.forEach((c) => document.body.classList.remove(c));
+    document.body.classList.add(`theme-${theme}`);
+  }, [theme]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const syncViewportMetrics = () => {
+      const vv = window.visualViewport;
+      const vw = vv ? vv.width : window.innerWidth;
+      const vh = vv ? vv.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-width', `${Math.round(vw)}px`);
+      document.documentElement.style.setProperty('--app-height', `${Math.round(vh)}px`);
+      document.documentElement.dataset.device = vw < 768 ? 'phone' : 'desktop';
     };
-    if (typeof el.requestFullscreen === 'function') {
-      el.requestFullscreen().catch(() => {});
-    } else if (typeof el.webkitRequestFullscreen === 'function') {
-      try {
-        el.webkitRequestFullscreen();
-      } catch {}
-    }
+    syncViewportMetrics();
+    window.addEventListener('resize', syncViewportMetrics, { passive: true });
+    window.addEventListener('orientationchange', syncViewportMetrics, { passive: true });
+    window.visualViewport?.addEventListener('resize', syncViewportMetrics, { passive: true });
+    window.visualViewport?.addEventListener('scroll', syncViewportMetrics, { passive: true });
+    return () => {
+      window.removeEventListener('resize', syncViewportMetrics);
+      window.removeEventListener('orientationchange', syncViewportMetrics);
+      window.visualViewport?.removeEventListener('resize', syncViewportMetrics);
+      window.visualViewport?.removeEventListener('scroll', syncViewportMetrics);
+    };
   }, []);
 
-  // Auto Full Screen on boot completion and user gesture + manual toggle support
+  const getFullscreenElement = useCallback((): Element | null => {
+    if (typeof document === 'undefined') return null;
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      mozFullScreenElement?: Element | null;
+      msFullscreenElement?: Element | null;
+    };
+    return (
+      doc.fullscreenElement ||
+      doc.webkitFullscreenElement ||
+      doc.mozFullScreenElement ||
+      doc.msFullscreenElement ||
+      null
+    );
+  }, []);
+
+  const tryRequestFullscreen = useCallback(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    if (userExitedFullscreenRef.current || getFullscreenElement()) return;
+    const el = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+      mozRequestFullScreen?: () => Promise<void> | void;
+      msRequestFullscreen?: () => Promise<void> | void;
+    };
+    const lockUprightPhone = () => {
+      try {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const ori = (window.screen as any)?.orientation;
+        if (ori && typeof ori.lock === 'function' && Math.min(vw, vh) < 640 && vh >= vw) {
+          Promise.resolve(ori.lock('portrait-primary')).catch(() => {});
+        }
+      } catch {}
+    };
+
+    try {
+      if (typeof el.requestFullscreen === 'function') {
+        el.requestFullscreen()
+          .then(lockUprightPhone)
+          .catch(() => {});
+      } else if (typeof el.webkitRequestFullscreen === 'function') {
+        Promise.resolve(el.webkitRequestFullscreen()).then(lockUprightPhone).catch(() => {});
+      } else if (typeof el.mozRequestFullScreen === 'function') {
+        Promise.resolve(el.mozRequestFullScreen()).then(lockUprightPhone).catch(() => {});
+      } else if (typeof el.msRequestFullscreen === 'function') {
+        Promise.resolve(el.msRequestFullscreen()).then(lockUprightPhone).catch(() => {});
+      }
+    } catch {}
+  }, [getFullscreenElement]);
+
+  // Cross-browser Auto Full Screen on boot completion and first interaction + manual toggle
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const syncFsState = () => {
-      const active = !!document.fullscreenElement;
+      const active = !!getFullscreenElement();
       setIsFullscreen(active);
       if (active) {
         window.removeEventListener('pointerdown', tryRequestFullscreen);
         window.removeEventListener('keydown', tryRequestFullscreen);
+      } else {
+        try {
+          (window.screen as any)?.orientation?.unlock?.();
+        } catch {}
       }
     };
     document.addEventListener('fullscreenchange', syncFsState);
+    document.addEventListener('webkitfullscreenchange', syncFsState);
+    document.addEventListener('mozfullscreenchange', syncFsState);
+    document.addEventListener('MSFullscreenChange', syncFsState);
 
     tryRequestFullscreen();
-    if (!document.fullscreenElement && !userExitedFullscreenRef.current) {
+    if (!getFullscreenElement() && !userExitedFullscreenRef.current) {
       window.addEventListener('pointerdown', tryRequestFullscreen, { passive: true });
       window.addEventListener('keydown', tryRequestFullscreen, { passive: true });
     }
 
     return () => {
       document.removeEventListener('fullscreenchange', syncFsState);
+      document.removeEventListener('webkitfullscreenchange', syncFsState);
+      document.removeEventListener('mozfullscreenchange', syncFsState);
+      document.removeEventListener('MSFullscreenChange', syncFsState);
       window.removeEventListener('pointerdown', tryRequestFullscreen);
       window.removeEventListener('keydown', tryRequestFullscreen);
     };
-  }, [tryRequestFullscreen]);
+  }, [getFullscreenElement, tryRequestFullscreen]);
 
   const handleToggleFullscreen = useCallback(() => {
     if (typeof document === 'undefined') return;
-    if (document.fullscreenElement) {
+    const doc = document as Document & {
+      webkitExitFullscreen?: () => Promise<void> | void;
+      mozCancelFullScreen?: () => Promise<void> | void;
+      msExitFullscreen?: () => Promise<void> | void;
+    };
+    if (getFullscreenElement()) {
       userExitedFullscreenRef.current = true;
-      document.exitFullscreen?.().catch(() => {});
+      try {
+        (window.screen as any)?.orientation?.unlock?.();
+      } catch {}
+      if (typeof doc.exitFullscreen === 'function') {
+        doc.exitFullscreen().catch(() => {});
+      } else if (typeof doc.webkitExitFullscreen === 'function') {
+        Promise.resolve(doc.webkitExitFullscreen()).catch(() => {});
+      } else if (typeof doc.mozCancelFullScreen === 'function') {
+        Promise.resolve(doc.mozCancelFullScreen()).catch(() => {});
+      } else if (typeof doc.msExitFullscreen === 'function') {
+        Promise.resolve(doc.msExitFullscreen()).catch(() => {});
+      }
     } else {
       userExitedFullscreenRef.current = false;
       tryRequestFullscreen();
     }
-  }, [tryRequestFullscreen]);
+  }, [getFullscreenElement, tryRequestFullscreen]);
 
   const syncFromLocalVaultDB = useCallback(async (overrideSession?: LocalVaultSession | null) => {
     try {
@@ -373,19 +469,46 @@ export default function App() {
         setIsVaultAuthOpen(false);
       }
 
-      // Sync Contacts from IndexedDB if present
+      // Hydrate profile & preferences from restored storage without requiring page reload
+      const savedStatus = localStorage.getItem('chatzz_user_status');
+      if (savedStatus) setMyStatus(savedStatus);
+      const savedAvatar = localStorage.getItem('chatzz_avatar_id');
+      if (savedAvatar) setAvatarId(savedAvatar);
+      const savedSound = localStorage.getItem('chatzz_notif_sound') as NotificationSound | null;
+      if (savedSound) setNotifSound(savedSound);
+      setShareOnlineStatus(localStorage.getItem('chatzz_share_online') !== 'false');
+      const savedTheme = localStorage.getItem('chatzz_app_theme') as AppTheme | null;
+      if (savedTheme) setTheme(savedTheme);
+
+      try {
+        const storedGroups: GroupRoom[] = JSON.parse(localStorage.getItem('chatzz_groups') || '[]');
+        if (Array.isArray(storedGroups)) setGroups(storedGroups);
+      } catch {}
+      try {
+        setPinnedMap(JSON.parse(localStorage.getItem('lumo_pinned_map') || '{}'));
+      } catch {}
+      try {
+        setDisappearingMap(JSON.parse(localStorage.getItem('lumo_disappearing_map') || '{}'));
+      } catch {}
+
+      // Sync Contacts from IndexedDB + localStorage
       const vaultContacts = await dbGetAll<Contact>('contacts');
-      if (vaultContacts.length > 0) {
-        setContacts((prev) => {
-          const map = new Map<string, Contact>();
-          prev.forEach((c) => map.set(c.pin, c));
-          vaultContacts.forEach((vc) => {
-            if (vc.pin) map.set(vc.pin, vc);
-          });
-          const merged = Array.from(map.values());
-          localStorage.setItem('chatzz_user_contacts', JSON.stringify(merged));
-          return merged;
+      const localContactsRaw: Contact[] = (() => {
+        try {
+          return JSON.parse(localStorage.getItem('chatzz_user_contacts') || '[]');
+        } catch {
+          return [];
+        }
+      })();
+      if (vaultContacts.length > 0 || localContactsRaw.length > 0) {
+        const map = new Map<string, Contact>();
+        localContactsRaw.forEach((c) => c.pin && map.set(c.pin, c));
+        vaultContacts.forEach((vc) => {
+          if (vc.pin) map.set(vc.pin, vc);
         });
+        const merged = Array.from(map.values());
+        setContacts(merged);
+        localStorage.setItem('chatzz_user_contacts', JSON.stringify(merged));
       }
 
       // Sync Stored Messages from IndexedDB to localStorage cache
@@ -428,10 +551,11 @@ export default function App() {
           localStorage.setItem(storageKey, JSON.stringify(merged));
         });
       }
+      bumpChatSync();
     } catch (err) {
       console.warn('[LocalVault] Sync error:', err);
     }
-  }, []);
+  }, [bumpChatSync]);
 
   useEffect(() => {
     requestNotificationPermission();
@@ -1263,7 +1387,7 @@ export default function App() {
             lastActivity: now,
             isOnline: true,
             lastSeen: now,
-            name: data.senderName && !contactObj.customNickname ? data.senderName : contactObj.name,
+            name: data.senderName || contactObj.name,
           };
           updatedContacts = updatedContacts.map((c) => (c.pin === partnerPin ? contactObj! : c));
         }
@@ -1335,12 +1459,14 @@ export default function App() {
           }
 
           bumpChatSync();
-          playMessageSound(currentNotifSound);
-          showToast(contactObj.customNickname || contactObj.name, data.text);
+          if (!contactObj.isMuted) {
+            playMessageSound(currentNotifSound);
+            showToast(contactObj.customNickname || contactObj.name, data.text);
 
-          if (document.hidden) {
-            showWebNotification(contactObj.customNickname || contactObj.name, data.text);
-            startTitleBlink(contactObj.customNickname || contactObj.name);
+            if (document.hidden) {
+              showWebNotification(contactObj.customNickname || contactObj.name, data.text);
+              startTitleBlink(contactObj.customNickname || contactObj.name);
+            }
           }
 
           // Anti-loop auto reply
@@ -1628,15 +1754,18 @@ export default function App() {
           }
 
           bumpChatSync();
-          playMessageSound(currentNotifSound);
-          showToast(data.groupName || 'Grup Lumo', `${data.senderName || data.sender}: ${data.text}`);
+          const groupObj = stateRef.current.groups.find((g) => g.id === groupId);
+          if (!groupObj?.isMuted) {
+            playMessageSound(currentNotifSound);
+            showToast(data.groupName || 'Grup Lumo', `${data.senderName || data.sender}: ${data.text}`);
 
-          if (document.hidden) {
-            showWebNotification(
-              data.groupName ? `[${data.groupName}] ${data.senderName || data.sender}` : data.senderName || data.sender,
-              data.text
-            );
-            startTitleBlink(data.groupName || data.senderName || 'Grup');
+            if (document.hidden) {
+              showWebNotification(
+                data.groupName ? `[${data.groupName}] ${data.senderName || data.sender}` : data.senderName || data.sender,
+                data.text
+              );
+              startTitleBlink(data.groupName || data.senderName || 'Grup');
+            }
           }
         }
       }
@@ -2237,20 +2366,33 @@ export default function App() {
     });
   };
 
-  // Add Contact
-  const handleAddContact = (pin: string) => {
+  // Add Contact (supports WhatsApp-style optional custom saved name)
+  const handleAddContact = (pin: string, customName?: string) => {
     if (pin === myPin) {
       showToast('Gagal Menambah', 'Tidak bisa menambah PIN milik sendiri!');
       return;
     }
-    if (contacts.some((c) => c.pin === pin)) {
+    const existing = contacts.find((c) => c.pin === pin);
+    if (existing) {
+      if (customName && customName.trim()) {
+        const nextContact: Contact = { ...existing, customNickname: customName.trim() };
+        const updated = contacts.map((c) => (c.pin === pin ? nextContact : c));
+        setContacts(updated);
+        localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
+        dbPut('contacts', nextContact).catch(() => {});
+        trackVaultChange('contacts', 'update', pin);
+        setIsAddModalOpen(false);
+        showToast('Nama Kontak Diperbarui', `${pin} disimpan sebagai "${customName.trim()}".`);
+        return;
+      }
       showToast('Kontak Sudah Ada', `PIN ${pin} sudah tersimpan di kontak.`);
       return;
     }
+    const cleanCustom = customName?.trim() || '';
     const newContact: Contact = {
       pin,
       name: `User_${pin.substring(2, 6)}`,
-      customNickname: '',
+      customNickname: cleanCustom,
       lastActivity: Date.now(),
       isBlocked: false,
     };
@@ -2260,7 +2402,10 @@ export default function App() {
     dbPut('contacts', newContact).catch(() => {});
     trackVaultChange('contacts', 'create', pin);
     setIsAddModalOpen(false);
-    showToast('Kontak Ditambahkan', `PIN ${pin} disimpan.`);
+    showToast(
+      'Kontak Disimpan',
+      cleanCustom ? `Kontak "${cleanCustom}" (${pin}) disimpan.` : `ID ${pin} disimpan.`
+    );
   };
 
   // Delete Contact
@@ -2296,6 +2441,46 @@ export default function App() {
     setContacts(updated);
     localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
     trackVaultChange('contacts', 'update', pin);
+  };
+
+  // Toggle Mute Contact Notifications
+  const handleToggleMuteContact = (pin: string) => {
+    let nowMuted = false;
+    const updated = contacts.map((c) => {
+      if (c.pin === pin) {
+        nowMuted = !c.isMuted;
+        const next = { ...c, isMuted: nowMuted };
+        dbPut('contacts', next).catch(() => {});
+        return next;
+      }
+      return c;
+    });
+    setContacts(updated);
+    localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
+    trackVaultChange('contacts', 'update', pin);
+    showToast(
+      nowMuted ? 'Kontak Dibisukan' : 'Notifikasi Aktif',
+      nowMuted ? 'Suara & pop-up pesan untuk kontak ini dimatikan.' : 'Notifikasi kontak diaktifkan kembali.'
+    );
+  };
+
+  // Toggle Mute Group Notifications
+  const handleToggleMuteGroup = (groupId: string) => {
+    let nowMuted = false;
+    const updated = groups.map((g) => {
+      if (g.id === groupId) {
+        nowMuted = !g.isMuted;
+        return { ...g, isMuted: nowMuted };
+      }
+      return g;
+    });
+    setGroups(updated);
+    localStorage.setItem('chatzz_groups', JSON.stringify(updated));
+    setActiveGroup((prev) => (prev && prev.id === groupId ? { ...prev, isMuted: nowMuted } : prev));
+    showToast(
+      nowMuted ? 'Grup Dibisukan' : 'Notifikasi Grup Aktif',
+      nowMuted ? 'Notifikasi untuk grup ini dibisukan.' : 'Notifikasi grup diaktifkan kembali.'
+    );
   };
 
   // Toggle Archive Contact
@@ -2343,6 +2528,53 @@ export default function App() {
         showToast('Belum Ada Pesan Masuk', 'Belum ada pesan dari kontak ini untuk ditandai.');
       }
     } catch {}
+  };
+
+  // Mark All Conversations & Groups Read
+  const handleMarkAllRead = () => {
+    contacts.forEach((c) => {
+      const key = `chatzz_msg_${[myPin, c.pin].sort().join('_')}`;
+      try {
+        const msgs: Message[] = JSON.parse(localStorage.getItem(key) || '[]');
+        let changed = false;
+        const next = msgs.map((m) => {
+          if (m.sender === c.pin && m.status !== 'R') {
+            changed = true;
+            return { ...m, status: 'R' as const };
+          }
+          return m;
+        });
+        if (changed) {
+          localStorage.setItem(key, JSON.stringify(next));
+          sendReadACK(c.pin);
+        }
+      } catch {}
+    });
+
+    groups.forEach((g) => {
+      const key = `chatzz_group_msg_${g.id}`;
+      try {
+        const msgs: Message[] = JSON.parse(localStorage.getItem(key) || '[]');
+        let changed = false;
+        const next = msgs.map((m) => {
+          if (m.sender !== myPin && m.status !== 'R') {
+            changed = true;
+            return { ...m, status: 'R' as const };
+          }
+          return m;
+        });
+        if (changed) {
+          localStorage.setItem(key, JSON.stringify(next));
+          sendGroupReadACK(g.id);
+        }
+      } catch {}
+    });
+
+    const clearedContacts = contacts.map((c) => ({ ...c, unreadCount: 0 }));
+    setContacts(clearedContacts);
+    localStorage.setItem('chatzz_user_contacts', JSON.stringify(clearedContacts));
+    bumpChatSync();
+    showToast('Semua Dibaca', 'Semua pesan yang belum dibaca sudah ditandai terbaca.');
   };
 
   // Pin / Unpin message inside 1:1 or group conversation
@@ -2410,20 +2642,153 @@ export default function App() {
     showToast('Pesan Sementara', sec === 0 ? 'Mode pesan sementara dimatikan.' : `Pesan baru hilang otomatis setelah ${labels[sec]}.`);
   };
 
-  // Save Nickname
+  // Save Nickname / Save New Contact Custom Name freely like WhatsApp
   const handleSaveNickname = (pin: string, newNickname: string) => {
-    const updated = contacts.map((c) => {
-      if (c.pin === pin) {
-        const next = { ...c, customNickname: newNickname };
-        dbPut('contacts', next).catch(() => {});
-        return next;
-      }
-      return c;
-    });
+    const clean = newNickname.trim();
+    const exists = contacts.some((c) => c.pin === pin);
+    let updated: Contact[];
+    if (exists) {
+      updated = contacts.map((c) => {
+        if (c.pin === pin) {
+          const next = { ...c, customNickname: clean };
+          dbPut('contacts', next).catch(() => {});
+          return next;
+        }
+        return c;
+      });
+      trackVaultChange('contacts', 'update', pin);
+    } else {
+      const newContact: Contact = {
+        pin,
+        name: clean || `User_${pin.substring(2, 6)}`,
+        customNickname: clean,
+        lastActivity: Date.now(),
+        isBlocked: false,
+      };
+      updated = [...contacts, newContact];
+      dbPut('contacts', newContact).catch(() => {});
+      trackVaultChange('contacts', 'create', pin);
+    }
     setContacts(updated);
     localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
-    trackVaultChange('contacts', 'update', pin);
-    showToast('Nama Diperbarui', 'Nama panggilan kontak berhasil disimpan.');
+    showToast(
+      'Nama Kontak Disimpan',
+      clean ? `Kontak disimpan sebagai "${clean}".` : 'Menggunakan nama profil asli kontak.'
+    );
+  };
+
+  // Open WhatsApp-style rename modal from group members, public chat, or active chat
+  const handleOpenSaveOrRenameModal = (pin: string, suggestedName?: string) => {
+    if (!pin || pin === myPin) {
+      showToast('Info ID', 'Itu adalah ID Lumo kamu sendiri.');
+      return;
+    }
+    const existing = contacts.find((c) => c.pin === pin);
+    if (!existing) {
+      const created: Contact = {
+        pin,
+        name: suggestedName || `User_${pin.substring(2, 6)}`,
+        customNickname: '',
+        lastActivity: Date.now(),
+        isBlocked: false,
+      };
+      const updated = [...contacts, created];
+      setContacts(updated);
+      localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
+      dbPut('contacts', created).catch(() => {});
+      trackVaultChange('contacts', 'create', pin);
+      setEditingContact({ pin, current: suggestedName || '', originalName: created.name });
+      return;
+    }
+    setEditingContact({
+      pin,
+      current: existing.customNickname || existing.name,
+      originalName: existing.name,
+    });
+  };
+
+  // Forward a message to multiple selected contacts and/or groups
+  const handleForwardMessage = (text: string, targetPins: string[], targetGroupIds: string[]) => {
+    const nowBase = Date.now();
+    let count = 0;
+
+    targetPins.forEach((pin, idx) => {
+      const ts = nowBase + idx;
+      const timeStr = new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const convKey = [myPin, pin].sort().join('_');
+      const msgId = `msg_fwd_${ts}_${Math.random().toString(36).slice(2, 6)}`;
+      const newMsg: Message = { id: msgId, sender: myPin, text, time: timeStr, timestamp: ts, status: 'S' };
+      const storageKey = `chatzz_msg_${convKey}`;
+      const existingMsgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      existingMsgs.push(newMsg);
+      localStorage.setItem(storageKey, JSON.stringify(existingMsgs));
+      if (activeContactPin === pin) {
+        setActiveMessages((prev) => [...prev, newMsg]);
+      }
+
+      const payload = { id: msgId, type: 'CHAT', sender: myPin, senderName: myName, text, time: timeStr, timestamp: ts };
+      try {
+        globalBcRef.current?.postMessage({ topic: 'inbox', targetPin: pin, data: payload });
+      } catch {}
+      if (mqttClientRef.current?.connected) {
+        mqttClientRef.current.publish(`chatzz/user/${pin}/inbox`, JSON.stringify(payload), { qos: 1 });
+        mqttClientRef.current.publish(`chatzz/mailbox/${pin}/msg_${ts}_${myPin}`, JSON.stringify(payload), { qos: 1, retain: true });
+      }
+      dbPut('messages', {
+        id: msgId,
+        conversationId: convKey,
+        senderId: myPin,
+        senderName: myName,
+        text,
+        timestamp: ts,
+        status: 'S',
+        payload: newMsg,
+      }).catch(() => {});
+      count++;
+    });
+
+    targetGroupIds.forEach((gid, idx) => {
+      const grp = groups.find((g) => g.id === gid);
+      if (!grp) return;
+      const ts = nowBase + targetPins.length + idx;
+      const timeStr = new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const msgId = `msg_gfwd_${ts}_${Math.random().toString(36).slice(2, 6)}`;
+      const newMsg: Message = { id: msgId, sender: myPin, senderName: myName, groupId: gid, text, time: timeStr, timestamp: ts, status: 'S' };
+      const storageKey = `chatzz_group_msg_${gid}`;
+      const existingMsgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      existingMsgs.push(newMsg);
+      localStorage.setItem(storageKey, JSON.stringify(existingMsgs));
+      if (activeGroup?.id === gid) {
+        setActiveGroupMessages((prev) => [...prev, newMsg]);
+      }
+
+      const payload = { id: msgId, type: 'GROUP_CHAT', groupId: gid, groupName: grp.name, sender: myPin, senderName: myName, text, time: timeStr, timestamp: ts };
+      try {
+        globalBcRef.current?.postMessage({ topic: 'group', groupId: gid, data: payload });
+      } catch {}
+      if (mqttClientRef.current?.connected) {
+        mqttClientRef.current.publish(`chatzz/group/${gid}/room`, JSON.stringify(payload), { qos: 1 });
+        grp.members.forEach((mPin) => {
+          if (mPin !== myPin) {
+            mqttClientRef.current?.publish(`chatzz/mailbox/${mPin}/grp_${gid}_${ts}`, JSON.stringify(payload), { qos: 1, retain: true });
+          }
+        });
+      }
+      dbPut('messages', {
+        id: msgId,
+        conversationId: `group_${gid}`,
+        senderId: myPin,
+        senderName: myName,
+        text,
+        timestamp: ts,
+        status: 'S',
+        payload: newMsg,
+      }).catch(() => {});
+      count++;
+    });
+
+    bumpChatSync();
+    showToast('Pesan Diteruskan', `Diteruskan ke ${count} tujuan.`);
   };
 
   // Save Profile
@@ -3860,8 +4225,13 @@ export default function App() {
               onDeleteContact={handleDeleteContact}
               onTogglePinContact={handleTogglePinContact}
               onToggleArchiveContact={handleToggleArchiveContact}
+              onToggleMuteContact={handleToggleMuteContact}
               onMarkUnreadContact={handleMarkUnreadContact}
-              onEditNickname={(pin, current) => setEditingContact({ pin, current })}
+              onMarkAllRead={handleMarkAllRead}
+              onEditNickname={(pin, current) => {
+                const orig = contacts.find((c) => c.pin === pin)?.name;
+                setEditingContact({ pin, current, originalName: orig });
+              }}
               onViewStory={(s) => setViewingStory(s)}
             />
           </div>
@@ -3879,6 +4249,7 @@ export default function App() {
                 myPin={myPin}
                 contact={activeContact}
                 contacts={contacts}
+                groups={groups}
                 messages={activeMessages}
                 isPartnerTyping={isPartnerTyping}
                 onlinePeers={onlinePeers}
@@ -3897,6 +4268,22 @@ export default function App() {
                 onPinMessage={handlePinChatMessage}
                 onSetDisappearingTimer={handleSetDisappearingTimer}
                 onSelectSharedContact={handleOpenOrAddPin}
+                onEditNickname={() =>
+                  setEditingContact({
+                    pin: activeContact.pin,
+                    current: activeContact.customNickname || activeContact.name,
+                    originalName: activeContact.name,
+                  })
+                }
+                onToggleMute={() => handleToggleMuteContact(activeContact.pin)}
+                onTogglePinContact={() => handleTogglePinContact(activeContact.pin)}
+                onForwardMessage={handleForwardMessage}
+                onOpenPin={(pin) => handleOpenOrAddPin(pin)}
+                onCopyPin={(pin) => {
+                  navigator.clipboard.writeText(pin).then(() => {
+                    showToast('ID Disalin', `ID ${pin} disalin.`);
+                  });
+                }}
                 onDeleteMessageForEveryone={handleDeleteMessageForEveryone}
                 onDeleteMessageForMe={handleDeleteMessageForMe}
                 onClearChatHistory={handleClearChatHistory}
@@ -3914,6 +4301,7 @@ export default function App() {
                 myName={myName}
                 group={activeGroup}
                 contacts={contacts}
+                groups={groups}
                 messages={activeGroupMessages}
                 onlinePeers={onlinePeers}
                 typingMembers={activeGroupTypingMembers}
@@ -3942,6 +4330,10 @@ export default function App() {
                   handleSelectContact(c);
                 }}
                 onSelectSharedContact={handleOpenOrAddPin}
+                onEditMemberNickname={(pin, currentName) => handleOpenSaveOrRenameModal(pin, currentName)}
+                onToggleMuteGroup={handleToggleMuteGroup}
+                onForwardMessage={handleForwardMessage}
+                onOpenPin={(pin) => handleOpenOrAddPin(pin)}
                 onShowToast={showToast}
                 onCopyPin={(pin) => {
                   navigator.clipboard.writeText(pin).then(() => {
@@ -3990,6 +4382,7 @@ export default function App() {
             myPin={myPin}
             myName={myName}
             contacts={contacts}
+            groups={groups}
             messages={globalMessages}
             isConnected={mqttStatus === 'connected'}
             onlineCount={totalOnlineCount}
@@ -4000,6 +4393,8 @@ export default function App() {
               setIsGlobalOpen(false);
               handleOpenOrAddPin(pin);
             }}
+            onSaveContact={(pin, suggestedName) => handleOpenSaveOrRenameModal(pin, suggestedName)}
+            onForwardMessage={handleForwardMessage}
             onSendGlobalMessage={handleSendGlobalMessage}
             onSendGlobalTyping={handleSendGlobalTyping}
             onEditGlobalMessage={handleEditGlobalMessage}
@@ -4168,6 +4563,7 @@ export default function App() {
         isOpen={!!editingContact}
         pin={editingContact?.pin || ''}
         currentNickname={editingContact?.current || ''}
+        originalName={editingContact?.originalName}
         onClose={() => setEditingContact(null)}
         onSave={handleSaveNickname}
       />
@@ -4215,7 +4611,32 @@ export default function App() {
           setIsDeviceTransferOpen(false);
           await syncFromLocalVaultDB();
           loadActiveMessages();
-          showToast('Transfer Selesai', 'Akun dan data berhasil dipindahkan ke perangkat ini.');
+          loadActiveGroupMessages();
+          showToast('Transfer Selesai', 'Akun dan seluruh data berhasil dipindahkan ke perangkat ini.');
+        }}
+        onOldDeviceRevoked={() => {
+          setIsDeviceTransferOpen(false);
+          setExistingAccount(null);
+          setVaultSession(null);
+          setMyPin('LV-NEW-USER');
+          setMyName('Pengguna Baru');
+          setContacts([]);
+          setGroups([]);
+          setActiveContactPin(null);
+          setActiveGroup(null);
+          setActiveMessages([]);
+          setActiveGroupMessages([]);
+          setIsGlobalOpen(false);
+          setPinnedMap({});
+          setDisappearingMap({});
+          setStories([]);
+          setPasscode('');
+          setIsAppLocked(false);
+          setAutoLockOption(0);
+          setRecoveryKeyDisplay(null);
+          setIsVaultAuthOpen(true);
+          bumpChatSync();
+          showToast('Perangkat Lama Dicabut', 'Akun berhasil dipindahkan dan perangkat lama dibersihkan.');
         }}
       />
 
@@ -4227,6 +4648,7 @@ export default function App() {
           setIsEncryptedBackupOpen(false);
           await syncFromLocalVaultDB();
           loadActiveMessages();
+          loadActiveGroupMessages();
           showToast('Pemulihan Selesai', 'Cadangan terenkripsi .vault berhasil dipulihkan.');
         }}
       />

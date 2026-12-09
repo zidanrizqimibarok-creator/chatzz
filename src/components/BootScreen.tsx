@@ -48,7 +48,7 @@ export const BootScreen: React.FC<Props> = ({ onComplete, onUserInteraction }) =
   return (
     <div
       onClick={() => onUserInteraction?.()}
-      className={`fixed inset-0 w-screen h-[100dvh] z-50 flex flex-col items-center justify-center p-8 text-slate-900 transition-opacity duration-300 select-none ${
+      className={`fixed inset-0 w-full h-full z-50 flex flex-col items-center justify-center p-6 sm:p-8 text-slate-900 transition-opacity duration-300 select-none ${
         isFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{
