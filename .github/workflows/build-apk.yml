@@ -19,10 +19,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Node.js
+      - name: Setup Node.js (v24 required by Capacitor CLI)
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install Project Dependencies
         run: npm install
@@ -31,9 +31,12 @@ jobs:
         run: npm run build
 
       - name: Create Android Project
-        run: npx cap add android
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
 
-      - name: Configure Android Permissions & Lumo Icons
+      - name: Configure Android Permissions, App Name, Version & Lumo Icons
         run: node scripts/configure-android.js
 
       - name: Sync Web Assets to Android
@@ -43,11 +46,11 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload Lumo APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Lumo-APK
+          name: Lumo-APK-v1.2
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

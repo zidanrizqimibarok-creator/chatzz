@@ -10,6 +10,7 @@ const manifestPath = path.join(rootDir, 'android/app/src/main/AndroidManifest.xm
 const resPath = path.join(rootDir, 'android/app/src/main/res');
 const logoPath = path.join(rootDir, 'public/logo.png');
 const stringsXmlPath = path.join(resPath, 'values/strings.xml');
+const buildGradlePath = path.join(rootDir, 'android/app/build.gradle');
 
 console.log('--- Configuring Android for Lumo ---');
 
@@ -80,7 +81,16 @@ if (fs.existsSync(stringsXmlPath)) {
   console.log('✓ strings.xml set app_name to "Lumo".');
 }
 
-// 3. Replace Launcher Icons with Lumo Logo across all densities
+// 3. Configure Version 1.2 in android/app/build.gradle
+if (fs.existsSync(buildGradlePath)) {
+  let gradle = fs.readFileSync(buildGradlePath, 'utf8');
+  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 120');
+  gradle = gradle.replace(/versionName\s+".*?"/, 'versionName "1.2"');
+  fs.writeFileSync(buildGradlePath, gradle, 'utf8');
+  console.log('✓ build.gradle configured to Version 1.2 (versionCode 120).');
+}
+
+// 4. Replace Launcher Icons with Lumo Logo across all densities
 if (fs.existsSync(logoPath) && fs.existsSync(resPath)) {
   const logoBuffer = fs.readFileSync(logoPath);
   const mipmapDirs = [
