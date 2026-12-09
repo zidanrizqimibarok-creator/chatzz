@@ -1,4 +1,5 @@
 import React from 'react';
+import { LumoLogo } from './LumoLogo';
 
 interface Props {
   isOpen: boolean;
@@ -8,16 +9,32 @@ export const MaintenanceOverlay: React.FC<Props> = ({ isOpen }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="absolute inset-0 bg-white/95 backdrop-blur-2xl z-[100] flex flex-col items-center justify-center p-6 text-center text-[#1c1c1e]">
-      <div className="w-14 h-14 rounded-full bg-[#007aff]/10 text-[#007aff] flex items-center justify-center mb-4">
-        <i className="fa-solid fa-spinner text-xl animate-spin"></i>
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center p-6 text-center select-none lumo-overlay-bg">
+      <div className="jelly-glass rounded-[36px] px-8 py-9 max-w-sm w-full flex flex-col items-center animate-fade-in-slide">
+        <div className="relative mb-5">
+          <LumoLogo size="lg" />
+          <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-amber-500 text-white border-2 border-white flex items-center justify-center shadow-md">
+            <i className="fa-solid fa-wrench text-[11px]"></i>
+          </span>
+        </div>
+
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 text-amber-600 text-[11px] font-semibold mb-3">
+          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span>Server Chat Dijeda Sementara</span>
+        </div>
+
+        <h2 className="text-lg font-extrabold tracking-tight mb-2">
+          Lumo sedang dalam pemeliharaan
+        </h2>
+        <p className="text-xs opacity-70 leading-relaxed mb-6">
+          Kami sedang meningkatkan performa, tampilan antarmuka, dan sistem notifikasi agar pengalaman obrolan semakin nyaman. Server akan otomatis aktif kembali setelah pembaruan selesai.
+        </p>
+
+        <div className="w-full jelly-glass rounded-[22px] px-4 py-3 flex items-center justify-center gap-2.5 text-xs font-semibold opacity-80">
+          <i className="fa-solid fa-circle-notch animate-spin text-sky-500"></i>
+          <span>Pembaruan sistem sedang berlangsung...</span>
+        </div>
       </div>
-      <h2 className="text-sm font-bold text-[#1c1c1e] mb-1.5">
-        MOHON TUNGGU PEMBERITAHUAN PUSAT
-      </h2>
-      <p className="text-xs text-[#8e8e93] max-w-xs">
-        Sistem sedang disinkronisasi ulang untuk menjaga kestabilan koneksi.
-      </p>
     </div>
   );
 };

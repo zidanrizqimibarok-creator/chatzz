@@ -278,7 +278,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onClose}
-            className="min-h-[42px] px-2.5 rounded-full hover:bg-white/40 text-sky-600 flex items-center gap-1 transition cursor-pointer shrink-0 jelly-press"
+            className="min-h-[42px] px-2.5 rounded-full jelly-row text-sky-600 flex items-center gap-1 transition cursor-pointer shrink-0 jelly-press"
             title="Kembali"
           >
             <i className="fa-solid fa-chevron-left text-sm"></i>
@@ -311,7 +311,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
           <button
             onClick={() => setShowSearch(!showSearch)}
             className={`min-w-[38px] min-h-[38px] rounded-full flex items-center justify-center transition cursor-pointer jelly-press ${
-              showSearch ? 'bg-sky-500 text-white' : 'hover:bg-white/40 text-sky-600'
+              showSearch ? 'bg-sky-500 text-white' : 'jelly-row text-sky-600'
             }`}
             title="Cari di Ruang Publik"
           >
@@ -339,7 +339,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
           ) : (
             <button
               onClick={() => setConfirmClear(true)}
-              className="min-w-[38px] min-h-[38px] rounded-full hover:bg-white/40 flex items-center justify-center opacity-70 hover:text-rose-500 hover:opacity-100 transition cursor-pointer jelly-press"
+              className="min-w-[38px] min-h-[38px] rounded-full jelly-row flex items-center justify-center opacity-70 hover:text-rose-500 hover:opacity-100 transition cursor-pointer jelly-press"
               title="Bersihkan Riwayat Lokal"
             >
               <i className="fa-solid fa-broom text-xs"></i>
@@ -868,7 +868,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
                   setShowQuickReplies(!showQuickReplies);
                   setShowPlusMenu(false);
                 }}
-                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
               >
                 <i className="fa-solid fa-bolt text-sky-500 w-4"></i>
                 <span>Balasan Cepat</span>
@@ -879,7 +879,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
                   setShowPlusMenu(false);
                   setIsPollModalOpen(true);
                 }}
-                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
               >
                 <i className="fa-solid fa-square-poll-vertical text-indigo-500 w-4"></i>
                 <span>Buat Polling</span>
@@ -890,7 +890,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
                   setShowPlusMenu(false);
                   setIsShareContactOpen(true);
                 }}
-                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
               >
                 <i className="fa-regular fa-address-card text-emerald-500 w-4"></i>
                 <span>Bagikan Kontak</span>

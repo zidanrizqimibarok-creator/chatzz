@@ -28,7 +28,7 @@ import { ContactsScreen } from './components/ContactsScreen';
 import { ChatScreen } from './components/ChatScreen';
 import { GroupChatScreen } from './components/GroupChatScreen';
 import { GlobalChatScreen } from './components/GlobalChatScreen';
-import { showWebNotification, startTitleBlink, requestNotificationPermission } from './utils/webNotification';
+import { showWebNotification, startTitleBlink } from './utils/webNotification';
 import {
   getCurrentSession,
   verifyActiveSession,
@@ -45,6 +45,7 @@ import { DeviceTransferModal } from './components/LocalVault/DeviceTransferModal
 import { EncryptedBackupModal } from './components/LocalVault/EncryptedBackupModal';
 import { VoiceCallModal } from './components/VoiceCallModal';
 import { MaintenanceOverlay } from './components/MaintenanceOverlay';
+import { LUMO_CHAT_SERVER_MAINTENANCE } from './config/serverStatus';
 import { Toast } from './components/Toast';
 import { AddContactModal } from './components/Modals/AddContactModal';
 import { ProfileModal } from './components/Modals/ProfileModal';
@@ -145,7 +146,7 @@ export default function App() {
   // App System & Overlay States
   const [isBooting, setIsBooting] = useState<boolean>(true);
   const [isMaintenance, setIsMaintenance] = useState<boolean>(() => {
-    return localStorage.getItem('chatzz_server_shutdown') === 'true';
+    return LUMO_CHAT_SERVER_MAINTENANCE || localStorage.getItem('chatzz_server_shutdown') === 'true';
   });
   const [toast, setToast] = useState<ToastInfo | null>(null);
   const [debugLogs, setDebugLogs] = useState<string[]>([]);
@@ -558,7 +559,6 @@ export default function App() {
   }, [bumpChatSync]);
 
   useEffect(() => {
-    requestNotificationPermission();
     async function initLocalVault() {
       try {
         const acc = await getExistingAccount();
@@ -2046,8 +2046,17 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', handleReadOnVisible);
   }, []);
 
-  // Initialize Persistent MQTT (only connects once LocalVault session is verified/unlocked)
+  // Initialize Persistent MQTT (only connects once LocalVault session is verified/unlocked AND not in maintenance)
   useEffect(() => {
+    if (isMaintenance) {
+      if (mqttClientRef.current) {
+        mqttClientRef.current.end(true);
+        mqttClientRef.current = null;
+      }
+      setMqttStatus('error');
+      setMqttStatusText('Lumo sedang dalam pemeliharaan');
+      return;
+    }
     if (!vaultSession || !myPin || myPin === 'LV-NEW-USER') {
       setMqttStatus('connecting');
       setMqttStatusText('Menunggu Akun Terbuka...');
@@ -2287,7 +2296,7 @@ export default function App() {
       client.end();
       mqttClientRef.current = null;
     };
-  }, [myPin, vaultSession, pushLog]);
+  }, [myPin, vaultSession, isMaintenance, pushLog]);
 
   // Periodic Check for Scheduled Messages
   useEffect(() => {
@@ -4664,19 +4673,19 @@ export default function App() {
                   <i className="fa-solid fa-key text-sm"></i>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-slate-900">Kunci Pemulihan Darurat</h3>
-                  <p className="text-[11px] text-slate-500">Simpan di tempat aman offline</p>
+                  <h3 className="font-bold text-sm">Kunci Pemulihan Darurat</h3>
+                  <p className="text-[11px] opacity-65">Simpan di tempat aman offline</p>
                 </div>
               </div>
               <button
                 onClick={() => setRecoveryKeyDisplay(null)}
-                className="w-8 h-8 rounded-full jelly-glass text-slate-500 hover:text-slate-900 flex items-center justify-center text-sm font-semibold"
+                className="w-8 h-8 rounded-full jelly-glass flex items-center justify-center text-sm font-semibold jelly-press"
               >
                 &times;
               </button>
             </div>
 
-            <div className="bg-white/60 border border-white/80 rounded-[22px] p-3.5 font-mono text-xs text-slate-900 break-all">
+            <div className="jelly-glass rounded-[22px] p-3.5 font-mono text-xs break-all select-all">
               {recoveryKeyDisplay}
             </div>
 

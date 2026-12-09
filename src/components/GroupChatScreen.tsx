@@ -505,7 +505,7 @@ export const GroupChatScreen: React.FC<Props> = ({
         <div className="flex items-center gap-2 overflow-hidden">
           <button
             onClick={onBack}
-            className="min-h-[42px] px-2.5 rounded-full hover:bg-white/40 text-sky-600 flex items-center gap-1 transition shrink-0 cursor-pointer jelly-press"
+            className="min-h-[42px] px-2.5 rounded-full jelly-row text-sky-600 flex items-center gap-1 transition shrink-0 cursor-pointer jelly-press"
             title="Kembali"
           >
             <i className="fa-solid fa-chevron-left text-sm"></i>
@@ -552,7 +552,7 @@ export const GroupChatScreen: React.FC<Props> = ({
           <button
             onClick={() => setOnlyStarred((v) => !v)}
             className={`min-h-[38px] min-w-[38px] rounded-full flex items-center justify-center transition cursor-pointer jelly-press ${
-              onlyStarred ? 'bg-amber-500 text-white' : 'hover:bg-white/40 text-sky-600'
+              onlyStarred ? 'bg-amber-500 text-white' : 'jelly-row text-sky-600'
             }`}
             title="Pesan Berbintang"
           >
@@ -562,7 +562,7 @@ export const GroupChatScreen: React.FC<Props> = ({
           <button
             onClick={() => setShowSearch(!showSearch)}
             className={`min-h-[38px] min-w-[38px] rounded-full flex items-center justify-center transition cursor-pointer jelly-press ${
-              showSearch ? 'bg-sky-500 text-white' : 'hover:bg-white/40 text-sky-600'
+              showSearch ? 'bg-sky-500 text-white' : 'jelly-row text-sky-600'
             }`}
             title="Cari Pesan"
           >
@@ -571,7 +571,7 @@ export const GroupChatScreen: React.FC<Props> = ({
 
           <button
             onClick={() => setIsWallpaperModalOpen(true)}
-            className="min-h-[38px] min-w-[38px] rounded-full hover:bg-white/40 text-sky-600 flex items-center justify-center transition cursor-pointer jelly-press"
+            className="min-h-[38px] min-w-[38px] rounded-full jelly-row text-sky-600 flex items-center justify-center transition cursor-pointer jelly-press"
             title="Latar Obrolan"
           >
             <i className="fa-regular fa-image text-xs"></i>
@@ -579,7 +579,7 @@ export const GroupChatScreen: React.FC<Props> = ({
 
           <button
             onClick={() => setIsGroupInfoOpen(true)}
-            className="min-h-[38px] min-w-[38px] rounded-full hover:bg-white/40 text-sky-600 flex items-center justify-center transition cursor-pointer jelly-press"
+            className="min-h-[38px] min-w-[38px] rounded-full jelly-row text-sky-600 flex items-center justify-center transition cursor-pointer jelly-press"
             title="Info Grup"
           >
             <i className="fa-solid fa-circle-info text-sm"></i>
@@ -1154,7 +1154,7 @@ export const GroupChatScreen: React.FC<Props> = ({
                       setShowQuickReplies(!showQuickReplies);
                       setShowPlusMenu(false);
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                    className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                   >
                     <i className="fa-solid fa-bolt text-sky-500 w-4"></i>
                     <span>Balasan Cepat</span>
@@ -1165,7 +1165,7 @@ export const GroupChatScreen: React.FC<Props> = ({
                       setShowPlusMenu(false);
                       setIsPollModalOpen(true);
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                    className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                   >
                     <i className="fa-solid fa-square-poll-vertical text-indigo-500 w-4"></i>
                     <span>Buat Polling</span>
@@ -1176,7 +1176,7 @@ export const GroupChatScreen: React.FC<Props> = ({
                       setShowPlusMenu(false);
                       setIsShareContactOpen(true);
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                    className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                   >
                     <i className="fa-regular fa-address-card text-emerald-500 w-4"></i>
                     <span>Bagikan Kontak</span>

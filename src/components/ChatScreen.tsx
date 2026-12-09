@@ -502,7 +502,7 @@ export const ChatScreen: React.FC<Props> = ({
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onBack}
-            className="min-h-[42px] px-2.5 rounded-full hover:bg-white/40 text-sky-600 flex items-center gap-1 transition shrink-0 cursor-pointer jelly-press"
+            className="min-h-[42px] px-2.5 rounded-full jelly-row text-sky-600 flex items-center gap-1 transition shrink-0 cursor-pointer jelly-press"
             title="Kembali"
           >
             <i className="fa-solid fa-chevron-left text-sm"></i>
@@ -576,7 +576,7 @@ export const ChatScreen: React.FC<Props> = ({
           <button
             onClick={() => setOnlyStarred((v) => !v)}
             className={`min-h-[38px] min-w-[38px] rounded-full flex items-center justify-center transition cursor-pointer jelly-press ${
-              onlyStarred ? 'bg-amber-500 text-white' : 'hover:bg-white/40 text-sky-600'
+              onlyStarred ? 'bg-amber-500 text-white' : 'jelly-row text-sky-600'
             }`}
             title="Pesan Berbintang"
           >
@@ -585,7 +585,7 @@ export const ChatScreen: React.FC<Props> = ({
 
           <button
             onClick={onStartVoiceCall}
-            className="min-h-[38px] min-w-[38px] rounded-full hover:bg-white/40 text-sky-600 flex items-center justify-center transition cursor-pointer jelly-press"
+            className="min-h-[38px] min-w-[38px] rounded-full jelly-row text-sky-600 flex items-center justify-center transition cursor-pointer jelly-press"
             title="Panggilan Suara"
           >
             <i className="fa-solid fa-phone text-sm"></i>
@@ -594,7 +594,7 @@ export const ChatScreen: React.FC<Props> = ({
           <div className="relative" ref={headerMenuRef}>
             <button
               onClick={() => setShowHeaderMenu(!showHeaderMenu)}
-              className="min-h-[38px] min-w-[38px] rounded-full hover:bg-white/40 text-sky-600 flex items-center justify-center transition cursor-pointer jelly-press"
+              className="min-h-[38px] min-w-[38px] rounded-full jelly-row text-sky-600 flex items-center justify-center transition cursor-pointer jelly-press"
               title="Opsi Obrolan"
             >
               <i className="fa-solid fa-ellipsis text-sm"></i>
@@ -607,7 +607,7 @@ export const ChatScreen: React.FC<Props> = ({
                     setIsContactInfoOpen(true);
                     setShowHeaderMenu(false);
                   }}
-                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                 >
                   <i className="fa-regular fa-address-card text-sky-500 w-4"></i>
                   <span>Info &amp; Ubah Nama</span>
@@ -618,7 +618,7 @@ export const ChatScreen: React.FC<Props> = ({
                       onToggleMute();
                       setShowHeaderMenu(false);
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                    className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                   >
                     <i className={`fa-solid ${contact.isMuted ? 'fa-bell text-emerald-500' : 'fa-bell-slash text-amber-500'} w-4`}></i>
                     <span>{contact.isMuted ? 'Bunyikan Notifikasi' : 'Bisukan Notifikasi'}</span>
@@ -629,7 +629,7 @@ export const ChatScreen: React.FC<Props> = ({
                     setShowSearch(!showSearch);
                     setShowHeaderMenu(false);
                   }}
-                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                 >
                   <i className="fa-solid fa-magnifying-glass opacity-65 w-4"></i>
                   <span>{showSearch ? 'Tutup Pencarian' : 'Cari Pesan'}</span>
@@ -639,7 +639,7 @@ export const ChatScreen: React.FC<Props> = ({
                     setIsWallpaperModalOpen(true);
                     setShowHeaderMenu(false);
                   }}
-                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                 >
                   <i className="fa-regular fa-image opacity-65 w-4"></i>
                   <span>Latar Obrolan</span>
@@ -677,7 +677,7 @@ export const ChatScreen: React.FC<Props> = ({
                     handleExportTxt();
                     setShowHeaderMenu(false);
                   }}
-                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                 >
                   <i className="fa-solid fa-file-export text-sky-500 w-4"></i>
                   <span>Ekspor Chat (.txt)</span>
@@ -689,7 +689,7 @@ export const ChatScreen: React.FC<Props> = ({
                       onClearChatHistory();
                       setShowHeaderMenu(false);
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                    className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                   >
                     <i className="fa-solid fa-broom opacity-65 w-4"></i>
                     <span>Bersihkan Riwayat</span>
@@ -1237,7 +1237,7 @@ export const ChatScreen: React.FC<Props> = ({
                 triggerCanvasEffectFromText(text);
                 setShowQuickReplies(false);
               }}
-              className="px-3.5 py-1.5 bg-white/75 hover:bg-white rounded-full text-xs text-slate-900 font-medium whitespace-nowrap transition shrink-0"
+              className="px-3.5 py-1.5 jelly-glass hover:brightness-105 rounded-full text-xs font-medium whitespace-nowrap transition shrink-0 jelly-press"
             >
               {text}
             </button>
@@ -1294,7 +1294,7 @@ export const ChatScreen: React.FC<Props> = ({
                       setShowQuickReplies(!showQuickReplies);
                       setShowPlusMenu(false);
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                    className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                   >
                     <i className="fa-solid fa-bolt text-sky-500 w-4"></i>
                     <span>Balasan Cepat</span>
@@ -1305,7 +1305,7 @@ export const ChatScreen: React.FC<Props> = ({
                       setShowPlusMenu(false);
                       onOpenSchedule();
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                    className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                   >
                     <i className="fa-regular fa-clock text-indigo-500 w-4"></i>
                     <span>Jadwalkan Pesan</span>
@@ -1316,7 +1316,7 @@ export const ChatScreen: React.FC<Props> = ({
                       setShowPlusMenu(false);
                       setIsShareContactOpen(true);
                     }}
-                    className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+                    className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                   >
                     <i className="fa-regular fa-address-card text-emerald-500 w-4"></i>
                     <span>Bagikan Kontak</span>

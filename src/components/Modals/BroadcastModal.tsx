@@ -22,11 +22,11 @@ export const BroadcastModal: React.FC<Props> = ({
     setErrorMsg('');
     const trimmed = text.trim();
     if (!trimmed) {
-      setErrorMsg('Tulis isi pesan siaran!');
+      setErrorMsg('Tulis isi pesan siaran terlebih dahulu!');
       return;
     }
     if (contactCount === 0) {
-      setErrorMsg('Belum ada kontak untuk dikirimi siaran!');
+      setErrorMsg('Belum ada kontak untuk dikirimi siaran.');
       return;
     }
     onSendBroadcast(trimmed);
@@ -36,14 +36,16 @@ export const BroadcastModal: React.FC<Props> = ({
 
   return (
     <div className="ios-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="ios-sheet p-5">
-        <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
-        <h3 className="font-bold text-base text-[#1c1c1e] mb-1">Pesan Siaran</h3>
-        <p className="text-xs text-[#8e8e93] mb-3">
-          Kirim sekaligus ke seluruh <b>{contactCount}</b> kontak aktifmu.
-        </p>
+      <div className="ios-sheet p-5 space-y-3">
+        <div className="w-10 h-1.5 bg-slate-400/30 rounded-full mx-auto sm:hidden -mt-2 mb-1"></div>
+        <div>
+          <h3 className="font-bold text-base">Pesan Siaran</h3>
+          <p className="text-xs opacity-65 mt-0.5">
+            Kirim sekaligus ke seluruh <b>{contactCount}</b> kontak aktifmu.
+          </p>
+        </div>
         {errorMsg && (
-          <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-xs p-2.5 rounded-xl mb-3 font-medium">
+          <div className="bg-rose-500/12 border border-rose-400/25 text-rose-500 text-xs p-3 rounded-[18px] font-medium">
             {errorMsg}
           </div>
         )}
@@ -54,10 +56,10 @@ export const BroadcastModal: React.FC<Props> = ({
           rows={3}
           placeholder="Tulis pesan siaran..."
           maxLength={160}
-          className="ios-input mb-4 resize-none"
+          className="ios-input resize-none"
         />
 
-        <div className="flex gap-2">
+        <div className="flex gap-2.5 pt-1">
           <button onClick={onClose} className="flex-1 ios-btn-secondary">
             Batal
           </button>

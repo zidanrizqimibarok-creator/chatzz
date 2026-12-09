@@ -31,18 +31,18 @@ export const NowPlayingModal: React.FC<Props> = ({
   return (
     <div className="ios-backdrop" onClick={onClose}>
       <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
-        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
-        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
-          <button onClick={onClose} className="text-[14px] text-[#007aff] font-medium">
+        <div className="w-10 h-1.5 rounded-full bg-slate-400/30 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 py-3.5 border-b border-slate-400/15 flex items-center justify-between">
+          <button onClick={onClose} className="text-[13px] text-sky-500 font-semibold">
             Batal
           </button>
-          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Sedang Diputar</h3>
+          <h3 className="text-[15px] font-bold">Sedang Diputar</h3>
           <button
             onClick={() => {
               onSave(song.trim());
               onClose();
             }}
-            className="text-[14px] text-[#007aff] font-semibold"
+            className="text-[13px] text-sky-500 font-bold"
           >
             Pasang
           </button>
@@ -50,7 +50,7 @@ export const NowPlayingModal: React.FC<Props> = ({
 
         <div className="p-5 space-y-4 overflow-y-auto">
           <div>
-            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+            <label className="text-[11px] font-semibold opacity-65 block mb-1.5 px-1">
               Judul Lagu &amp; Artis
             </label>
             <input
@@ -65,20 +65,20 @@ export const NowPlayingModal: React.FC<Props> = ({
           </div>
 
           <div>
-            <span className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-2">
+            <span className="text-[11px] font-semibold opacity-65 block mb-2 px-1">
               Pilihan Populer
             </span>
-            <div className="bg-[#f2f2f7] rounded-2xl overflow-hidden divide-y divide-black/[0.05] max-h-48 overflow-y-auto">
+            <div className="jelly-glass rounded-[24px] overflow-hidden divide-y divide-slate-400/15 max-h-48 overflow-y-auto">
               {PRESET_SONGS.map((preset) => (
                 <button
                   key={preset}
                   onClick={() => setSong(preset)}
-                  className={`w-full text-left text-[13px] px-3.5 py-2.5 flex items-center justify-between transition ${
-                    song === preset ? 'bg-[#007aff]/10 text-[#007aff] font-semibold' : 'text-[#1c1c1e] hover:bg-black/[0.03]'
+                  className={`w-full text-left text-[13px] px-3.5 py-2.5 flex items-center justify-between jelly-row transition ${
+                    song === preset ? 'bg-sky-500/12 text-sky-500 font-semibold' : ''
                   }`}
                 >
                   <div className="flex items-center gap-2.5 truncate">
-                    <i className="fa-solid fa-music text-xs text-[#ff2d55]"></i>
+                    <i className="fa-solid fa-music text-xs text-rose-500"></i>
                     <span className="truncate">{preset}</span>
                   </div>
                   {song === preset && <i className="fa-solid fa-check text-xs"></i>}
@@ -94,7 +94,7 @@ export const NowPlayingModal: React.FC<Props> = ({
                   onSave('');
                   onClose();
                 }}
-                className="ios-btn-secondary !text-[#ff3b30]"
+                className="ios-btn-secondary !text-rose-500"
               >
                 Hapus
               </button>

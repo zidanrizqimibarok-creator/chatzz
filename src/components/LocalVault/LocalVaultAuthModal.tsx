@@ -216,14 +216,14 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
         <div className="flex flex-col items-center text-center mb-5">
           <LumoLogo size="lg" className="mb-3" />
           <h2 className="text-lg font-bold tracking-tight">Lumo by Lynq</h2>
-          <span className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-sky-500/12 text-sky-700 border border-sky-400/25">
+          <span className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-500 border border-sky-400/25">
             <i className="fa-solid fa-shield-halved text-[10px]"></i>
             {existingAccount ? 'Akun Terikat · Mode 1 Akun Ketat' : 'Brankas Identitas Lokal Aman'}
           </span>
         </div>
 
         {errorMsg && (
-          <div className="bg-rose-500/12 border border-rose-400/30 text-rose-600 text-xs p-3.5 rounded-[22px] mb-4 font-medium flex items-center gap-2">
+          <div className="bg-rose-500/12 border border-rose-400/30 text-rose-500 text-xs p-3.5 rounded-[22px] mb-4 font-medium flex items-center gap-2">
             <i className="fa-solid fa-circle-exclamation shrink-0"></i>
             <span>{errorMsg}</span>
           </div>
@@ -244,7 +244,7 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
             <div className="jelly-glass p-3.5 rounded-[24px] space-y-1">
               <span className="text-[11px] opacity-70 font-medium block">ID Kontak Permanen</span>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-base font-bold text-sky-600">
+                <span className="font-mono text-base font-bold text-sky-500">
                   {createdInfo.accountId}
                 </span>
                 <button
@@ -262,10 +262,10 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
             </div>
 
             <div className="bg-amber-500/12 border border-amber-400/30 p-3.5 rounded-[24px] space-y-1.5">
-              <span className="text-[11px] text-amber-700 font-semibold block">
+              <span className="text-[11px] text-amber-500 font-semibold block">
                 Kunci Pemulihan Darurat (Simpan Baik-Baik)
               </span>
-              <div className="font-mono text-xs bg-white/75 text-slate-900 p-3 rounded-[18px] break-all select-all">
+              <div className="font-mono text-xs jelly-glass p-3 rounded-[18px] break-all select-all">
                 {createdInfo.recoveryKey}
               </div>
             </div>

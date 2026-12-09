@@ -28,8 +28,8 @@ export const BootScreen: React.FC<Props> = ({ onComplete, onUserInteraction }) =
           setStepIndex(BOOT_STEPS.length - 1);
           setTimeout(() => {
             setIsFading(true);
-            setTimeout(onComplete, 260);
-          }, 110);
+            setTimeout(onComplete, 240);
+          }, 100);
           return 100;
         }
 
@@ -40,7 +40,7 @@ export const BootScreen: React.FC<Props> = ({ onComplete, onUserInteraction }) =
         setStepIndex(calculatedIndex);
         return next;
       });
-    }, 90);
+    }, 85);
 
     return () => clearInterval(interval);
   }, [onComplete]);
@@ -48,21 +48,17 @@ export const BootScreen: React.FC<Props> = ({ onComplete, onUserInteraction }) =
   return (
     <div
       onClick={() => onUserInteraction?.()}
-      className={`fixed inset-0 w-full h-full z-50 flex flex-col items-center justify-center p-6 sm:p-8 text-slate-900 transition-opacity duration-300 select-none ${
+      className={`fixed inset-0 w-full h-full z-50 flex flex-col items-center justify-center p-6 sm:p-8 lumo-overlay-bg transition-opacity duration-300 select-none ${
         isFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
-      style={{
-        background:
-          'radial-gradient(900px 650px at 15% 15%, rgba(125, 211, 252, 0.52), transparent 60%), radial-gradient(850px 650px at 90% 85%, rgba(167, 139, 250, 0.34), transparent 60%), linear-gradient(155deg, #f0f7ff 0%, #e7f1ff 100%)',
-      }}
     >
       <div className="jelly-glass rounded-[36px] px-10 py-9 flex flex-col items-center max-w-xs w-full">
         <LumoLogo size="xl" className="mb-4 sticker-anim-spring" />
 
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Lumo</h1>
-        <p className="text-xs text-slate-500 mt-0.5 mb-7 font-semibold">by Lynq</p>
+        <h1 className="text-2xl font-extrabold tracking-tight">Lumo</h1>
+        <p className="text-xs opacity-60 mt-0.5 mb-7 font-semibold">by Lynq</p>
 
-        <div className="w-44 h-2 bg-white/60 border border-white/80 rounded-full overflow-hidden mb-3 shadow-inner">
+        <div className="w-44 h-2 bg-slate-400/20 rounded-full overflow-hidden mb-3 shadow-inner">
           <div
             className="h-full rounded-full transition-all duration-200"
             style={{
@@ -72,7 +68,7 @@ export const BootScreen: React.FC<Props> = ({ onComplete, onUserInteraction }) =
           />
         </div>
 
-        <span className="text-xs text-slate-500 font-medium text-center">
+        <span className="text-xs opacity-70 font-medium text-center">
           {BOOT_STEPS[stepIndex]}
         </span>
       </div>

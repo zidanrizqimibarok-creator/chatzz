@@ -34,26 +34,26 @@ export const ScheduleModal: React.FC<Props> = ({ isOpen, onClose, onSaveSchedule
   return (
     <div className="ios-backdrop" onClick={onClose}>
       <div className="ios-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
-        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
-          <button onClick={onClose} className="text-[14px] text-[#007aff] font-medium">
+        <div className="w-10 h-1.5 rounded-full bg-slate-400/30 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 py-3.5 border-b border-slate-400/15 flex items-center justify-between">
+          <button onClick={onClose} className="text-[13px] text-sky-500 font-semibold">
             Batal
           </button>
-          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Jadwalkan Pesan</h3>
-          <button onClick={handleSave} className="text-[14px] text-[#007aff] font-semibold">
+          <h3 className="text-[15px] font-bold">Jadwalkan Pesan</h3>
+          <button onClick={handleSave} className="text-[13px] text-sky-500 font-bold">
             Atur
           </button>
         </div>
 
         <div className="p-5 space-y-3.5">
           {errorMsg && (
-            <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-[12px] px-3.5 py-2.5 rounded-xl font-medium">
+            <div className="bg-rose-500/12 border border-rose-400/25 text-rose-500 text-xs px-3.5 py-2.5 rounded-[18px] font-medium">
               {errorMsg}
             </div>
           )}
 
           <div>
-            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+            <label className="text-[11px] font-semibold opacity-65 block mb-1.5 px-1">
               Waktu Pengiriman
             </label>
             <input
@@ -65,7 +65,7 @@ export const ScheduleModal: React.FC<Props> = ({ isOpen, onClose, onSaveSchedule
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+            <label className="text-[11px] font-semibold opacity-65 block mb-1.5 px-1">
               Isi Pesan
             </label>
             <textarea

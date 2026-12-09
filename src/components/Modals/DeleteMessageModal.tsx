@@ -30,10 +30,10 @@ export const DeleteMessageModal: React.FC<Props> = ({
   return (
     <div className="ios-backdrop" onClick={onClose}>
       <div className="ios-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
-        <div className="px-5 pt-4 pb-3 text-center border-b border-black/[0.06]">
-          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Hapus Pesan</h3>
-          <p className="text-[12px] text-[#8e8e93] mt-1 line-clamp-2">&ldquo;{displaySnippet}&rdquo;</p>
+        <div className="w-10 h-1.5 rounded-full bg-slate-400/30 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 pt-4 pb-3 text-center border-b border-slate-400/15">
+          <h3 className="text-[15px] font-bold">Hapus Pesan</h3>
+          <p className="text-xs opacity-65 mt-1 line-clamp-2">&ldquo;{displaySnippet}&rdquo;</p>
         </div>
 
         <div className="p-4 space-y-2.5">
@@ -55,7 +55,7 @@ export const DeleteMessageModal: React.FC<Props> = ({
               onDeleteForMe();
               onClose();
             }}
-            className="ios-btn-secondary w-full !text-[#ff3b30]"
+            className="ios-btn-secondary w-full !text-rose-500"
           >
             <i className="fa-regular fa-trash-can text-xs"></i>
             <span>Hapus untuk Saya</span>

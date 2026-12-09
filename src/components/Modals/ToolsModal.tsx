@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { AppTheme, AutoLockOption } from '../../types';
-import { requestNotificationPermission, showWebNotification } from '../../utils/webNotification';
+import {
+  getNotificationStatus,
+  NotificationStatusKind,
+  requestNotificationPermissionDetailed,
+  showWebNotification,
+} from '../../utils/webNotification';
 import { playMessageSound } from '../../utils/sound';
 
 interface Props {
@@ -61,26 +66,29 @@ export const ToolsModal: React.FC<Props> = ({
   onViewRecoveryKey,
 }) => {
   const [activeTab, setActiveTab] = useState<TabType>('theme');
-  const [notifPermission, setNotifPermission] = useState<NotificationPermission>('default');
+  const [notifPermission, setNotifPermission] = useState<NotificationStatusKind>(() => getNotificationStatus());
+  const [notifFeedback, setNotifFeedback] = useState<string>('');
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setNotifPermission(Notification.permission);
-    }
+    setNotifPermission(getNotificationStatus());
+    setNotifFeedback('');
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleRequestNotif = async () => {
-    const granted = await requestNotificationPermission();
-    setNotifPermission(granted ? 'granted' : 'denied');
-    if (granted) {
-      showWebNotification(
-        'Notifikasi Lumo Aktif',
-        'Anda akan menerima pemberitahuan saat ada pesan baru masuk!'
-      );
-      playMessageSound('lumo-chime');
-    }
+  const handleRequestNotif = () => {
+    // Invoke synchronously on user click to preserve Chrome activation token
+    requestNotificationPermissionDetailed().then((res) => {
+      setNotifPermission(res.permission);
+      setNotifFeedback(res.message);
+      if (res.granted) {
+        showWebNotification(
+          'Notifikasi Lumo Aktif',
+          'Anda akan menerima pemberitahuan saat ada pesan baru masuk!'
+        );
+        playMessageSound('lumo-chime');
+      }
+    });
   };
 
   const jellyThemes: { id: AppTheme; label: string; desc: string; swatch: string }[] = [
@@ -273,34 +281,60 @@ export const ToolsModal: React.FC<Props> = ({
           )}
 
           {activeTab === 'notif' && (
-            <div className="jelly-glass rounded-[26px] divide-y divide-slate-400/15 overflow-hidden">
-              <div className="px-4 py-3.5 flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-xs font-semibold">Notifikasi Browser</div>
-                  <div className="text-[11px] opacity-65">
-                    {notifPermission === 'granted' ? 'Aktif untuk pesan masuk' : 'Belum diizinkan'}
+            <div className="space-y-3">
+              <div className="jelly-glass rounded-[26px] divide-y divide-slate-400/15 overflow-hidden">
+                <div className="px-4 py-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-semibold">Notifikasi Browser Chrome</div>
+                      <div className="text-[11px] opacity-65">
+                        {notifPermission === 'granted'
+                          ? 'Aktif untuk pesan baru masuk'
+                          : notifPermission === 'denied'
+                          ? 'Diblokir di pengaturan Chrome'
+                          : notifPermission === 'unsupported'
+                          ? 'Browser belum mendukung Notification API'
+                          : 'Klik Izinkan untuk memunculkan pop-up Chrome'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRequestNotif}
+                      className={`px-4 py-2 rounded-full text-xs font-semibold shadow-sm jelly-press shrink-0 ${
+                        notifPermission === 'granted'
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-sky-500 text-white'
+                      }`}
+                    >
+                      {notifPermission === 'granted' ? 'Uji Notif ✓' : 'Izinkan'}
+                    </button>
                   </div>
+
+                  {notifFeedback && (
+                    <div
+                      className={`text-[11px] px-3 py-2 rounded-[16px] leading-relaxed ${
+                        notifPermission === 'granted'
+                          ? 'bg-emerald-500/12 text-emerald-600'
+                          : 'bg-amber-500/12 text-amber-600'
+                      }`}
+                    >
+                      {notifFeedback}
+                    </div>
+                  )}
                 </div>
+
                 <button
                   type="button"
-                  onClick={handleRequestNotif}
-                  className="px-4 py-2 bg-sky-500 text-white rounded-full text-xs font-semibold shadow-sm"
+                  onClick={onOpenSoundModal}
+                  className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/30 text-xs font-semibold transition text-left"
                 >
-                  {notifPermission === 'granted' ? 'Uji Suara' : 'Izinkan'}
+                  <div className="flex items-center gap-2.5">
+                    <i className="fa-solid fa-volume-high text-sky-500"></i>
+                    <span>Nada Notifikasi</span>
+                  </div>
+                  <i className="fa-solid fa-chevron-right text-[10px] opacity-40"></i>
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={onOpenSoundModal}
-                className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/30 text-xs font-semibold transition text-left"
-              >
-                <div className="flex items-center gap-2.5">
-                  <i className="fa-solid fa-volume-high text-sky-500"></i>
-                  <span>Nada Notifikasi</span>
-                </div>
-                <i className="fa-solid fa-chevron-right text-[10px] opacity-40"></i>
-              </button>
             </div>
           )}
 

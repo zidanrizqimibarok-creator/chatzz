@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Presence } from '../../types';
-import { requestNotificationPermission, showWebNotification } from '../../utils/webNotification';
+import {
+  getNotificationStatus,
+  NotificationStatusKind,
+  requestNotificationPermissionDetailed,
+  showWebNotification,
+} from '../../utils/webNotification';
 
 interface Props {
   isOpen: boolean;
@@ -25,16 +30,16 @@ export const ProfileModal: React.FC<Props> = ({
   const [status, setStatus] = useState(currentStatus);
   const [presence, setPresence] = useState<Presence>(currentPresence);
   const [shareOnline, setShareOnline] = useState<boolean>(shareOnlineStatus);
-  const [notifGranted, setNotifGranted] = useState(false);
+  const [notifStatus, setNotifStatus] = useState<NotificationStatusKind>(() => getNotificationStatus());
+  const [notifNote, setNotifNote] = useState<string>('');
 
   useEffect(() => {
     setName(currentName);
     setStatus(currentStatus);
     setPresence(currentPresence);
     setShareOnline(shareOnlineStatus);
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setNotifGranted(Notification.permission === 'granted');
-    }
+    setNotifStatus(getNotificationStatus());
+    setNotifNote('');
   }, [currentName, currentStatus, currentPresence, shareOnlineStatus, isOpen]);
 
   if (!isOpen) return null;
@@ -43,32 +48,50 @@ export const ProfileModal: React.FC<Props> = ({
     onSave(name.trim() || currentName, status.trim(), presence, shareOnline);
   };
 
-  const handleToggleNotif = async () => {
-    const granted = await requestNotificationPermission();
-    setNotifGranted(granted);
-    if (granted) {
-      showWebNotification('Lumo by Lynq', 'Izin notifikasi pesan aktif!');
-    }
+  const handleToggleNotif = () => {
+    // Call synchronously inside click handler so Chrome keeps user activation token
+    const reqPromise = requestNotificationPermissionDetailed();
+    reqPromise.then((res) => {
+      setNotifStatus(res.permission);
+      setNotifNote(res.message);
+      if (res.granted) {
+        showWebNotification('Lumo by Lynq', 'Izin notifikasi pesan aktif di Chrome!');
+      }
+    });
   };
+
+  const notifGranted = notifStatus === 'granted';
 
   return (
     <div className="ios-backdrop" onClick={onClose}>
       <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
-        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="w-10 h-1.5 rounded-full bg-slate-400/30 mx-auto mt-2.5 sm:hidden shrink-0" />
 
-        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
-          <button onClick={onClose} className="text-[14px] text-[#007aff] font-medium">
+        <div className="px-5 py-3.5 border-b border-slate-400/15 flex items-center justify-between">
+          <button onClick={onClose} className="text-[13px] text-sky-500 font-semibold hover:opacity-80">
             Batal
           </button>
-          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Profil &amp; Privasi</h3>
-          <button onClick={handleSave} className="text-[14px] text-[#007aff] font-semibold">
+          <h3 className="text-[15px] font-bold">Profil &amp; Privasi</h3>
+          <button onClick={handleSave} className="text-[13px] text-sky-500 font-bold hover:opacity-80">
             Simpan
           </button>
         </div>
 
         <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="flex items-center gap-3.5 jelly-glass rounded-[24px] p-3.5">
+            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-white font-bold text-lg flex items-center justify-center shadow-sm shrink-0 border border-white/50">
+              {(name || currentName || 'L').charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold truncate">{name.trim() || currentName}</div>
+              <div className="text-[11px] opacity-65 truncate">
+                {status.trim() || 'Tersedia di Lumo'}
+              </div>
+            </div>
+          </div>
+
           <div>
-            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+            <label className="text-[11px] font-semibold opacity-65 block mb-1.5 px-1">
               Nama Tampilan
             </label>
             <input
@@ -83,7 +106,7 @@ export const ProfileModal: React.FC<Props> = ({
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+            <label className="text-[11px] font-semibold opacity-65 block mb-1.5 px-1">
               Bio / Status
             </label>
             <input
@@ -96,16 +119,16 @@ export const ProfileModal: React.FC<Props> = ({
             />
           </div>
 
-          <div className="bg-[#f2f2f7] rounded-2xl overflow-hidden divide-y divide-black/[0.05]">
+          <div className="jelly-glass rounded-[26px] overflow-hidden divide-y divide-slate-400/15">
             <div className="p-3.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <span className="text-[13px] font-semibold text-[#1c1c1e] block">
+                <span className="text-xs font-semibold block">
                   Status Online Otomatis
                 </span>
-                <span className="text-[11px] text-[#8e8e93] block mt-0.5">
+                <span className="text-[11px] opacity-65 block mt-0.5">
                   {shareOnline
                     ? 'Terlihat online saat aplikasi dibuka'
-                    : 'Status online disembunyikan'}
+                    : 'Status online disembunyikan (Mode Senyap)'}
                 </span>
               </div>
               <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -115,30 +138,49 @@ export const ProfileModal: React.FC<Props> = ({
                   onChange={(e) => setShareOnline(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-[#d1d1d6] rounded-full peer peer-checked:bg-[#34c759] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:shadow-sm after:transition-all peer-checked:after:translate-x-5"></div>
+                <div className="w-11 h-6 bg-slate-400/35 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:shadow-xs after:transition-all peer-checked:after:translate-x-5"></div>
               </label>
             </div>
 
-            <div className="p-3.5 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="text-[13px] font-semibold text-[#1c1c1e] block">
-                  Notifikasi Browser
-                </span>
-                <span className="text-[11px] text-[#8e8e93] block mt-0.5">
-                  {notifGranted ? 'Aktif saat aplikasi di latar belakang' : 'Belum diizinkan'}
-                </span>
+            <div className="p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold block">
+                    Notifikasi Browser Chrome
+                  </span>
+                  <span className="text-[11px] opacity-65 block mt-0.5">
+                    {notifGranted
+                      ? 'Aktif saat aplikasi di latar belakang'
+                      : notifStatus === 'denied'
+                      ? 'Diblokir oleh pengaturan Chrome'
+                      : notifStatus === 'unsupported'
+                      ? 'Tidak didukung di browser ini'
+                      : 'Klik Izinkan untuk mengaktifkan pop-up'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleToggleNotif}
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition shrink-0 jelly-press ${
+                    notifGranted
+                      ? 'bg-emerald-500/15 text-emerald-600'
+                      : 'bg-sky-500 text-white shadow-sm'
+                  }`}
+                >
+                  {notifGranted ? 'Aktif ✓' : 'Izinkan'}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleToggleNotif}
-                className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition shrink-0 ${
-                  notifGranted
-                    ? 'bg-[#34c759]/15 text-[#248a3d]'
-                    : 'bg-[#007aff] text-white'
-                }`}
-              >
-                {notifGranted ? 'Aktif' : 'Izinkan'}
-              </button>
+              {notifNote && (
+                <div
+                  className={`text-[11px] px-3 py-2 rounded-[16px] leading-relaxed ${
+                    notifGranted
+                      ? 'bg-emerald-500/12 text-emerald-600'
+                      : 'bg-amber-500/12 text-amber-600'
+                  }`}
+                >
+                  {notifNote}
+                </div>
+              )}
             </div>
           </div>
 

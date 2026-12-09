@@ -512,7 +512,7 @@ export const ContactsScreen: React.FC<Props> = ({
                       className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
                         openActionPin === contact.pin
                           ? 'bg-sky-500 text-white'
-                          : 'opacity-55 hover:opacity-100 hover:bg-white/40'
+                          : 'opacity-55 hover:opacity-100 jelly-row'
                       }`}
                       title="Opsi Kontak"
                     >
@@ -520,14 +520,14 @@ export const ContactsScreen: React.FC<Props> = ({
                     </button>
 
                     {openActionPin === contact.pin && (
-                      <div className="absolute right-0 top-10 w-48 jelly-glass rounded-[22px] py-1.5 z-40 shadow-2xl animate-fade-in-slide">
+                      <div className="absolute right-0 top-10 w-48 jelly-glass rounded-[24px] py-1.5 z-40 shadow-2xl animate-fade-in-slide">
                         <button
                           type="button"
                           onClick={() => {
                             onTogglePinContact(contact.pin);
                             setOpenActionPin(null);
                           }}
-                          className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                         >
                           <i className="fa-solid fa-thumbtack text-sky-500 w-3.5"></i>
                           <span>{contact.isPinned ? 'Lepas Sematan' : 'Sematkan'}</span>
@@ -539,7 +539,7 @@ export const ContactsScreen: React.FC<Props> = ({
                               onMarkUnreadContact(contact.pin);
                               setOpenActionPin(null);
                             }}
-                            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                            className="w-full px-3.5 py-2 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                           >
                             <i className="fa-solid fa-envelope-open-text text-sky-500 w-3.5"></i>
                             <span>Tandai Belum Dibaca</span>
@@ -552,7 +552,7 @@ export const ContactsScreen: React.FC<Props> = ({
                               onToggleArchiveContact(contact.pin);
                               setOpenActionPin(null);
                             }}
-                            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                            className="w-full px-3.5 py-2 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                           >
                             <i className="fa-solid fa-box-archive text-indigo-500 w-3.5"></i>
                             <span>{contact.isArchived ? 'Keluarkan Arsip' : 'Arsipkan'}</span>
@@ -565,7 +565,7 @@ export const ContactsScreen: React.FC<Props> = ({
                               onToggleMuteContact(contact.pin);
                               setOpenActionPin(null);
                             }}
-                            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                            className="w-full px-3.5 py-2 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                           >
                             <i className={`fa-solid ${contact.isMuted ? 'fa-bell text-emerald-500' : 'fa-bell-slash text-amber-500'} w-3.5`}></i>
                             <span>{contact.isMuted ? 'Bunyikan Notif' : 'Bisukan Notif'}</span>
@@ -577,7 +577,7 @@ export const ContactsScreen: React.FC<Props> = ({
                             onEditNickname(contact.pin, contact.customNickname || contact.name);
                             setOpenActionPin(null);
                           }}
-                          className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium jelly-row flex items-center gap-2.5"
                         >
                           <i className="fa-solid fa-pen opacity-65 w-3.5"></i>
                           <span>Ubah Nama Kontak</span>
@@ -589,7 +589,7 @@ export const ContactsScreen: React.FC<Props> = ({
                             onDeleteContact(contact.pin);
                             setOpenActionPin(null);
                           }}
-                          className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-rose-500/15 text-rose-600 flex items-center gap-2.5"
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-rose-500/15 text-rose-500 flex items-center gap-2.5"
                         >
                           <i className="fa-solid fa-trash-can w-3.5"></i>
                           <span>Hapus Kontak</span>

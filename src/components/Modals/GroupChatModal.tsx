@@ -49,22 +49,22 @@ export const GroupChatModal: React.FC<Props> = ({
   return (
     <div className="ios-backdrop" onClick={onClose}>
       <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
-        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="w-10 h-1.5 rounded-full bg-slate-400/30 mx-auto mt-2.5 sm:hidden shrink-0" />
 
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-slate-400/15 flex items-center justify-between">
           <button
             onClick={onClose}
-            className="text-[14px] text-[#007aff] font-medium hover:opacity-75 transition"
+            className="text-[13px] text-sky-500 font-semibold hover:opacity-80 transition"
           >
             Batal
           </button>
           <div className="text-center">
-            <h3 className="text-[15px] font-bold text-[#1c1c1e]">Grup Baru</h3>
+            <h3 className="text-[15px] font-bold">Grup Baru</h3>
           </div>
           <button
             onClick={handleCreate}
-            className="text-[14px] text-[#007aff] font-semibold hover:opacity-75 transition"
+            className="text-[13px] text-sky-500 font-bold hover:opacity-80 transition"
           >
             Buat
           </button>
@@ -72,13 +72,13 @@ export const GroupChatModal: React.FC<Props> = ({
 
         <div className="p-5 flex-1 overflow-y-auto space-y-4">
           {errorMsg && (
-            <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-[12px] px-3.5 py-2.5 rounded-xl font-medium">
+            <div className="bg-rose-500/12 border border-rose-400/25 text-rose-500 text-xs px-3.5 py-2.5 rounded-[18px] font-medium">
               {errorMsg}
             </div>
           )}
 
           <div>
-            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+            <label className="text-[11px] font-semibold opacity-65 block mb-1.5 px-1">
               Nama Grup
             </label>
             <input
@@ -93,13 +93,13 @@ export const GroupChatModal: React.FC<Props> = ({
           </div>
 
           <div>
-            <div className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider mb-2 flex justify-between items-center">
+            <div className="text-[11px] font-semibold opacity-65 mb-2 px-1 flex justify-between items-center">
               <span>Pilih Anggota ({selectedPins.length})</span>
             </div>
 
-            <div className="bg-[#f2f2f7] rounded-2xl overflow-hidden divide-y divide-black/[0.05] max-h-60 overflow-y-auto">
+            <div className="jelly-glass rounded-[24px] overflow-hidden divide-y divide-slate-400/15 max-h-60 overflow-y-auto">
               {contacts.length === 0 ? (
-                <div className="text-center py-8 text-[13px] text-[#8e8e93]">
+                <div className="text-center py-8 text-xs opacity-65">
                   Belum ada kontak yang bisa ditambahkan.
                 </div>
               ) : (
@@ -111,24 +111,24 @@ export const GroupChatModal: React.FC<Props> = ({
                       key={c.pin}
                       type="button"
                       onClick={() => toggleSelect(c.pin)}
-                      className="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-black/[0.03] active:bg-black/[0.06] transition text-left"
+                      className="w-full px-3.5 py-2.5 flex items-center justify-between jelly-row transition text-left"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-full bg-[#007aff]/12 text-[#007aff] flex items-center justify-center text-[13px] font-semibold shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-sky-500/15 text-sky-500 flex items-center justify-center text-xs font-bold shrink-0">
                           {displayName.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-[14px] font-medium text-[#1c1c1e] truncate">
+                          <div className="text-[13px] font-semibold truncate">
                             {displayName}
                           </div>
-                          <div className="text-[11px] text-[#8e8e93] font-mono">{c.pin}</div>
+                          <div className="text-[11px] opacity-60 font-mono">{c.pin}</div>
                         </div>
                       </div>
                       <div
                         className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] transition ${
                           isSelected
-                            ? 'bg-[#007aff] text-white'
-                            : 'border border-black/20 bg-white'
+                            ? 'bg-sky-500 text-white shadow-xs'
+                            : 'border border-slate-400/40'
                         }`}
                       >
                         {isSelected && <i className="fa-solid fa-check"></i>}

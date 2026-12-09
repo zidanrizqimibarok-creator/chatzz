@@ -30,9 +30,9 @@ export const ReactionPicker: React.FC<Props> = ({ isOpen, onSelect, onClose, isM
   return (
     <div
       ref={containerRef}
-      className={`absolute -top-11 ${
+      className={`absolute -top-12 ${
         isMe ? 'right-0' : 'left-0'
-      } bg-white/95 backdrop-blur-xl rounded-full px-2.5 py-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.14)] border border-black/[0.08] flex items-center gap-1.5 z-30 animate-fade-in-slide`}
+      } jelly-glass rounded-full px-2.5 py-1.5 flex items-center gap-1 z-30 animate-fade-in-slide`}
     >
       {POPULAR_REACTIONS.map((emoji) => (
         <button
@@ -43,7 +43,7 @@ export const ReactionPicker: React.FC<Props> = ({ isOpen, onSelect, onClose, isM
             onSelect(emoji);
             onClose();
           }}
-          className="hover:scale-125 active:scale-95 transition-transform text-base p-1 rounded-full hover:bg-[#f2f2f7]"
+          className="hover:scale-125 active:scale-95 transition-transform text-base w-8 h-8 rounded-full jelly-row flex items-center justify-center"
           title={`React ${emoji}`}
         >
           {emoji}

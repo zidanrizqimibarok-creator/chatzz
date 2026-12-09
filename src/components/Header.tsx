@@ -119,7 +119,7 @@ export const Header: React.FC<Props> = ({
       <div className="flex items-center gap-1.5 shrink-0">
         <button
           onClick={onOpenGlobal}
-          className="min-h-[40px] px-3.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-700 transition flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer jelly-press"
+          className="min-h-[40px] px-3.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-500 transition flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer jelly-press"
           title="Buka Ruang Publik"
         >
           <i className="fa-solid fa-earth-asia text-xs"></i>
@@ -150,7 +150,7 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onCopyPin();
                 }}
-                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center justify-between transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center justify-between transition"
               >
                 <span className="flex items-center gap-2.5">
                   <i className="fa-regular fa-id-badge text-sky-500 text-xs w-4"></i>
@@ -166,7 +166,7 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenStory();
                 }}
-                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5 transition"
               >
                 <i className="fa-solid fa-circle-notch text-sky-500 text-xs w-4"></i>
                 <span>Status Cerita</span>
@@ -177,10 +177,10 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenQr();
                 }}
-                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5 transition"
               >
                 <i className="fa-solid fa-qrcode text-sky-500 text-xs w-4"></i>
-                <span>Kode QR & Undangan</span>
+                <span>Kode QR &amp; Undangan</span>
               </button>
 
               <button
@@ -188,7 +188,7 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenBroadcast();
                 }}
-                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5 transition"
               >
                 <i className="fa-solid fa-tower-broadcast text-sky-500 text-xs w-4"></i>
                 <span>Kirim Siaran</span>
@@ -200,7 +200,7 @@ export const Header: React.FC<Props> = ({
                     setIsMenuOpen(false);
                     onOpenDeviceTransfer();
                   }}
-                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5 transition"
                 >
                   <i className="fa-solid fa-mobile-screen text-indigo-500 text-xs w-4"></i>
                   <span>Pindah Perangkat (QR)</span>
@@ -213,7 +213,7 @@ export const Header: React.FC<Props> = ({
                     setIsMenuOpen(false);
                     onOpenEncryptedBackup();
                   }}
-                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5 transition"
                 >
                   <i className="fa-solid fa-shield-halved text-emerald-500 text-xs w-4"></i>
                   <span>Cadangan .vault</span>
@@ -226,7 +226,7 @@ export const Header: React.FC<Props> = ({
                     setIsMenuOpen(false);
                     onToggleFullscreen();
                   }}
-                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5 transition"
                 >
                   <i
                     className={`fa-solid ${
@@ -244,7 +244,7 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenTools();
                 }}
-                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium jelly-row flex items-center gap-2.5 transition"
               >
                 <i className="fa-solid fa-gear opacity-65 text-xs w-4"></i>
                 <span>Pengaturan</span>
@@ -256,7 +256,7 @@ export const Header: React.FC<Props> = ({
                     setIsMenuOpen(false);
                     onLockAccount();
                   }}
-                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-rose-500/15 text-rose-600 flex items-center gap-2.5 transition"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-rose-500/15 text-rose-500 flex items-center gap-2.5 transition"
                 >
                   <i className="fa-solid fa-lock text-xs w-4"></i>
                   <span>Kunci Akun</span>
