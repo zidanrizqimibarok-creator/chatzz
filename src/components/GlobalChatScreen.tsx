@@ -249,18 +249,19 @@ export const GlobalChatScreen: React.FC<Props> = ({
   };
 
   const displayedMessages = messages.filter((m) => {
+    if (!m) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();
     return (
-      m.text.toLowerCase().includes(q) ||
-      m.senderName.toLowerCase().includes(q) ||
-      m.senderPin.toLowerCase().includes(q)
+      (m.text || '').toLowerCase().includes(q) ||
+      (m.senderName || '').toLowerCase().includes(q) ||
+      (m.senderPin || '').toLowerCase().includes(q)
     );
   });
 
   return (
     <div
-      className="fixed inset-0 sm:absolute flex flex-col z-30 select-none animate-fade-in app-window"
+      className="absolute inset-0 z-40 flex flex-col overflow-hidden select-none animate-fade-in lumo-overlay-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       onClick={() => activeActionId && setActiveActionId(null)}
     >
       {/* Floating Liquid Glass Jelly Header */}
@@ -401,18 +402,21 @@ export const GlobalChatScreen: React.FC<Props> = ({
           </div>
         ) : (
           displayedMessages.map((m, idx) => {
-            const isMe = m.senderPin === myPin;
-            const stickerInfo = parseEmojiSticker(m.text);
-            const poll = parsePollMessage(m.text);
-            const contactCard = parseContactCardMessage(m.text);
+            const safeSenderPin = m.senderPin || 'UNKNOWN';
+            const safeSenderName = m.senderName || 'Pengguna Lumo';
+            const safeText = typeof m.text === 'string' ? m.text : '';
+            const isMe = safeSenderPin === myPin;
+            const stickerInfo = parseEmojiSticker(safeText);
+            const poll = parsePollMessage(safeText);
+            const contactCard = parseContactCardMessage(safeText);
             const prevMsg = idx > 0 ? displayedMessages[idx - 1] : undefined;
             const showDateDivider = shouldShowTimeSeparator(prevMsg?.timestamp, m.timestamp);
-            const peerInfo = onlinePeers[m.senderPin];
+            const peerInfo = onlinePeers[safeSenderPin];
             const isSenderOnline = isMe
               ? isConnected
               : peerInfo
               ? peerInfo.status === 'online'
-              : m.senderPin === 'LV-LUMO-0001';
+              : safeSenderPin === 'LV-LUMO-0001';
             const isActionOpen = activeActionId === m.id;
             const isHighlighted = highlightedId === m.id;
 
@@ -450,14 +454,14 @@ export const GlobalChatScreen: React.FC<Props> = ({
                     <div
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleCopyText(m.id, m.senderPin);
+                        handleCopyText(m.id, safeSenderPin);
                       }}
                       className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs cursor-pointer transition border border-white/50 shadow-xs ${
                         isMe ? 'bg-sky-500' : 'bg-slate-500'
                       }`}
-                      title={`Salin ID: ${m.senderPin}`}
+                      title={`Salin ID: ${safeSenderPin}`}
                     >
-                      {m.senderName.charAt(0).toUpperCase()}
+                      {safeSenderName.charAt(0).toUpperCase()}
                     </div>
                     <span
                       className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
@@ -471,17 +475,17 @@ export const GlobalChatScreen: React.FC<Props> = ({
                     {/* Sender Metadata */}
                     <div className="flex items-center gap-1.5 mb-0.5 px-2 flex-wrap">
                       <span className="text-[11px] font-semibold">
-                        {isMe ? 'Anda' : m.senderName}
+                        {isMe ? 'Anda' : safeSenderName}
                       </span>
-                      <span className="text-[10px] font-mono opacity-60">{m.senderPin}</span>
+                      <span className="text-[10px] font-mono opacity-60">{safeSenderPin}</span>
                       {copiedId === m.id && (
                         <span className="text-[10px] text-emerald-600 font-semibold">Disalin ✓</span>
                       )}
-                      {!isMe && onSelectDirectPin && m.senderPin !== 'LV-LUMO-0001' && (
+                      {!isMe && onSelectDirectPin && safeSenderPin !== 'LV-LUMO-0001' && safeSenderPin !== 'UNKNOWN' && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            onSelectDirectPin(m.senderPin);
+                            onSelectDirectPin(safeSenderPin);
                           }}
                           className="text-[10px] text-sky-600 font-semibold hover:underline"
                         >
@@ -572,7 +576,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
                               onStartChat={(pin) => onSelectDirectPin?.(pin)}
                             />
                           ) : (
-                            <p className="leading-snug whitespace-pre-wrap">{m.text}</p>
+                            <p className="leading-snug whitespace-pre-wrap">{safeText}</p>
                           )}
 
                           <div
@@ -651,7 +655,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  handleCopyText(m.id, m.text);
+                                  handleCopyText(m.id, safeText);
                                   setActiveActionId(null);
                                 }}
                                 className="px-3 py-1.5 rounded-full bg-white/65 hover:bg-white text-[11px] font-semibold text-slate-800 flex items-center gap-1"
@@ -677,7 +681,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
                                 onClick={() => {
                                   setReplyingTo(null);
                                   setEditingMsg(m);
-                                  setInputText(m.text);
+                                  setInputText(safeText);
                                   setActiveActionId(null);
                                   setTimeout(() => inputRef.current?.focus(), 50);
                                 }}

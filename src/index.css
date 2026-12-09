@@ -71,6 +71,15 @@
   padding-top: env(safe-area-inset-top);
 }
 
+.lumo-overlay-bg {
+  background:
+    radial-gradient(1100px 700px at -8% -10%, rgba(125, 211, 252, 0.42), transparent 60%),
+    radial-gradient(900px 650px at 108% 12%, rgba(167, 139, 250, 0.30), transparent 58%),
+    radial-gradient(900px 700px at 50% 108%, rgba(110, 231, 183, 0.28), transparent 60%),
+    linear-gradient(155deg, #f0f7ff 0%, #e8f1ff 50%, #f5f0ff 100%);
+  color: #0f172a;
+}
+
 .pb-safe {
   padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
 }
@@ -97,7 +106,8 @@
   --header-text: #0f172a;
   --active-chat-bg: transparent;
 }
-.theme-jelly-aqua.app-window {
+.theme-jelly-aqua.app-window,
+.theme-jelly-aqua .lumo-overlay-bg {
   background:
     radial-gradient(1000px 700px at 0% 0%, rgba(103, 232, 249, 0.42), transparent 58%),
     radial-gradient(900px 650px at 100% 30%, rgba(56, 189, 248, 0.32), transparent 55%),
@@ -115,7 +125,9 @@
   --active-chat-bg: transparent;
 }
 .theme-jelly-mint.app-window,
-.theme-whatsapp-emerald.app-window {
+.theme-whatsapp-emerald.app-window,
+.theme-jelly-mint .lumo-overlay-bg,
+.theme-whatsapp-emerald .lumo-overlay-bg {
   background:
     radial-gradient(1000px 700px at -5% 0%, rgba(110, 231, 183, 0.40), transparent 58%),
     radial-gradient(900px 650px at 105% 100%, rgba(125, 211, 252, 0.34), transparent 58%),
@@ -133,7 +145,9 @@
   --active-chat-bg: transparent;
 }
 .theme-jelly-rose.app-window,
-.theme-sakura-blush.app-window {
+.theme-sakura-blush.app-window,
+.theme-jelly-rose .lumo-overlay-bg,
+.theme-sakura-blush .lumo-overlay-bg {
   background:
     radial-gradient(1000px 700px at 0% 0%, rgba(253, 164, 175, 0.38), transparent 58%),
     radial-gradient(900px 650px at 100% 90%, rgba(216, 180, 254, 0.34), transparent 58%),
@@ -152,12 +166,15 @@
   color: #f8fafc;
 }
 .theme-jelly-dark.app-window,
-.theme-telegram-dark.app-window {
+.theme-telegram-dark.app-window,
+.theme-jelly-dark .lumo-overlay-bg,
+.theme-telegram-dark .lumo-overlay-bg {
   background:
     radial-gradient(1000px 700px at -5% -5%, rgba(14, 165, 233, 0.24), transparent 55%),
     radial-gradient(900px 650px at 105% 15%, rgba(139, 92, 246, 0.22), transparent 55%),
     radial-gradient(850px 650px at 45% 108%, rgba(16, 185, 129, 0.16), transparent 55%),
     linear-gradient(155deg, #070b14 0%, #0d1424 55%, #090e1a 100%);
+  color: #f8fafc;
 }
 
 /* =========================================================

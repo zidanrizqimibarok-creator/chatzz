@@ -185,7 +185,26 @@ export default function App() {
   const [globalMessages, setGlobalMessages] = useState<GlobalMessage[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('chatzz_global_messages') || '[]');
-      if (Array.isArray(saved) && saved.length > 0) return saved;
+      if (Array.isArray(saved) && saved.length > 0) {
+        const sanitized = saved
+          .filter((item): item is Record<string, any> => Boolean(item && typeof item === 'object'))
+          .map((item, idx) => {
+            const ts = typeof item.timestamp === 'number' && Number.isFinite(item.timestamp)
+              ? item.timestamp
+              : Date.now() + idx;
+            return {
+              ...item,
+              id: typeof item.id === 'string' && item.id ? item.id : `pub_${ts}_${idx}`,
+              senderPin: typeof item.senderPin === 'string' && item.senderPin ? item.senderPin : 'UNKNOWN',
+              senderName: typeof item.senderName === 'string' && item.senderName ? item.senderName : 'Pengguna Lumo',
+              text: typeof item.text === 'string' ? item.text : '',
+              time: typeof item.time === 'string' && item.time ? item.time : formatClockTime(ts),
+              timestamp: ts,
+            } as GlobalMessage;
+          })
+          .filter((item) => item.text.length > 0);
+        if (sanitized.length > 0) return sanitized;
+      }
     } catch {}
     const now = Date.now();
     return [
@@ -3963,33 +3982,33 @@ export default function App() {
               </div>
             )}
           </div>
-
-          {/* Screen: Global Chat (Live & Open) */}
-          {isGlobalOpen && (
-            <GlobalChatScreen
-              myPin={myPin}
-              myName={myName}
-              contacts={contacts}
-              messages={globalMessages}
-              isConnected={mqttStatus === 'connected'}
-              onlineCount={totalOnlineCount}
-              onlinePeers={onlinePeers}
-              typingPeers={activeGlobalTypingPeers}
-              onClose={() => setIsGlobalOpen(false)}
-              onSelectDirectPin={(pin) => {
-                setIsGlobalOpen(false);
-                handleOpenOrAddPin(pin);
-              }}
-              onSendGlobalMessage={handleSendGlobalMessage}
-              onSendGlobalTyping={handleSendGlobalTyping}
-              onEditGlobalMessage={handleEditGlobalMessage}
-              onVoteGlobalPoll={handleVoteGlobalPoll}
-              onToggleGlobalReaction={handleToggleGlobalReaction}
-              onDeleteGlobalForMe={handleDeleteGlobalForMe}
-              onClearGlobalMessages={handleClearGlobalMessages}
-            />
-          )}
         </div>
+
+        {/* Screen: Global Chat (Full-Window Overlay inside #lumo-app) */}
+        {isGlobalOpen && (
+          <GlobalChatScreen
+            myPin={myPin}
+            myName={myName}
+            contacts={contacts}
+            messages={globalMessages}
+            isConnected={mqttStatus === 'connected'}
+            onlineCount={totalOnlineCount}
+            onlinePeers={onlinePeers}
+            typingPeers={activeGlobalTypingPeers}
+            onClose={() => setIsGlobalOpen(false)}
+            onSelectDirectPin={(pin) => {
+              setIsGlobalOpen(false);
+              handleOpenOrAddPin(pin);
+            }}
+            onSendGlobalMessage={handleSendGlobalMessage}
+            onSendGlobalTyping={handleSendGlobalTyping}
+            onEditGlobalMessage={handleEditGlobalMessage}
+            onVoteGlobalPoll={handleVoteGlobalPoll}
+            onToggleGlobalReaction={handleToggleGlobalReaction}
+            onDeleteGlobalForMe={handleDeleteGlobalForMe}
+            onClearGlobalMessages={handleClearGlobalMessages}
+          />
+        )}
       </div>
 
       {/* Voice Call Screen Modal */}
