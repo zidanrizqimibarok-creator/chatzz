@@ -497,7 +497,7 @@ export const GroupChatScreen: React.FC<Props> = ({
 
   return (
     <div
-      className="absolute inset-0 bg-transparent flex flex-col z-20 select-none"
+      className="absolute inset-0 h-[var(--app-height,100vh)] bg-transparent flex flex-col z-20 select-none"
       onClick={() => selectedActionTs && setSelectedActionTs(null)}
     >
       {/* Floating Liquid Glass Jelly Group Header */}

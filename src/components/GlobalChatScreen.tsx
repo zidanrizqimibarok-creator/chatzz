@@ -270,7 +270,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
 
   return (
     <div
-      className="absolute inset-0 z-40 flex flex-col overflow-hidden select-none animate-fade-in lumo-overlay-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+      className="absolute inset-0 h-[var(--app-height,100vh)] z-40 flex flex-col overflow-hidden select-none animate-fade-in lumo-overlay-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       onClick={() => activeActionId && setActiveActionId(null)}
     >
       {/* Floating Liquid Glass Jelly Header */}

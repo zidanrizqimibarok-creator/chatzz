@@ -52,6 +52,10 @@ export const DeviceTransferModal: React.FC<Props> = ({
   const [answerQrUrl, setAnswerQrUrl] = useState('');
   const [answerCodeText, setAnswerCodeText] = useState('');
   const [previewData, setPreviewData] = useState<TransferSummaryPreview | null>(null);
+  const [isScanningReceiverQr, setIsScanningReceiverQr] = useState(false);
+  const [cameraScanError, setCameraScanError] = useState('');
+  const receiverVideoRef = useRef<HTMLVideoElement>(null);
+  const receiverStreamRef = useRef<MediaStream | null>(null);
 
   // Common UX State
   const [statusText, setStatusText] = useState('');
@@ -60,6 +64,82 @@ export const DeviceTransferModal: React.FC<Props> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  const stopReceiverCamera = () => {
+    if (receiverStreamRef.current) {
+      receiverStreamRef.current.getTracks().forEach((t) => t.stop());
+      receiverStreamRef.current = null;
+    }
+    setIsScanningReceiverQr(false);
+  };
+
+  const startReceiverCamera = async () => {
+    setCameraScanError('');
+    setIsScanningReceiverQr(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
+      receiverStreamRef.current = stream;
+      if (receiverVideoRef.current) {
+        receiverVideoRef.current.srcObject = stream;
+        receiverVideoRef.current.play();
+      }
+      if ('BarcodeDetector' in window) {
+        const detector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+        const scanFrame = async () => {
+          if (!receiverStreamRef.current || !receiverVideoRef.current) return;
+          try {
+            const results = await detector.detect(receiverVideoRef.current);
+            if (results && results.length > 0 && results[0].rawValue) {
+              setOfferInput(results[0].rawValue);
+              stopReceiverCamera();
+              setSuccessMsg('QR Code pairing berhasil dipindai dari kamera!');
+              return;
+            }
+          } catch {}
+          if (receiverStreamRef.current) {
+            requestAnimationFrame(scanFrame);
+          }
+        };
+        requestAnimationFrame(scanFrame);
+      }
+    } catch {
+      setCameraScanError('Kamera tidak dapat diakses atau izin ditolak.');
+      setIsScanningReceiverQr(false);
+    }
+  };
+
+  const handleScanQrImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0);
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+            const results = await detector.detect(canvas);
+            if (results && results.length > 0 && results[0].rawValue) {
+              setOfferInput(results[0].rawValue);
+              setSuccessMsg('QR Code pairing berhasil dibaca dari gambar!');
+              return;
+            }
+          } catch {}
+        }
+        setErrorMsg('Tidak dapat mendeteksi QR code dari gambar tersebut. Gunakan tempel teks kode pairing.');
+      };
+      img.src = ev.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     if (!expiresAt) return;
@@ -84,6 +164,7 @@ export const DeviceTransferModal: React.FC<Props> = ({
       senderSessionRef.current = null;
       receiverSessionRef.current?.close();
       receiverSessionRef.current = null;
+      stopReceiverCamera();
       setSenderOfferCode('');
       setSenderQrUrl('');
       setAnswerQrUrl('');
@@ -672,6 +753,53 @@ export const DeviceTransferModal: React.FC<Props> = ({
                   className="ios-input"
                 />
               </div>
+
+              {/* Camera Scanner & Upload QR Options */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={startReceiverCamera}
+                  className="ios-btn-secondary text-[11px] py-2 flex items-center justify-center gap-1.5"
+                >
+                  <i className="fa-solid fa-camera text-sky-500"></i>
+                  <span>Pindai QR Kamera</span>
+                </button>
+                <label className="ios-btn-secondary text-[11px] py-2 flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i className="fa-regular fa-image text-emerald-500"></i>
+                  <span>Unggah Foto QR</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleScanQrImage}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {isScanningReceiverQr && (
+                <div className="relative w-full h-48 bg-slate-900 rounded-[22px] overflow-hidden flex items-center justify-center border border-sky-500/40">
+                  <video
+                    ref={receiverVideoRef}
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-6 border-2 border-dashed border-white/60 rounded-xl pointer-events-none" />
+                  <button
+                    type="button"
+                    onClick={stopReceiverCamera}
+                    className="absolute top-2.5 right-2.5 px-3 py-1 rounded-full bg-black/60 text-white text-[11px] font-semibold"
+                  >
+                    Tutup Kamera
+                  </button>
+                  {cameraScanError && (
+                    <div className="absolute bottom-2 left-2 right-2 bg-rose-500/80 text-white text-[11px] p-2 rounded-xl text-center">
+                      {cameraScanError}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
                   Kode Pairing WebRTC / Kode Transfer
