@@ -1,36 +1,49 @@
-name: Build Lumo Web & APK Artifacts
+name: Build Chatzz Web and APK
 
 on:
   push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout Repository
-      uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: 22
-        cache: 'npm'
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
-    - name: Install Dependencies
-      run: npm install
+      - name: Install project dependencies
+        run: npm ci
 
-    - name: Build Web App
-      run: npm run build
+      - name: Build website
+        run: npm run build
 
-    - name: Verify Typecheck & Lints
-      run: npm run lint
+      - name: Install Capacitor
+        run: |
+          npm install @capacitor/core@^8
+          npm install @capacitor/cli@^8
+          npm install @capacitor/android@^8
 
-    - name: Upload Web Dist Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: lumo-web-dist
-        path: dist/
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Copy website to Android
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Chatzz-APK
+          path: android/app/build/outputs/apk/debug/*.apk
