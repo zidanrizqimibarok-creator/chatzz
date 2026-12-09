@@ -123,17 +123,33 @@ if (fs.existsSync(logoPath) && fs.existsSync(resPath)) {
     console.log('✓ Removed default Capacitor anydpi-v26 icons so native Lumo logo is always displayed.');
   }
 
-  // Update background color in values
-  const bgXmlPath = path.join(resPath, 'values/ic_launcher_background.xml');
-  if (fs.existsSync(bgXmlPath)) {
-    fs.writeFileSync(
-      bgXmlPath,
-      '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0ea5e9</color>\n</resources>\n',
-      'utf8'
-    );
+  // Copy to drawable splash screens and drawables if present
+  const drawableDirs = [
+    'drawable',
+    'drawable-port-hdpi',
+    'drawable-port-mdpi',
+    'drawable-port-xhdpi',
+    'drawable-port-xxhdpi',
+    'drawable-port-xxxhdpi',
+    'drawable-land-hdpi',
+    'drawable-land-mdpi',
+    'drawable-land-xhdpi',
+    'drawable-land-xxhdpi',
+    'drawable-land-xxxhdpi',
+  ];
+  for (const dir of drawableDirs) {
+    const targetDir = path.join(resPath, dir);
+    if (fs.existsSync(targetDir)) {
+      for (const name of ['splash.png', 'ic_launcher_foreground.png']) {
+        const dest = path.join(targetDir, name);
+        if (fs.existsSync(dest)) {
+          fs.writeFileSync(dest, logoBuffer);
+        }
+      }
+    }
   }
 
-  console.log('✓ Android app launcher icons replaced with official Lumo logo.');
+  console.log('✓ Android app launcher icons & splash replaced with official Lumo logo.');
 }
 
 console.log('--- Android Configuration Complete ---');
