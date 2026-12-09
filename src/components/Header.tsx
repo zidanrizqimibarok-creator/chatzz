@@ -46,7 +46,7 @@ export const Header: React.FC<Props> = ({
   useEffect(() => {
     const timer = setInterval(() => {
       setClockText(formatClockTime(Date.now()));
-    }, 15000);
+    }, 10000);
     return () => clearInterval(timer);
   }, []);
 
@@ -67,14 +67,14 @@ export const Header: React.FC<Props> = ({
   const effectiveOnline = isOnline && isConnected;
 
   return (
-    <header className="h-14 bg-white/90 backdrop-blur-xl border-b border-black/[0.08] px-3 sm:px-4 flex items-center justify-between text-[#1c1c1e] relative z-30 select-none shrink-0">
+    <header className="mx-2 mt-2 mb-1 h-14 jelly-bar rounded-[28px] px-3 sm:px-4 flex items-center justify-between relative z-30 select-none shrink-0">
       {/* Brand & Live Status + Clock */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="relative shrink-0">
           <LumoLogo size="sm" />
           <span
-            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
-              effectiveOnline ? 'bg-[#34c759]' : 'bg-[#8e8e93]'
+            className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${
+              effectiveOnline ? 'bg-emerald-500' : 'bg-slate-400'
             }`}
             title={effectiveOnline ? 'Online' : 'Offline'}
           />
@@ -82,10 +82,10 @@ export const Header: React.FC<Props> = ({
 
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="font-bold text-sm tracking-tight text-[#1c1c1e] leading-none whitespace-nowrap">
+            <h1 className="font-bold text-sm tracking-tight leading-none whitespace-nowrap">
               Lumo
             </h1>
-            <span className="text-[11px] text-[#8e8e93] font-medium whitespace-nowrap hidden sm:inline">
+            <span className="text-[11px] opacity-55 font-medium whitespace-nowrap hidden sm:inline">
               by Lynq
             </span>
           </div>
@@ -93,23 +93,19 @@ export const Header: React.FC<Props> = ({
           <div className="flex items-center gap-1.5 mt-0.5 text-[11px] leading-none">
             <span
               className={`font-semibold whitespace-nowrap ${
-                effectiveOnline ? 'text-[#34c759]' : 'text-[#8e8e93]'
+                effectiveOnline ? 'text-emerald-600' : 'opacity-60'
               }`}
             >
               {effectiveOnline ? 'Online' : 'Offline'}
             </span>
-            <span className="text-[#c7c7cc]" aria-hidden="true">
-              ·
-            </span>
-            <span className="text-[#8e8e93] font-mono tabular-nums whitespace-nowrap">
+            <span className="opacity-35" aria-hidden="true">·</span>
+            <span className="opacity-65 font-mono tabular-nums whitespace-nowrap">
               {clockText}
             </span>
-            <span className="text-[#c7c7cc] hidden sm:inline" aria-hidden="true">
-              ·
-            </span>
+            <span className="opacity-35 hidden sm:inline" aria-hidden="true">·</span>
             <button
               onClick={onCopyPin}
-              className="hidden sm:inline-flex font-mono text-[#8e8e93] hover:text-[#007aff] transition items-center gap-1 cursor-pointer truncate max-w-[130px]"
+              className="hidden sm:inline-flex font-mono opacity-65 hover:text-sky-600 hover:opacity-100 transition items-center gap-1 cursor-pointer truncate max-w-[130px]"
               title="Salin ID Kontak Lumo"
             >
               <span>{pin || '--------'}</span>
@@ -119,30 +115,28 @@ export const Header: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Action Controls (Public Chat Primary + Menu + Profile) */}
-      <div className="flex items-center gap-1 shrink-0">
+      {/* Action Controls */}
+      <div className="flex items-center gap-1.5 shrink-0">
         <button
           onClick={onOpenGlobal}
-          className="min-h-[40px] px-3 rounded-full bg-[#007aff]/10 hover:bg-[#007aff]/18 text-[#007aff] transition flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
-          title="Buka Chat Publik"
+          className="min-h-[40px] px-3.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-700 transition flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer jelly-press"
+          title="Buka Ruang Publik"
         >
           <i className="fa-solid fa-earth-asia text-xs"></i>
           <span>Publik</span>
           {onlineCount > 0 && (
-            <span className="text-[10px] font-mono tabular-nums opacity-80">
+            <span className="text-[10px] font-mono tabular-nums opacity-85">
               ({onlineCount})
             </span>
           )}
         </button>
 
-        {/* Frosted iOS Popover Menu */}
+        {/* Liquid Glass Popover Menu */}
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className={`min-h-[40px] min-w-[40px] rounded-full transition flex items-center justify-center text-xs cursor-pointer ${
-              isMenuOpen
-                ? 'bg-[#007aff]/12 text-[#007aff]'
-                : 'text-[#007aff] hover:bg-[#f2f2f7]'
+            className={`min-h-[40px] min-w-[40px] rounded-full transition flex items-center justify-center text-xs cursor-pointer jelly-press ${
+              isMenuOpen ? 'bg-sky-500 text-white' : 'jelly-glass text-sky-600'
             }`}
             title="Menu"
           >
@@ -150,19 +144,19 @@ export const Header: React.FC<Props> = ({
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 top-12 w-56 bg-white/95 backdrop-blur-2xl border border-black/[0.08] rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,0.14)] py-1.5 z-50 text-[#1c1c1e] animate-fade-in-slide select-none">
+            <div className="absolute right-0 top-12 w-56 jelly-glass rounded-[28px] py-2 z-50 animate-fade-in-slide select-none shadow-2xl">
               <button
                 onClick={() => {
                   setIsMenuOpen(false);
                   onCopyPin();
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center justify-between transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center justify-between transition"
               >
                 <span className="flex items-center gap-2.5">
-                  <i className="fa-regular fa-id-badge text-[#007aff] text-xs w-4"></i>
+                  <i className="fa-regular fa-id-badge text-sky-500 text-xs w-4"></i>
                   <span>Salin ID Saya</span>
                 </span>
-                <span className="text-[10px] font-mono text-[#8e8e93] truncate max-w-[92px]">
+                <span className="text-[10px] font-mono opacity-60 truncate max-w-[92px]">
                   {pin}
                 </span>
               </button>
@@ -172,9 +166,9 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenStory();
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5 transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
               >
-                <i className="fa-solid fa-circle-notch text-[#007aff] text-xs w-4"></i>
+                <i className="fa-solid fa-circle-notch text-sky-500 text-xs w-4"></i>
                 <span>Status Cerita</span>
               </button>
 
@@ -183,9 +177,9 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenQr();
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5 transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
               >
-                <i className="fa-solid fa-qrcode text-[#007aff] text-xs w-4"></i>
+                <i className="fa-solid fa-qrcode text-sky-500 text-xs w-4"></i>
                 <span>Kode QR & Undangan</span>
               </button>
 
@@ -194,9 +188,9 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenBroadcast();
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5 transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
               >
-                <i className="fa-solid fa-tower-broadcast text-[#007aff] text-xs w-4"></i>
+                <i className="fa-solid fa-tower-broadcast text-sky-500 text-xs w-4"></i>
                 <span>Kirim Siaran</span>
               </button>
 
@@ -206,9 +200,9 @@ export const Header: React.FC<Props> = ({
                     setIsMenuOpen(false);
                     onOpenDeviceTransfer();
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5 transition"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
                 >
-                  <i className="fa-solid fa-mobile-screen text-[#5856d6] text-xs w-4"></i>
+                  <i className="fa-solid fa-mobile-screen text-indigo-500 text-xs w-4"></i>
                   <span>Pindah Perangkat (QR)</span>
                 </button>
               )}
@@ -219,9 +213,9 @@ export const Header: React.FC<Props> = ({
                     setIsMenuOpen(false);
                     onOpenEncryptedBackup();
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5 transition"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
                 >
-                  <i className="fa-solid fa-shield-halved text-[#34c759] text-xs w-4"></i>
+                  <i className="fa-solid fa-shield-halved text-emerald-500 text-xs w-4"></i>
                   <span>Cadangan .vault</span>
                 </button>
               )}
@@ -232,27 +226,27 @@ export const Header: React.FC<Props> = ({
                     setIsMenuOpen(false);
                     onToggleFullscreen();
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5 transition"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
                 >
                   <i
                     className={`fa-solid ${
                       isFullscreen ? 'fa-compress' : 'fa-expand'
-                    } text-[#8e8e93] text-xs w-4`}
+                    } opacity-65 text-xs w-4`}
                   ></i>
                   <span>{isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}</span>
                 </button>
               )}
 
-              <div className="my-1 border-t border-black/[0.06]"></div>
+              <div className="my-1 border-t border-slate-400/15"></div>
 
               <button
                 onClick={() => {
                   setIsMenuOpen(false);
                   onOpenTools();
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5 transition"
+                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5 transition"
               >
-                <i className="fa-solid fa-gear text-[#8e8e93] text-xs w-4"></i>
+                <i className="fa-solid fa-gear opacity-65 text-xs w-4"></i>
                 <span>Pengaturan</span>
               </button>
 
@@ -262,7 +256,7 @@ export const Header: React.FC<Props> = ({
                     setIsMenuOpen(false);
                     onLockAccount();
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#ff3b30]/10 text-[#ff3b30] flex items-center gap-2.5 transition"
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-rose-500/15 text-rose-600 flex items-center gap-2.5 transition"
                 >
                   <i className="fa-solid fa-lock text-xs w-4"></i>
                   <span>Kunci Akun</span>
@@ -274,7 +268,7 @@ export const Header: React.FC<Props> = ({
 
         <button
           onClick={onOpenProfile}
-          className="min-h-[40px] min-w-[40px] rounded-full text-[#007aff] hover:bg-[#f2f2f7] transition flex items-center justify-center cursor-pointer"
+          className="min-h-[40px] min-w-[40px] rounded-full jelly-glass text-sky-600 transition flex items-center justify-center cursor-pointer jelly-press"
           title="Profil"
         >
           <i className="fa-regular fa-circle-user text-base"></i>

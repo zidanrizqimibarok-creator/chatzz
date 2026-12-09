@@ -1,25 +1,53 @@
 export type Presence = 'online' | 'offline' | 'away' | 'busy' | 'hidden';
 
 export type AppTheme =
+  | 'jelly-blue'
+  | 'jelly-aqua'
+  | 'jelly-mint'
+  | 'jelly-dark'
+  | 'jelly-rose'
   | 'telegram-blue'
   | 'whatsapp-emerald'
   | 'telegram-dark'
   | 'ios-slate'
-  | 'sakura-blush'
-  | 'aero-blue'
-  | 'blackberry-purple'
-  | 'matrix-emerald'
-  | 'crimson-ruby'
-  | 'obsidian-dark';
+  | 'sakura-blush';
 
 export type NotificationSound =
-  | 'bbm-ping'
-  | 'msn-nudge'
-  | 'icq-uhoh'
-  | 'retro-chime'
-  | 'water-drop';
+  | 'lumo-chime'
+  | 'lumo-drop'
+  | 'lumo-pulse'
+  | 'lumo-crystal'
+  | 'lumo-soft';
 
 export type ChatFontSize = 'sm' | 'base' | 'lg';
+
+export type DisappearingTimer = 0 | 30 | 300 | 86400; // off, 30s, 5m, 24h
+
+export type AutoLockOption = 0 | 60 | 300 | 'hide';
+
+export interface PollOption {
+  id: string;
+  text: string;
+  votes: string[]; // array of voter PINs
+}
+
+export interface PollData {
+  id: string;
+  question: string;
+  options: PollOption[];
+  createdBy: string;
+  createdByName?: string;
+  allowMultiple?: boolean;
+  createdAt: number;
+}
+
+export interface PinnedMessageInfo {
+  id: string;
+  text: string;
+  sender: string;
+  senderName?: string;
+  timestamp: number;
+}
 
 export interface Contact {
   pin: string;
@@ -54,11 +82,11 @@ export interface Message {
   text: string;
   time: string;
   timestamp: number;
-  isPing?: boolean;
   isBroadcast?: boolean;
   isStarred?: boolean;
   isEdited?: boolean;
   editedAt?: number;
+  expiresAt?: number;
   replyTo?: MessageReply;
   audioDuration?: number;
   caption?: string;
@@ -102,7 +130,7 @@ export interface Story {
   timestamp: number;
   expiresAt: number;
   views?: number;
-  excludedPins?: string[]; // Contacts who cannot view this story
+  excludedPins?: string[];
 }
 
 export interface ScheduledMessage {
@@ -121,7 +149,6 @@ export interface ToastInfo {
   id: string;
   title: string;
   body: string;
-  isPing?: boolean;
 }
 
 export interface QuickReply {
@@ -132,7 +159,6 @@ export interface QuickReply {
 export interface ChatzzStats {
   totalSent: number;
   totalReceived: number;
-  totalPings: number;
   totalVoiceNotes: number;
-  totalPhotos: number;
+  totalStickers: number;
 }

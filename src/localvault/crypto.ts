@@ -79,11 +79,25 @@ export async function hashPassword(password: string, saltBase64: string): Promis
 }
 
 /**
- * Verify password against salt and stored hash
+ * Constant-time string equality comparison to resist timing side-channels
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const maxLen = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i++) {
+    const ca = i < a.length ? a.charCodeAt(i) : 0;
+    const cb = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
+  }
+  return diff === 0;
+}
+
+/**
+ * Verify password against salt and stored hash using constant-time equality
  */
 export async function verifyPassword(password: string, salt: string, storedHash: string): Promise<boolean> {
   const computedHash = await hashPassword(password, salt);
-  return computedHash === storedHash;
+  return constantTimeEqual(computedHash, storedHash);
 }
 
 /**

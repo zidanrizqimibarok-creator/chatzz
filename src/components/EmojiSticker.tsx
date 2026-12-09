@@ -4,6 +4,7 @@ import { getEmojiAnimationMood, StickerAnimationMood } from '../utils/emojiStick
 interface Props {
   emojis: string[];
   align?: 'left' | 'right' | 'center';
+  onReplay?: (emojis: string[]) => void;
 }
 
 const MOOD_CLASS: Record<StickerAnimationMood, string> = {
@@ -16,15 +17,15 @@ const MOOD_CLASS: Record<StickerAnimationMood, string> = {
   spring: 'sticker-anim-spring',
 };
 
-export const EmojiSticker: React.FC<Props> = ({ emojis, align = 'left' }) => {
+export const EmojiSticker: React.FC<Props> = ({ emojis, align = 'left', onReplay }) => {
   const [replayKey, setReplayKey] = useState(0);
 
   const count = emojis.length;
   const sizeClass =
     count === 1
-      ? 'text-[54px] sm:text-[62px]'
+      ? 'text-[56px] sm:text-[64px]'
       : count === 2
-      ? 'text-[44px] sm:text-[50px]'
+      ? 'text-[44px] sm:text-[52px]'
       : 'text-[36px] sm:text-[42px]';
 
   const primaryMood = getEmojiAnimationMood(emojis[0]);
@@ -33,24 +34,26 @@ export const EmojiSticker: React.FC<Props> = ({ emojis, align = 'left' }) => {
     <button
       key={replayKey}
       type="button"
-      onClick={() => setReplayKey((k) => k + 1)}
-      title="Ketuk untuk memutar animasi stiker"
-      className={`group/sticker relative inline-flex items-center gap-1.5 py-1.5 px-1 cursor-pointer select-none focus:outline-none sticker-pop-enter ${
+      onClick={() => {
+        setReplayKey((k) => k + 1);
+        onReplay?.(emojis);
+      }}
+      title="Ketuk untuk memutar efek stiker"
+      className={`group/sticker relative inline-flex items-center gap-1.5 py-2 px-3 rounded-[28px] jelly-glass cursor-pointer select-none focus:outline-none sticker-pop-enter ${
         align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start'
       }`}
     >
-      {/* Subtle ambient glow behind the sticker */}
+      {/* Translucent Liquid Jelly Glow */}
       <span
         aria-hidden="true"
-        className="absolute inset-0 rounded-full blur-xl pointer-events-none sticker-aura"
+        className="absolute inset-1 rounded-full blur-xl pointer-events-none sticker-aura"
         style={{ background: primaryMood.auraColor }}
       />
 
-      {/* Optional floating accent particle for warm / heart / party stickers */}
       {primaryMood.accentParticle && (
         <span
           aria-hidden="true"
-          className="absolute -top-1 -right-1 text-sm pointer-events-none sticker-sparkle select-none"
+          className="absolute -top-1.5 -right-1 text-base pointer-events-none sticker-sparkle select-none"
         >
           {primaryMood.accentParticle}
         </span>
@@ -63,9 +66,9 @@ export const EmojiSticker: React.FC<Props> = ({ emojis, align = 'left' }) => {
           return (
             <span
               key={`${emo}_${idx}`}
-              className={`inline-block leading-none drop-shadow-sm transition-transform duration-150 group-active/sticker:scale-90 ${sizeClass} ${MOOD_CLASS[mood]}`}
+              className={`inline-block leading-none drop-shadow-sm transition-transform duration-200 group-active/sticker:scale-90 ${sizeClass} ${MOOD_CLASS[mood]}`}
               style={{
-                animationDelay: `${idx * 140}ms`,
+                animationDelay: `${idx * 130}ms`,
               }}
             >
               {emo}

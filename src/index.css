@@ -14,9 +14,9 @@
     padding: 0;
     width: 100vw;
     height: 100dvh;
-    background-color: #ffffff;
-    color: #1c1c1e;
-    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    background-color: #eef5ff;
+    color: #0f172a;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow: hidden;
@@ -36,11 +36,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(60, 60, 67, 0.18);
+  background: rgba(15, 23, 42, 0.16);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(60, 60, 67, 0.35);
+  background: rgba(15, 23, 42, 0.3);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -51,15 +51,22 @@
   scrollbar-width: none;
 }
 
-/* Fullscreen App Shell */
+/* =========================================================
+   Lumo Liquid Glass Jelly Shell & Ambient Mesh
+   ========================================================= */
+
 .app-window {
   width: 100vw;
   height: 100dvh;
   display: flex;
   flex-direction: column;
   position: relative;
-  background-color: #ffffff;
-  color: #1c1c1e;
+  background:
+    radial-gradient(1100px 700px at -8% -10%, rgba(125, 211, 252, 0.42), transparent 60%),
+    radial-gradient(900px 650px at 108% 12%, rgba(167, 139, 250, 0.30), transparent 58%),
+    radial-gradient(900px 700px at 50% 108%, rgba(110, 231, 183, 0.28), transparent 60%),
+    linear-gradient(155deg, #f0f7ff 0%, #e8f1ff 50%, #f5f0ff 100%);
+  color: #0f172a;
   overflow: hidden;
   padding-top: env(safe-area-inset-top);
 }
@@ -68,113 +75,326 @@
   padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
 }
 
-/* Themes (Clean iMessage First) */
-.theme-ios-slate {
-  --primary-color: #007aff;
-  --primary-hover: #0066d6;
-  --header-bg: rgba(255, 255, 255, 0.88);
-  --header-text: #1c1c1e;
-  --active-chat-bg: #ffffff;
-}
-
+/* Themes — Liquid Glass Jelly Variants */
+.theme-jelly-blue,
+.theme-ios-slate,
 .theme-telegram-blue {
-  --primary-color: #007aff;
-  --primary-hover: #0066d6;
-  --header-bg: rgba(255, 255, 255, 0.88);
-  --header-text: #1c1c1e;
-  --active-chat-bg: #ffffff;
+  --primary-color: #0284c7;
+  --primary-hover: #0369a1;
+  --jelly-accent-1: #0ea5e9;
+  --jelly-accent-2: #38bdf8;
+  --header-bg: rgba(255, 255, 255, 0.52);
+  --header-text: #0f172a;
+  --active-chat-bg: transparent;
 }
 
+.theme-jelly-aqua {
+  --primary-color: #06b6d4;
+  --primary-hover: #0891b2;
+  --jelly-accent-1: #06b6d4;
+  --jelly-accent-2: #67e8f9;
+  --header-bg: rgba(255, 255, 255, 0.54);
+  --header-text: #0f172a;
+  --active-chat-bg: transparent;
+}
+.theme-jelly-aqua.app-window {
+  background:
+    radial-gradient(1000px 700px at 0% 0%, rgba(103, 232, 249, 0.42), transparent 58%),
+    radial-gradient(900px 650px at 100% 30%, rgba(56, 189, 248, 0.32), transparent 55%),
+    linear-gradient(155deg, #ecfeff 0%, #e0f2fe 100%);
+}
+
+.theme-jelly-mint,
 .theme-whatsapp-emerald {
-  --primary-color: #008069;
-  --primary-hover: #006a57;
-  --header-bg: rgba(255, 255, 255, 0.88);
-  --header-text: #1c1c1e;
-  --active-chat-bg: #f8faf9;
+  --primary-color: #059669;
+  --primary-hover: #047857;
+  --jelly-accent-1: #10b981;
+  --jelly-accent-2: #34d399;
+  --header-bg: rgba(255, 255, 255, 0.54);
+  --header-text: #0f172a;
+  --active-chat-bg: transparent;
+}
+.theme-jelly-mint.app-window,
+.theme-whatsapp-emerald.app-window {
+  background:
+    radial-gradient(1000px 700px at -5% 0%, rgba(110, 231, 183, 0.40), transparent 58%),
+    radial-gradient(900px 650px at 105% 100%, rgba(125, 211, 252, 0.34), transparent 58%),
+    linear-gradient(155deg, #ecfdf5 0%, #e0f7fa 100%);
 }
 
-.theme-telegram-dark {
-  --primary-color: #0a84ff;
-  --primary-hover: #0070e0;
-  --header-bg: rgba(28, 28, 30, 0.88);
-  --header-text: #f5f5f7;
-  --active-chat-bg: #000000;
-}
-
+.theme-jelly-rose,
 .theme-sakura-blush {
-  --primary-color: #ff2d55;
-  --primary-hover: #e02045;
-  --header-bg: rgba(255, 255, 255, 0.88);
-  --header-text: #1c1c1e;
-  --active-chat-bg: #fff9fa;
+  --primary-color: #e11d48;
+  --primary-hover: #be123c;
+  --jelly-accent-1: #f43f5e;
+  --jelly-accent-2: #fb7185;
+  --header-bg: rgba(255, 255, 255, 0.54);
+  --header-text: #0f172a;
+  --active-chat-bg: transparent;
+}
+.theme-jelly-rose.app-window,
+.theme-sakura-blush.app-window {
+  background:
+    radial-gradient(1000px 700px at 0% 0%, rgba(253, 164, 175, 0.38), transparent 58%),
+    radial-gradient(900px 650px at 100% 90%, rgba(216, 180, 254, 0.34), transparent 58%),
+    linear-gradient(155deg, #fff1f2 0%, #fdf2f8 100%);
 }
 
-/* Authentic iMessage Bubbles */
+.theme-jelly-dark,
+.theme-telegram-dark {
+  --primary-color: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --jelly-accent-1: #0284c7;
+  --jelly-accent-2: #38bdf8;
+  --header-bg: rgba(18, 25, 42, 0.62);
+  --header-text: #f8fafc;
+  --active-chat-bg: transparent;
+  color: #f8fafc;
+}
+.theme-jelly-dark.app-window,
+.theme-telegram-dark.app-window {
+  background:
+    radial-gradient(1000px 700px at -5% -5%, rgba(14, 165, 233, 0.24), transparent 55%),
+    radial-gradient(900px 650px at 105% 15%, rgba(139, 92, 246, 0.22), transparent 55%),
+    radial-gradient(850px 650px at 45% 108%, rgba(16, 185, 129, 0.16), transparent 55%),
+    linear-gradient(155deg, #070b14 0%, #0d1424 55%, #090e1a 100%);
+}
+
+/* =========================================================
+   Translucent Liquid Glass Jelly Surfaces (Zero Sharp Corners)
+   ========================================================= */
+
+.jelly-glass {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.38));
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -3px 8px rgba(148, 163, 184, 0.10),
+    0 12px 32px -12px rgba(15, 23, 42, 0.14);
+}
+
+.theme-jelly-dark .jelly-glass,
+.theme-telegram-dark .jelly-glass {
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.62), rgba(15, 23, 42, 0.45));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.35),
+    0 14px 36px -12px rgba(0, 0, 0, 0.55);
+}
+
+.jelly-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.46));
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.9),
+    0 10px 30px -12px rgba(15, 23, 42, 0.15);
+}
+
+.theme-jelly-dark .jelly-bar,
+.theme-telegram-dark .jelly-bar {
+  background: linear-gradient(180deg, rgba(24, 34, 54, 0.74), rgba(15, 23, 42, 0.58));
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.14),
+    0 12px 32px -10px rgba(0, 0, 0, 0.6);
+}
+
+/* Liquid Glass Jelly Chat Bubbles */
 .modern-bubble-sent {
-  background-color: #007aff;
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.92), rgba(2, 132, 199, 0.88));
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
   color: #ffffff;
-  border-radius: 20px 20px 6px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 26px 26px 12px 26px;
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.48),
+    inset 0 -3px 6px rgba(3, 105, 161, 0.25),
+    0 8px 20px -8px rgba(2, 132, 199, 0.45);
 }
 
 .modern-bubble-received {
-  background-color: #e9e9eb;
-  color: #1c1c1e;
-  border-radius: 20px 20px 20px 6px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.52));
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  color: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 26px 26px 26px 12px;
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.92),
+    inset 0 -2px 5px rgba(148, 163, 184, 0.12),
+    0 8px 20px -10px rgba(15, 23, 42, 0.14);
 }
 
+.theme-jelly-aqua .modern-bubble-sent {
+  background: linear-gradient(145deg, rgba(6, 182, 212, 0.92), rgba(14, 116, 144, 0.88));
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.46), 0 8px 20px -8px rgba(6, 182, 212, 0.45);
+}
+
+.theme-jelly-mint .modern-bubble-sent,
 .theme-whatsapp-emerald .modern-bubble-sent {
-  background-color: #10b981;
-  color: #ffffff;
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.92), rgba(5, 150, 105, 0.88));
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.46), 0 8px 20px -8px rgba(16, 185, 129, 0.45);
 }
 
+.theme-jelly-rose .modern-bubble-sent,
 .theme-sakura-blush .modern-bubble-sent {
-  background-color: #ff2d55;
-  color: #ffffff;
+  background: linear-gradient(145deg, rgba(244, 63, 94, 0.92), rgba(225, 29, 72, 0.88));
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.46), 0 8px 20px -8px rgba(244, 63, 94, 0.45);
 }
 
+.theme-jelly-dark .modern-bubble-sent,
 .theme-telegram-dark .modern-bubble-sent {
-  background-color: #0a84ff;
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.88), rgba(2, 132, 199, 0.82));
+  border-color: rgba(125, 211, 252, 0.32);
   color: #ffffff;
 }
 
+.theme-jelly-dark .modern-bubble-received,
 .theme-telegram-dark .modern-bubble-received {
-  background-color: #262629;
-  color: #f5f5f7;
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.56));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    0 10px 24px -10px rgba(0, 0, 0, 0.45);
 }
 
-/* Unified iOS / iMessage Modal & Sheet System */
+/* Unified Liquid Glass Jelly Modal, Sheet & Control System */
 @layer components {
   .ios-backdrop {
-    @apply fixed inset-0 bg-black/35 backdrop-blur-md z-50 flex items-end sm:items-center justify-center sm:p-4 select-none;
-    animation: iosFadeIn 0.18s ease-out;
+    @apply fixed inset-0 bg-slate-900/30 backdrop-blur-xl z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 select-none;
+    animation: iosFadeIn 0.2s ease-out;
   }
 
   .ios-sheet {
-    @apply bg-white/95 backdrop-blur-2xl w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.18)] border border-black/[0.06] text-[#1c1c1e] overflow-hidden flex flex-col max-h-[90dvh];
-    animation: iosSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    @apply w-full sm:max-w-sm rounded-[32px] text-slate-900 overflow-hidden flex flex-col max-h-[90dvh];
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.86), rgba(244, 249, 255, 0.74));
+    backdrop-filter: blur(34px) saturate(195%);
+    -webkit-backdrop-filter: blur(34px) saturate(195%);
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      inset 0 2px 2px rgba(255, 255, 255, 0.95),
+      inset 0 -4px 10px rgba(148, 163, 184, 0.12),
+      0 28px 65px -16px rgba(15, 23, 42, 0.26);
+    animation: jellySheetUp 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
     padding-bottom: env(safe-area-inset-bottom);
   }
 
   .ios-sheet-wide {
-    @apply bg-white/95 backdrop-blur-2xl w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.18)] border border-black/[0.06] text-[#1c1c1e] overflow-hidden flex flex-col max-h-[90dvh];
-    animation: iosSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    @apply w-full sm:max-w-md rounded-[32px] text-slate-900 overflow-hidden flex flex-col max-h-[90dvh];
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.86), rgba(244, 249, 255, 0.74));
+    backdrop-filter: blur(34px) saturate(195%);
+    -webkit-backdrop-filter: blur(34px) saturate(195%);
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      inset 0 2px 2px rgba(255, 255, 255, 0.95),
+      inset 0 -4px 10px rgba(148, 163, 184, 0.12),
+      0 28px 65px -16px rgba(15, 23, 42, 0.26);
+    animation: jellySheetUp 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
     padding-bottom: env(safe-area-inset-bottom);
   }
 
+  .theme-jelly-dark .ios-sheet,
+  .theme-jelly-dark .ios-sheet-wide,
+  .theme-telegram-dark .ios-sheet,
+  .theme-telegram-dark .ios-sheet-wide {
+    @apply text-slate-100;
+    background: linear-gradient(160deg, rgba(24, 34, 54, 0.84), rgba(15, 23, 42, 0.78));
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.16),
+      0 28px 70px -15px rgba(0, 0, 0, 0.65);
+  }
+
   .ios-input {
-    @apply w-full bg-[#f2f2f7] focus:bg-white border border-transparent focus:border-[#007aff] rounded-xl px-3.5 py-2.5 text-[14px] sm:text-xs text-[#1c1c1e] placeholder:text-[#8e8e93] outline-none transition;
+    @apply w-full rounded-[22px] px-4 py-3 text-[14px] sm:text-xs text-slate-900 placeholder:text-slate-400 outline-none transition-all;
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+
+  .ios-input:focus {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(14, 165, 233, 0.65);
+    box-shadow:
+      inset 0 1px 2px rgba(15, 23, 42, 0.04),
+      0 0 0 4px rgba(14, 165, 233, 0.14);
+  }
+
+  .theme-jelly-dark .ios-input,
+  .theme-telegram-dark .ios-input {
+    @apply text-slate-100 placeholder:text-slate-400;
+    background: rgba(15, 23, 42, 0.62);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
   }
 
   .ios-btn-primary {
-    @apply min-h-[44px] px-4 py-2.5 rounded-xl bg-[#007aff] hover:bg-[#0066d6] active:scale-[0.98] text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:opacity-45 whitespace-nowrap cursor-pointer;
+    @apply min-h-[44px] px-5 py-2.5 rounded-full text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-45 whitespace-nowrap cursor-pointer;
+    background: linear-gradient(145deg, #38bdf8, #0284c7);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow:
+      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.52),
+      0 8px 20px -6px rgba(2, 132, 199, 0.48);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+  }
+
+  .ios-btn-primary:hover {
+    filter: brightness(1.05);
+  }
+
+  .ios-btn-primary:active {
+    transform: scale(0.95);
   }
 
   .ios-btn-secondary {
-    @apply min-h-[44px] px-4 py-2.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] active:scale-[0.98] text-[#1c1c1e] text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer;
+    @apply min-h-[44px] px-5 py-2.5 rounded-full text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.82);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.9),
+      0 6px 16px -8px rgba(15, 23, 42, 0.14);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+  }
+
+  .ios-btn-secondary:active {
+    transform: scale(0.95);
+  }
+
+  .theme-jelly-dark .ios-btn-secondary,
+  .theme-telegram-dark .ios-btn-secondary {
+    @apply text-slate-100;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
   }
 
   .ios-btn-danger {
-    @apply min-h-[44px] px-4 py-2.5 rounded-xl bg-[#ff3b30] hover:bg-[#e0352b] active:scale-[0.98] text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer;
+    @apply min-h-[44px] px-5 py-2.5 rounded-full text-white text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer;
+    background: linear-gradient(145deg, #fb7185, #e11d48);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    box-shadow:
+      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.45),
+      0 8px 20px -6px rgba(225, 29, 72, 0.42);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .ios-btn-danger:active {
+    transform: scale(0.95);
+  }
+
+  .jelly-press {
+    transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .jelly-press:active {
+    transform: scale(0.94);
   }
 }
 
@@ -183,12 +403,16 @@
   to { opacity: 1; }
 }
 
-@keyframes iosSheetUp {
-  from {
+@keyframes jellySheetUp {
+  0% {
     opacity: 0;
-    transform: translateY(20px) scale(0.98);
+    transform: translateY(26px) scale(0.95);
   }
-  to {
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01);
+  }
+  100% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
@@ -197,48 +421,57 @@
 @keyframes fadeInSlide {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 .animate-fade-in-slide {
-  animation: fadeInSlide 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeInSlide 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 .animate-fade-in {
-  animation: iosFadeIn 0.18s ease-out forwards;
+  animation: iosFadeIn 0.2s ease-out forwards;
 }
 
 .animate-slide-up {
-  animation: iosSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Screen shake for PING */
-@keyframes screenShake {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  15% { transform: translate3d(-6px, 2px, 0); }
-  30% { transform: translate3d(6px, -2px, 0); }
-  45% { transform: translate3d(-4px, -2px, 0); }
-  60% { transform: translate3d(4px, 2px, 0); }
-  75% { transform: translate3d(-2px, 1px, 0); }
-}
-
-.shake-active {
-  animation: screenShake 0.4s ease-in-out;
+  animation: jellySheetUp 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 /* =========================================================
-   iMessage-Style Animated Emoji Stickers (All Emojis)
+   Full-Canvas Emoji Particle & Lumo Jelly Sticker Effects
    ========================================================= */
+
+@keyframes canvasEmojiFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 40px, 0) scale(0.5) rotate(-10deg);
+  }
+  15% {
+    opacity: 0.95;
+    transform: translate3d(var(--drift-x, 12px), -20px, 0) scale(1.15) rotate(8deg);
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x-end, -18px), -280px, 0) scale(0.8) rotate(18deg);
+  }
+}
+
+.canvas-emoji-particle {
+  animation: canvasEmojiFloat var(--duration, 2.2s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
 
 @keyframes stickerSpringPop {
   0% {
     opacity: 0;
-    transform: scale(0.3) translateY(14px) rotate(-10deg);
+    transform: scale(0.32) translateY(14px) rotate(-10deg);
   }
   55% {
     opacity: 1;
@@ -254,111 +487,53 @@
 }
 
 @keyframes stickerBlushFloat {
-  0%, 100% {
-    transform: translateY(0px) scale(1) rotate(0deg);
-  }
-  30% {
-    transform: translateY(-5px) scale(1.06) rotate(-3deg);
-  }
-  65% {
-    transform: translateY(-2px) scale(1.04) rotate(3deg);
-  }
+  0%, 100% { transform: translateY(0px) scale(1) rotate(0deg); }
+  30% { transform: translateY(-5px) scale(1.06) rotate(-3deg); }
+  65% { transform: translateY(-2px) scale(1.04) rotate(3deg); }
 }
 
 @keyframes stickerHeartbeat {
-  0%, 100% {
-    transform: scale(1);
-  }
-  14% {
-    transform: scale(1.22);
-  }
-  28% {
-    transform: scale(0.98);
-  }
-  42% {
-    transform: scale(1.16);
-  }
-  70% {
-    transform: scale(1);
-  }
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.22); }
+  28% { transform: scale(0.98); }
+  42% { transform: scale(1.16); }
+  70% { transform: scale(1); }
 }
 
 @keyframes stickerLaughChuckle {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg) scale(1);
-  }
-  20% {
-    transform: translateY(-6px) rotate(-8deg) scale(1.08);
-  }
-  40% {
-    transform: translateY(0px) rotate(8deg) scale(1.05);
-  }
-  60% {
-    transform: translateY(-5px) rotate(-6deg) scale(1.08);
-  }
-  80% {
-    transform: translateY(0px) rotate(5deg) scale(1.02);
-  }
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  20% { transform: translateY(-6px) rotate(-8deg) scale(1.08); }
+  40% { transform: translateY(0px) rotate(8deg) scale(1.05); }
+  60% { transform: translateY(-5px) rotate(-6deg) scale(1.08); }
+  80% { transform: translateY(0px) rotate(5deg) scale(1.02); }
 }
 
 @keyframes stickerWaveTilt {
-  0%, 100% {
-    transform: rotate(0deg) scale(1);
-  }
-  20% {
-    transform: rotate(16deg) scale(1.07);
-  }
-  40% {
-    transform: rotate(-12deg) scale(1.07);
-  }
-  60% {
-    transform: rotate(14deg) scale(1.05);
-  }
-  80% {
-    transform: rotate(-6deg) scale(1.02);
-  }
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(16deg) scale(1.07); }
+  40% { transform: rotate(-12deg) scale(1.07); }
+  60% { transform: rotate(14deg) scale(1.05); }
+  80% { transform: rotate(-6deg) scale(1.02); }
 }
 
 @keyframes stickerBurstSurge {
-  0%, 100% {
-    transform: scale(1) translateY(0) rotate(0deg);
-  }
-  25% {
-    transform: scale(1.14) translateY(-6px) rotate(-4deg);
-  }
-  50% {
-    transform: scale(1.06) translateY(-3px) rotate(4deg);
-  }
-  75% {
-    transform: scale(1.12) translateY(-5px) rotate(-2deg);
-  }
+  0%, 100% { transform: scale(1) translateY(0) rotate(0deg); }
+  25% { transform: scale(1.14) translateY(-6px) rotate(-4deg); }
+  50% { transform: scale(1.06) translateY(-3px) rotate(4deg); }
+  75% { transform: scale(1.12) translateY(-5px) rotate(-2deg); }
 }
 
 @keyframes stickerTrembleQuiver {
-  0%, 100% {
-    transform: translateX(0) translateY(0) rotate(0deg);
-  }
-  20% {
-    transform: translateX(-2px) translateY(1px) rotate(-2deg);
-  }
-  40% {
-    transform: translateX(2px) translateY(-1px) rotate(2deg);
-  }
-  60% {
-    transform: translateX(-2px) translateY(1px) rotate(-1deg);
-  }
-  80% {
-    transform: translateX(2px) translateY(0) rotate(1deg);
-  }
+  0%, 100% { transform: translateX(0) translateY(0) rotate(0deg); }
+  20% { transform: translateX(-2px) translateY(1px) rotate(-2deg); }
+  40% { transform: translateX(2px) translateY(-1px) rotate(2deg); }
+  60% { transform: translateX(-2px) translateY(1px) rotate(-1deg); }
+  80% { transform: translateX(2px) translateY(0) rotate(1deg); }
 }
 
 @keyframes stickerGentleFloat {
-  0%, 100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-4px) scale(1.04);
-  }
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.04); }
 }
 
 @keyframes stickerAuraPulse {
@@ -432,7 +607,8 @@
   .sticker-anim-tremble,
   .sticker-anim-spring,
   .sticker-aura,
-  .sticker-sparkle {
+  .sticker-sparkle,
+  .canvas-emoji-particle {
     animation: none !important;
   }
 }

@@ -1,6 +1,7 @@
 /**
- * Emoji Sticker Detector & Classifier
- * Turns any emoji-only message (1 to 3 emojis) into an animated iMessage-style sticker.
+ * Lumo Liquid Jelly Emoji Sticker & Canvas Effect Detector
+ * Automatically turns 1–3 keyboard emojis into animated Liquid Jelly stickers
+ * and launches floating particle effects whenever expressive emojis are typed.
  */
 
 export type StickerAnimationMood =
@@ -18,6 +19,12 @@ export interface EmojiStickerParseResult {
   count: number;
 }
 
+export interface CanvasEmojiEffectSpec {
+  id: string;
+  particles: string[];
+  tint: string;
+}
+
 const EMOJI_BASE_REGEX = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 
 /**
@@ -32,16 +39,14 @@ export function splitGraphemes(text: string): string[] {
     return Array.from(segmenter.segment(trimmed), (s: any) => s.segment);
   }
 
-  // Fallback regex for older environments
   return Array.from(trimmed);
 }
 
 /**
- * Check if a grapheme cluster is a valid Emoji (covers ALL emojis including ☺️, ❤️, 👍, flags, etc.)
+ * Check if a grapheme cluster is a valid Emoji
  */
 export function isEmojiGrapheme(grapheme: string): boolean {
   if (!grapheme || /^\s+$/.test(grapheme)) return false;
-  // Reject plain ASCII digits/letters/punctuation even if matched by weird sequences unless keycap
   if (/^[a-zA-Z0-9.,!?;:'"()\-_@#$%^&*+=/\\<>[\]{}|~`]+$/.test(grapheme)) {
     return false;
   }
@@ -49,18 +54,17 @@ export function isEmojiGrapheme(grapheme: string): boolean {
 }
 
 /**
- * Determine whether a message should be rendered as an animated iMessage-style Emoji Sticker
+ * Determine whether a message should be rendered as a Lumo Animated Jelly Sticker (1–3 emojis)
  */
 export function parseEmojiSticker(text: string): EmojiStickerParseResult {
   if (!text) return { isSticker: false, emojis: [], count: 0 };
   const stripped = text.replace(/\s+/g, '');
   if (!stripped) return { isSticker: false, emojis: [], count: 0 };
 
-  // Ignore special protocol payloads
   if (
     text.startsWith('[AUDIO]:') ||
-    text.startsWith('[IMG]:') ||
-    text.startsWith('[IMAGE]:') ||
+    text.startsWith('[POLL]:') ||
+    text.startsWith('[CONTACT]:') ||
     text.startsWith('[BC]:') ||
     text.startsWith('[Auto-Reply]')
   ) {
@@ -84,6 +88,21 @@ export function parseEmojiSticker(text: string): EmojiStickerParseResult {
   };
 }
 
+/**
+ * Extract all emoji graphemes inside any normal text message (so mixed text+emoji also triggers subtle canvas effects!)
+ */
+export function extractEmojisFromText(text: string): string[] {
+  if (
+    !text ||
+    text.startsWith('[AUDIO]:') ||
+    text.startsWith('[POLL]:') ||
+    text.startsWith('[CONTACT]:')
+  ) {
+    return [];
+  }
+  return splitGraphemes(text).filter((g) => isEmojiGrapheme(g));
+}
+
 const BLUSH_SET = new Set([
   '☺', '☺️', '😊', '🥰', '😍', '😘', '😗', '😙', '😚', '🤗', '😌', '😇', '🥹', '🫶', '💕',
 ]);
@@ -104,8 +123,7 @@ const TREMBLE_SET = new Set([
 ]);
 
 /**
- * Pick an expressive animation mood for ANY emoji!
- * Guarantees every single emoji gets a smooth animated sticker treatment.
+ * Pick an expressive animation mood for ANY emoji typed on keyboard!
  */
 export function getEmojiAnimationMood(emoji: string): {
   mood: StickerAnimationMood;
@@ -117,46 +135,71 @@ export function getEmojiAnimationMood(emoji: string): {
   if (BLUSH_SET.has(emoji) || BLUSH_SET.has(normalized)) {
     return {
       mood: 'blush',
-      auraColor: 'rgba(251, 146, 178, 0.35)',
+      auraColor: 'rgba(251, 146, 178, 0.36)',
       accentParticle: '✨',
     };
   }
   if (HEART_SET.has(emoji) || HEART_SET.has(normalized)) {
     return {
       mood: 'heartbeat',
-      auraColor: 'rgba(244, 63, 94, 0.32)',
+      auraColor: 'rgba(244, 63, 94, 0.36)',
       accentParticle: '💗',
     };
   }
   if (LAUGH_SET.has(emoji) || LAUGH_SET.has(normalized)) {
     return {
       mood: 'laugh',
-      auraColor: 'rgba(250, 204, 21, 0.35)',
+      auraColor: 'rgba(250, 204, 21, 0.38)',
       accentParticle: '✨',
     };
   }
   if (WAVE_SET.has(emoji) || WAVE_SET.has(normalized)) {
     return {
       mood: 'wave',
-      auraColor: 'rgba(56, 189, 248, 0.3)',
+      auraColor: 'rgba(56, 189, 248, 0.34)',
+      accentParticle: '🫧',
     };
   }
   if (BURST_SET.has(emoji) || BURST_SET.has(normalized)) {
     return {
       mood: 'burst',
-      auraColor: 'rgba(249, 115, 22, 0.32)',
+      auraColor: 'rgba(249, 115, 22, 0.34)',
       accentParticle: '✨',
     };
   }
   if (TREMBLE_SET.has(emoji) || TREMBLE_SET.has(normalized)) {
     return {
       mood: 'tremble',
-      auraColor: 'rgba(96, 165, 250, 0.28)',
+      auraColor: 'rgba(96, 165, 250, 0.32)',
     };
   }
 
   return {
     mood: 'spring',
-    auraColor: 'rgba(148, 163, 184, 0.22)',
+    auraColor: 'rgba(56, 189, 248, 0.25)',
+  };
+}
+
+/**
+ * Detect full-canvas floating emoji particle effect directly from normal keyboard emojis in a message
+ */
+export function detectCanvasEmojiEffect(text: string): CanvasEmojiEffectSpec | null {
+  const found = extractEmojisFromText(text);
+  if (found.length === 0) return null;
+
+  const primary = found[0];
+  const { mood, auraColor, accentParticle } = getEmojiAnimationMood(primary);
+
+  const unique = Array.from(new Set(found.slice(0, 3)));
+  if (accentParticle && !unique.includes(accentParticle)) {
+    unique.push(accentParticle);
+  }
+  if (mood === 'burst' && !unique.includes('🎉')) unique.push('✨');
+  if (mood === 'heartbeat' && !unique.includes('💖')) unique.push('💖');
+
+  return {
+    id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    particles: unique,
+    tint: auraColor,
   };
 }

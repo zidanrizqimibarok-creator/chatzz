@@ -9,11 +9,11 @@ interface Props {
 }
 
 const SIZE_CLASSES: Record<NonNullable<Props['size']>, string> = {
-  xs: 'w-7 h-7 rounded-xl',
-  sm: 'w-9 h-9 rounded-xl',
-  md: 'w-12 h-12 rounded-2xl',
-  lg: 'w-16 h-16 rounded-2xl',
-  xl: 'w-20 h-20 rounded-3xl',
+  xs: 'w-7 h-7 rounded-full',
+  sm: 'w-9 h-9 rounded-[14px]',
+  md: 'w-12 h-12 rounded-[18px]',
+  lg: 'w-16 h-16 rounded-[22px]',
+  xl: 'w-20 h-20 rounded-[26px]',
 };
 
 export const LumoLogo: React.FC<Props> = ({ size = 'sm', className = '' }) => {
@@ -22,7 +22,8 @@ export const LumoLogo: React.FC<Props> = ({ size = 'sm', className = '' }) => {
   if (imgError) {
     return (
       <div
-        className={`${SIZE_CLASSES[size]} bg-[#007AFF] flex items-center justify-center text-white font-extrabold shadow-xs ring-1 ring-black/[0.06] shrink-0 ${className}`}
+        className={`${SIZE_CLASSES[size]} flex items-center justify-center text-white font-extrabold shrink-0 border border-white/60 shadow-md ${className}`}
+        style={{ background: 'linear-gradient(145deg, #38bdf8, #0284c7)' }}
         aria-label="Lumo by Lynq"
       >
         <svg viewBox="0 0 36 36" className="w-3/5 h-3/5" fill="none">
@@ -45,7 +46,7 @@ export const LumoLogo: React.FC<Props> = ({ size = 'sm', className = '' }) => {
       alt="Lumo by Lynq"
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}
-      className={`${SIZE_CLASSES[size]} object-cover bg-[#f2f2f7] shadow-xs ring-1 ring-black/[0.08] shrink-0 ${className}`}
+      className={`${SIZE_CLASSES[size]} object-cover bg-white/70 border border-white/80 shadow-sm shrink-0 ${className}`}
     />
   );
 };

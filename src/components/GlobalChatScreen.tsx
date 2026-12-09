@@ -1,13 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { GlobalMessage, MessageReply } from '../types';
-import { EmoticonPicker } from './EmoticonPicker';
+import { Contact, GlobalMessage, MessageReply, PollData } from '../types';
 import { EmojiSticker } from './EmojiSticker';
-import { parseEmojiSticker } from '../utils/emojiSticker';
+import { EmojiEffectOverlay } from './EmojiEffectOverlay';
+import { PollModal } from './Modals/PollModal';
+import { ShareContactModal } from './Modals/ShareContactModal';
+import { PollMessageCard, parsePollMessage } from './PollMessageCard';
+import { ContactCardBubble, parseContactCardMessage } from './ContactCardBubble';
+import {
+  CanvasEmojiEffectSpec,
+  detectCanvasEmojiEffect,
+  parseEmojiSticker,
+} from '../utils/emojiSticker';
 import { formatClockTime, formatDayHeader, shouldShowTimeSeparator } from '../utils/dateTime';
 
 interface Props {
   myPin: string;
   myName: string;
+  contacts?: Contact[];
   messages: GlobalMessage[];
   isConnected?: boolean;
   onlineCount?: number;
@@ -16,6 +25,7 @@ interface Props {
   onSelectDirectPin?: (pin: string) => void;
   onSendGlobalMessage: (text: string, replyTo?: MessageReply) => void;
   onEditGlobalMessage?: (messageId: string, newText: string) => void;
+  onVoteGlobalPoll?: (messageId: string, pollId: string, optionId: string) => void;
   onToggleGlobalReaction?: (messageId: string, emoji: string) => void;
   onDeleteGlobalForMe?: (messageId: string) => void;
   onClearGlobalMessages?: () => void;
@@ -31,6 +41,8 @@ const QUICK_PUBLIC_REPLIES = [
 
 export const GlobalChatScreen: React.FC<Props> = ({
   myPin,
+  myName,
+  contacts = [],
   messages,
   isConnected = false,
   onlineCount = 1,
@@ -39,14 +51,17 @@ export const GlobalChatScreen: React.FC<Props> = ({
   onSelectDirectPin,
   onSendGlobalMessage,
   onEditGlobalMessage,
+  onVoteGlobalPoll,
   onToggleGlobalReaction,
   onDeleteGlobalForMe,
   onClearGlobalMessages,
 }) => {
-  const [inputText, setInputText] = useState('');
+  const [inputText, setInputText] = useState(() => localStorage.getItem('lumo_draft_public') || '');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [isEmoticonOpen, setIsEmoticonOpen] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
+  const [showPlusMenu, setShowPlusMenu] = useState(false);
+  const [isPollModalOpen, setIsPollModalOpen] = useState(false);
+  const [isShareContactOpen, setIsShareContactOpen] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -54,27 +69,78 @@ export const GlobalChatScreen: React.FC<Props> = ({
   const [editingMsg, setEditingMsg] = useState<GlobalMessage | null>(null);
   const [activeActionId, setActiveActionId] = useState<string | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [pinnedGlobal, setPinnedGlobal] = useState<GlobalMessage | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [clockText, setClockText] = useState(() => formatClockTime(Date.now()));
+  const [canvasEffect, setCanvasEffect] = useState<CanvasEmojiEffectSpec | null>(null);
+  const [isComposingFocus, setIsComposingFocus] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const plusMenuRef = useRef<HTMLDivElement>(null);
   const touchStartXRef = useRef<number | null>(null);
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const lastSeenTsRef = useRef<number>(
+    messages.length > 0 ? messages[messages.length - 1].timestamp : 0
+  );
+  const effectTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (inputText.trim()) {
+      localStorage.setItem('lumo_draft_public', inputText);
+    } else {
+      localStorage.removeItem('lumo_draft_public');
+    }
+  }, [inputText]);
 
   useEffect(() => {
     const timer = setInterval(() => {
       setClockText(formatClockTime(Date.now()));
-    }, 15000);
+    }, 10000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (plusMenuRef.current && !plusMenuRef.current.contains(e.target as Node)) {
+        setShowPlusMenu(false);
+      }
+    };
+    if (showPlusMenu) document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [showPlusMenu]);
+
+  const triggerCanvasEffectFromText = (text: string) => {
+    const spec = detectCanvasEmojiEffect(text);
+    if (!spec) return;
+    setCanvasEffect(spec);
+    if (effectTimerRef.current) clearTimeout(effectTimerRef.current);
+    effectTimerRef.current = setTimeout(() => {
+      setCanvasEffect(null);
+    }, 2600);
+  };
+
+  useEffect(() => {
+    if (messages.length === 0) return;
+    const latest = messages[messages.length - 1];
+    if (latest.timestamp > lastSeenTsRef.current) {
+      lastSeenTsRef.current = latest.timestamp;
+      triggerCanvasEffectFromText(latest.text);
+    }
+  }, [messages]);
 
   useEffect(() => {
     if (!showScrollBottom) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages.length, showScrollBottom]);
+
+  useEffect(() => {
+    return () => {
+      if (effectTimerRef.current) clearTimeout(effectTimerRef.current);
+    };
+  }, []);
 
   const handleScroll = () => {
     const el = scrollContainerRef.current;
@@ -102,6 +168,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
       onEditGlobalMessage(editingMsg.id, trimmed);
       setEditingMsg(null);
       setInputText('');
+      localStorage.removeItem('lumo_draft_public');
       return;
     }
 
@@ -116,14 +183,19 @@ export const GlobalChatScreen: React.FC<Props> = ({
       : undefined;
 
     onSendGlobalMessage(trimmed, replyPayload);
+    triggerCanvasEffectFromText(trimmed);
     setInputText('');
+    localStorage.removeItem('lumo_draft_public');
     setReplyingTo(null);
-    setIsEmoticonOpen(false);
     setActiveActionId(null);
   };
 
   const handleSend = () => {
     dispatchMessage(inputText);
+  };
+
+  const handleCreatePoll = (poll: PollData) => {
+    dispatchMessage(`[POLL]:${JSON.stringify(poll)}`);
   };
 
   const handleCopyText = (id: string, text: string) => {
@@ -152,22 +224,22 @@ export const GlobalChatScreen: React.FC<Props> = ({
 
   return (
     <div
-      className="fixed inset-0 sm:absolute bg-white flex flex-col z-30 select-none animate-fade-in"
+      className="fixed inset-0 sm:absolute flex flex-col z-30 select-none animate-fade-in app-window"
       onClick={() => activeActionId && setActiveActionId(null)}
     >
-      {/* Frosted iOS Header */}
-      <div className="h-14 bg-white/90 backdrop-blur-xl text-[#1c1c1e] px-2.5 sm:px-4 flex items-center justify-between border-b border-black/[0.08] shrink-0">
+      {/* Floating Liquid Glass Jelly Header */}
+      <div className="mx-2 mt-2 mb-1 h-14 jelly-bar rounded-[28px] px-2.5 sm:px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onClose}
-            className="min-h-[44px] px-2 rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center gap-1 transition cursor-pointer shrink-0"
+            className="min-h-[42px] px-2.5 rounded-full hover:bg-white/40 text-sky-600 flex items-center gap-1 transition cursor-pointer shrink-0 jelly-press"
             title="Kembali"
           >
             <i className="fa-solid fa-chevron-left text-sm"></i>
-            <span className="text-xs font-medium hidden sm:inline">Obrolan</span>
+            <span className="text-xs font-semibold hidden sm:inline">Obrolan</span>
           </button>
 
-          <div className="w-9 h-9 rounded-full bg-[#007aff]/12 text-[#007aff] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-sm border border-white/50">
             <i className="fa-solid fa-earth-asia text-sm"></i>
           </div>
 
@@ -176,15 +248,15 @@ export const GlobalChatScreen: React.FC<Props> = ({
             <div className="flex items-center gap-1.5 text-[11px] leading-tight truncate">
               <span
                 className={`font-semibold ${
-                  isConnected ? 'text-[#34c759]' : 'text-[#ff9500]'
+                  isConnected ? 'text-emerald-600' : 'text-amber-500'
                 }`}
               >
                 {isConnected ? 'Online' : 'Menghubungkan...'}
               </span>
-              <span className="text-[#c7c7cc]" aria-hidden="true">·</span>
-              <span className="text-[#8e8e93] tabular-nums">{onlineCount} aktif</span>
-              <span className="text-[#c7c7cc]" aria-hidden="true">·</span>
-              <span className="text-[#8e8e93] font-mono tabular-nums">{clockText}</span>
+              <span className="opacity-35" aria-hidden="true">·</span>
+              <span className="opacity-70 tabular-nums">{onlineCount} aktif</span>
+              <span className="opacity-35" aria-hidden="true">·</span>
+              <span className="opacity-65 font-mono tabular-nums">{clockText}</span>
             </div>
           </div>
         </div>
@@ -192,8 +264,8 @@ export const GlobalChatScreen: React.FC<Props> = ({
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={() => setShowSearch(!showSearch)}
-            className={`min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center transition cursor-pointer ${
-              showSearch ? 'bg-[#007aff]/12 text-[#007aff]' : 'hover:bg-[#f2f2f7] text-[#007aff]'
+            className={`min-w-[38px] min-h-[38px] rounded-full flex items-center justify-center transition cursor-pointer jelly-press ${
+              showSearch ? 'bg-sky-500 text-white' : 'hover:bg-white/40 text-sky-600'
             }`}
             title="Cari di Ruang Publik"
           >
@@ -207,13 +279,13 @@ export const GlobalChatScreen: React.FC<Props> = ({
                   onClearGlobalMessages?.();
                   setConfirmClear(false);
                 }}
-                className="px-3 py-1.5 rounded-full bg-[#ff3b30] text-white text-xs font-semibold"
+                className="px-3 py-1.5 rounded-full bg-rose-500 text-white text-xs font-semibold"
               >
                 Hapus
               </button>
               <button
                 onClick={() => setConfirmClear(false)}
-                className="px-3 py-1.5 rounded-full bg-[#f2f2f7] text-[#1c1c1e] text-xs font-semibold"
+                className="px-3 py-1.5 rounded-full jelly-glass text-xs font-semibold"
               >
                 Batal
               </button>
@@ -221,7 +293,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
           ) : (
             <button
               onClick={() => setConfirmClear(true)}
-              className="min-w-[40px] min-h-[40px] rounded-full hover:bg-[#f2f2f7] flex items-center justify-center text-[#8e8e93] hover:text-[#ff3b30] transition cursor-pointer"
+              className="min-w-[38px] min-h-[38px] rounded-full hover:bg-white/40 flex items-center justify-center opacity-70 hover:text-rose-500 hover:opacity-100 transition cursor-pointer jelly-press"
               title="Bersihkan Riwayat Lokal"
             >
               <i className="fa-solid fa-broom text-xs"></i>
@@ -230,21 +302,45 @@ export const GlobalChatScreen: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* Pinned Global Capsule */}
+      {pinnedGlobal && (
+        <div
+          onClick={() => scrollToMessage(pinnedGlobal.id, pinnedGlobal.timestamp)}
+          className="mx-3 mb-1 px-4 py-2 jelly-glass rounded-full flex items-center justify-between gap-2 cursor-pointer shrink-0"
+        >
+          <div className="flex items-center gap-2 min-w-0 text-xs">
+            <i className="fa-solid fa-thumbtack text-sky-500 text-[11px] shrink-0"></i>
+            <span className="font-semibold text-sky-600 shrink-0">Disematkan:</span>
+            <span className="truncate opacity-80">{pinnedGlobal.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPinnedGlobal(null);
+            }}
+            className="w-6 h-6 rounded-full hover:bg-white/60 flex items-center justify-center text-xs opacity-60"
+          >
+            &times;
+          </button>
+        </div>
+      )}
+
       {/* Search Bar */}
       {showSearch && (
-        <div className="px-3.5 py-2 bg-[#f2f2f7] border-b border-black/[0.06] flex items-center gap-2 shrink-0">
+        <div className="mx-3 mb-1 px-3 py-2 jelly-glass rounded-full flex items-center gap-2 shrink-0">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari pesan atau nama di ruang publik..."
-            className="flex-1 bg-white rounded-xl px-3 py-1.5 text-xs text-[#1c1c1e] outline-none border border-black/[0.06] focus:border-[#007aff]"
+            className="flex-1 bg-transparent px-2 py-1 text-xs outline-none"
             autoFocus
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="text-xs text-[#007aff] font-semibold px-2"
+              className="text-xs text-sky-600 font-semibold px-2"
             >
               Hapus
             </button>
@@ -256,11 +352,13 @@ export const GlobalChatScreen: React.FC<Props> = ({
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2.5 bg-white relative"
+        className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5 relative mx-1.5 rounded-[28px]"
       >
+        <EmojiEffectOverlay effect={canvasEffect} />
+
         {displayedMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-4">
-            <p className="text-xs text-[#8e8e93] font-medium bg-[#f2f2f7] px-4 py-2 rounded-full">
+            <p className="text-xs opacity-70 font-medium jelly-glass px-5 py-2.5 rounded-full">
               {searchQuery ? 'Tidak ada pesan publik yang cocok.' : 'Belum ada pesan di Ruang Publik.'}
             </p>
           </div>
@@ -268,6 +366,8 @@ export const GlobalChatScreen: React.FC<Props> = ({
           displayedMessages.map((m, idx) => {
             const isMe = m.senderPin === myPin;
             const stickerInfo = parseEmojiSticker(m.text);
+            const poll = parsePollMessage(m.text);
+            const contactCard = parseContactCardMessage(m.text);
             const prevMsg = idx > 0 ? displayedMessages[idx - 1] : undefined;
             const showDateDivider = shouldShowTimeSeparator(prevMsg?.timestamp, m.timestamp);
             const peerInfo = onlinePeers[m.senderPin];
@@ -283,7 +383,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
               <React.Fragment key={m.id}>
                 {showDateDivider && (
                   <div className="flex justify-center py-1.5">
-                    <span className="text-[11px] font-medium text-[#8e8e93] tabular-nums">
+                    <span className="text-[11px] font-medium opacity-75 tabular-nums jelly-glass px-3.5 py-1 rounded-full">
                       {formatDayHeader(m.timestamp)}
                     </span>
                   </div>
@@ -305,9 +405,9 @@ export const GlobalChatScreen: React.FC<Props> = ({
                       touchStartXRef.current = null;
                     }
                   }}
-                  className={`flex items-end gap-2 group transition-colors rounded-2xl ${
+                  className={`flex items-end gap-2 group transition-colors rounded-[24px] ${
                     isMe ? 'flex-row-reverse' : 'flex-row'
-                  } ${isHighlighted ? 'bg-[#007aff]/8 p-1 -m-1' : ''}`}
+                  } ${isHighlighted ? 'bg-sky-400/15 p-1.5 -m-1.5' : ''}`}
                 >
                   <div className="relative shrink-0">
                     <div
@@ -315,8 +415,8 @@ export const GlobalChatScreen: React.FC<Props> = ({
                         e.stopPropagation();
                         handleCopyText(m.id, m.senderPin);
                       }}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs cursor-pointer transition ${
-                        isMe ? 'bg-[#007aff]' : 'bg-[#8e8e93]'
+                      className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs cursor-pointer transition border border-white/50 shadow-xs ${
+                        isMe ? 'bg-sky-500' : 'bg-slate-500'
                       }`}
                       title={`Salin ID: ${m.senderPin}`}
                     >
@@ -324,23 +424,21 @@ export const GlobalChatScreen: React.FC<Props> = ({
                     </div>
                     <span
                       className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
-                        isSenderOnline ? 'bg-[#34c759]' : 'bg-[#c7c7cc]'
+                        isSenderOnline ? 'bg-emerald-500' : 'bg-slate-400'
                       }`}
                       title={isSenderOnline ? 'Online' : 'Offline'}
                     />
                   </div>
 
-                  <div className={`max-w-[80%] sm:max-w-[68%] ${isMe ? 'items-end' : 'items-start'} flex flex-col relative`}>
+                  <div className={`max-w-[82%] sm:max-w-[68%] ${isMe ? 'items-end' : 'items-start'} flex flex-col relative`}>
                     {/* Sender Metadata */}
-                    <div className="flex items-center gap-1.5 mb-0.5 px-1 flex-wrap">
-                      <span className="text-[11px] font-semibold text-[#3c3c43]">
+                    <div className="flex items-center gap-1.5 mb-0.5 px-2 flex-wrap">
+                      <span className="text-[11px] font-semibold">
                         {isMe ? 'Anda' : m.senderName}
                       </span>
-                      <span className="text-[10px] font-mono text-[#8e8e93]">
-                        {m.senderPin}
-                      </span>
+                      <span className="text-[10px] font-mono opacity-60">{m.senderPin}</span>
                       {copiedId === m.id && (
-                        <span className="text-[10px] text-[#34c759] font-semibold">Disalin ✓</span>
+                        <span className="text-[10px] text-emerald-600 font-semibold">Disalin ✓</span>
                       )}
                       {!isMe && onSelectDirectPin && m.senderPin !== 'LV-LUMO-0001' && (
                         <button
@@ -348,14 +446,14 @@ export const GlobalChatScreen: React.FC<Props> = ({
                             e.stopPropagation();
                             onSelectDirectPin(m.senderPin);
                           }}
-                          className="text-[10px] text-[#007aff] font-semibold hover:underline"
+                          className="text-[10px] text-sky-600 font-semibold hover:underline"
                         >
                           Chat Pribadi
                         </button>
                       )}
                     </div>
 
-                    {/* Message Body (Tap to reveal iMessage Action + Tapback bar) */}
+                    {/* Message Body */}
                     <div
                       onClick={(e) => {
                         e.stopPropagation();
@@ -372,24 +470,26 @@ export const GlobalChatScreen: React.FC<Props> = ({
                                 e.stopPropagation();
                                 scrollToMessage(m.replyTo?.id, m.replyTo?.timestamp);
                               }}
-                              className="mb-1 px-3 py-1.5 rounded-2xl bg-[#f2f2f7] text-left text-xs max-w-full"
+                              className="mb-1 px-3 py-1.5 rounded-[20px] jelly-glass text-left text-xs max-w-full"
                             >
-                              <div className="font-semibold text-[10px] text-[#007aff]">
+                              <div className="font-semibold text-[10px] text-sky-600">
                                 {m.replyTo.senderName || m.replyTo.sender}
                               </div>
-                              <div className="text-[11px] text-[#3c3c43] truncate">
-                                {m.replyTo.text}
-                              </div>
+                              <div className="text-[11px] opacity-80 truncate">{m.replyTo.text}</div>
                             </button>
                           )}
-                          <EmojiSticker emojis={stickerInfo.emojis} align={isMe ? 'right' : 'left'} />
-                          <span className="text-[10px] text-[#8e8e93] px-1 mt-0.5 font-mono tabular-nums">
+                          <EmojiSticker
+                            emojis={stickerInfo.emojis}
+                            align={isMe ? 'right' : 'left'}
+                            onReplay={(emos) => triggerCanvasEffectFromText(emos.join(''))}
+                          />
+                          <span className="text-[10px] opacity-75 px-2 mt-0.5 font-mono tabular-nums">
                             {m.time}
                           </span>
                         </div>
                       ) : (
                         <div
-                          className={`px-3.5 py-2 text-[14px] sm:text-[13.5px] break-words ${
+                          className={`px-4 py-2.5 text-[14px] sm:text-[13.5px] break-words ${
                             isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
                           }`}
                         >
@@ -400,15 +500,15 @@ export const GlobalChatScreen: React.FC<Props> = ({
                                 e.stopPropagation();
                                 scrollToMessage(m.replyTo?.id, m.replyTo?.timestamp);
                               }}
-                              className={`w-full mb-1.5 px-2.5 py-1.5 rounded-xl text-left text-xs block transition ${
+                              className={`w-full mb-1.5 px-3 py-1.5 rounded-[18px] text-left text-xs block transition ${
                                 isMe
-                                  ? 'bg-white/15 hover:bg-white/25 text-white'
-                                  : 'bg-black/[0.06] hover:bg-black/[0.1] text-[#1c1c1e]'
+                                  ? 'bg-white/18 hover:bg-white/25 text-white'
+                                  : 'bg-sky-500/10 hover:bg-sky-500/15'
                               }`}
                             >
                               <div
                                 className={`font-semibold text-[10px] leading-tight ${
-                                  isMe ? 'text-white/95' : 'text-[#007aff]'
+                                  isMe ? 'text-white/95' : 'text-sky-600'
                                 }`}
                               >
                                 ↩ {m.replyTo.senderName || m.replyTo.sender}
@@ -419,11 +519,28 @@ export const GlobalChatScreen: React.FC<Props> = ({
                             </button>
                           )}
 
-                          <p className="leading-snug whitespace-pre-wrap">{m.text}</p>
+                          {poll ? (
+                            <PollMessageCard
+                              poll={poll}
+                              myPin={myPin}
+                              isMe={isMe}
+                              onVote={(pollId, optionId) =>
+                                onVoteGlobalPoll?.(m.id, pollId, optionId)
+                              }
+                            />
+                          ) : contactCard ? (
+                            <ContactCardBubble
+                              card={contactCard}
+                              isMe={isMe}
+                              onStartChat={(pin) => onSelectDirectPin?.(pin)}
+                            />
+                          ) : (
+                            <p className="leading-snug whitespace-pre-wrap">{m.text}</p>
+                          )}
 
                           <div
                             className={`flex items-center justify-end gap-1.5 mt-1 text-[10px] font-mono tabular-nums ${
-                              isMe ? 'text-white/75' : 'text-[#8e8e93]'
+                              isMe ? 'text-white/80' : 'opacity-65'
                             }`}
                           >
                             {m.isEdited && <span className="italic font-sans text-[9px]">diedit</span>}
@@ -446,10 +563,10 @@ export const GlobalChatScreen: React.FC<Props> = ({
                                   e.stopPropagation();
                                   onToggleGlobalReaction?.(m.id, emoji);
                                 }}
-                                className={`text-[10px] px-2 py-0.5 rounded-full border flex items-center gap-1 transition ${
+                                className={`text-[10px] px-2.5 py-0.5 rounded-full flex items-center gap-1 transition ${
                                   hasMine
-                                    ? 'bg-[#007aff]/12 border-[#007aff]/30 text-[#007aff] font-semibold'
-                                    : 'bg-[#f2f2f7] border-black/[0.06] text-[#3c3c43]'
+                                    ? 'bg-sky-500 text-white font-semibold'
+                                    : 'jelly-glass'
                                 }`}
                               >
                                 <span>{emoji}</span>
@@ -460,15 +577,15 @@ export const GlobalChatScreen: React.FC<Props> = ({
                         </div>
                       )}
 
-                      {/* Floating Touch + Hover Action & Tapback Bar */}
+                      {/* Floating Liquid Glass Action & Reaction Bar */}
                       {isActionOpen && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className={`mt-1.5 bg-white/95 backdrop-blur-2xl rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.16)] border border-black/[0.08] p-2 z-30 animate-fade-in-slide space-y-1.5 min-w-[230px] ${
+                          className={`mt-1.5 jelly-glass rounded-[26px] p-2.5 z-30 animate-fade-in-slide space-y-2 min-w-[240px] ${
                             isMe ? 'self-end' : 'self-start'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-1 px-1 pb-1.5 border-b border-black/[0.06]">
+                          <div className="flex items-center justify-between gap-1 px-1 pb-2 border-b border-slate-400/15">
                             {['❤️', '👍', '😂', '☺️', '😮', '😢', '🔥'].map((emoji) => (
                               <button
                                 key={emoji}
@@ -477,34 +594,47 @@ export const GlobalChatScreen: React.FC<Props> = ({
                                   onToggleGlobalReaction?.(m.id, emoji);
                                   setActiveActionId(null);
                                 }}
-                                className="w-7 h-7 rounded-full hover:bg-[#f2f2f7] active:scale-125 flex items-center justify-center text-base transition"
+                                className="w-8 h-8 rounded-full hover:bg-white/60 active:scale-125 flex items-center justify-center text-base transition"
                               >
                                 {emoji}
                               </button>
                             ))}
                           </div>
 
-                          <div className="flex items-center gap-1 flex-wrap">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <button
                               type="button"
                               onClick={() => startReply(m)}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-full bg-white/65 hover:bg-white text-[11px] font-semibold text-slate-800 flex items-center gap-1"
                             >
-                              <i className="fa-solid fa-reply text-[#007aff]"></i>
+                              <i className="fa-solid fa-reply text-sky-500"></i>
                               <span>Balas</span>
                             </button>
+                            {!poll && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleCopyText(m.id, m.text);
+                                  setActiveActionId(null);
+                                }}
+                                className="px-3 py-1.5 rounded-full bg-white/65 hover:bg-white text-[11px] font-semibold text-slate-800 flex items-center gap-1"
+                              >
+                                <i className="fa-regular fa-copy opacity-65"></i>
+                                <span>Salin</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
-                                handleCopyText(m.id, m.text);
+                                setPinnedGlobal(m);
                                 setActiveActionId(null);
                               }}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-full bg-white/65 hover:bg-white text-[11px] font-semibold text-slate-800 flex items-center gap-1"
                             >
-                              <i className="fa-regular fa-copy text-[#8e8e93]"></i>
-                              <span>Salin</span>
+                              <i className="fa-solid fa-thumbtack text-sky-500"></i>
+                              <span>Sematkan</span>
                             </button>
-                            {isMe && !stickerInfo.isSticker && onEditGlobalMessage && (
+                            {isMe && !stickerInfo.isSticker && !poll && onEditGlobalMessage && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -514,9 +644,9 @@ export const GlobalChatScreen: React.FC<Props> = ({
                                   setActiveActionId(null);
                                   setTimeout(() => inputRef.current?.focus(), 50);
                                 }}
-                                className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                                className="px-3 py-1.5 rounded-full bg-white/65 hover:bg-white text-[11px] font-semibold text-slate-800 flex items-center gap-1"
                               >
-                                <i className="fa-solid fa-pen text-[#5856d6]"></i>
+                                <i className="fa-solid fa-pen text-indigo-500"></i>
                                 <span>Edit</span>
                               </button>
                             )}
@@ -527,7 +657,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
                                   onDeleteGlobalForMe(m.id);
                                   setActiveActionId(null);
                                 }}
-                                className="px-2.5 py-1.5 rounded-xl bg-[#ff3b30]/10 hover:bg-[#ff3b30]/20 text-[11px] font-semibold text-[#ff3b30] flex items-center gap-1"
+                                className="px-3 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-[11px] font-semibold text-rose-600 flex items-center gap-1"
                               >
                                 <i className="fa-regular fa-trash-can"></i>
                                 <span>Hapus</span>
@@ -543,14 +673,18 @@ export const GlobalChatScreen: React.FC<Props> = ({
             );
           })
         )}
+
+        {isComposingFocus && (
+          <div className="text-[11px] font-semibold text-sky-600 px-3 pt-1">typing...</div>
+        )}
+
         <div ref={messagesEndRef} />
 
-        {/* Floating Scroll to Bottom Button */}
         {showScrollBottom && (
           <button
             type="button"
             onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })}
-            className="fixed bottom-20 right-4 w-10 h-10 rounded-full bg-white/95 backdrop-blur-md shadow-lg border border-black/[0.08] text-[#007aff] flex items-center justify-center z-20 cursor-pointer"
+            className="fixed bottom-24 right-4 w-10 h-10 rounded-full jelly-glass text-sky-600 flex items-center justify-center z-20 cursor-pointer jelly-press"
             title="Ke pesan terbaru"
           >
             <i className="fa-solid fa-chevron-down text-xs"></i>
@@ -560,16 +694,16 @@ export const GlobalChatScreen: React.FC<Props> = ({
 
       {/* Reply Banner */}
       {replyingTo && (
-        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between shrink-0">
+        <div className="mx-3 mb-1 px-4 py-2 jelly-glass rounded-[22px] flex items-center justify-between shrink-0">
           <div className="text-xs min-w-0">
-            <div className="font-semibold text-[11px] text-[#007aff]">
+            <div className="font-semibold text-[11px] text-sky-600">
               Membalas {replyingTo.senderPin === myPin ? 'Anda' : replyingTo.senderName}
             </div>
-            <div className="text-[#3c3c43] truncate text-[11px] mt-0.5">{replyingTo.text}</div>
+            <div className="opacity-75 truncate text-[11px] mt-0.5">{replyingTo.text}</div>
           </div>
           <button
             onClick={() => setReplyingTo(null)}
-            className="w-7 h-7 rounded-full hover:bg-black/5 text-[#8e8e93] flex items-center justify-center text-sm font-bold ml-2"
+            className="w-7 h-7 rounded-full hover:bg-white/50 flex items-center justify-center text-sm font-bold ml-2"
           >
             &times;
           </button>
@@ -578,8 +712,8 @@ export const GlobalChatScreen: React.FC<Props> = ({
 
       {/* Edit Banner */}
       {editingMsg && (
-        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between shrink-0">
-          <div className="text-xs text-[#007aff] flex items-center gap-1.5 font-semibold">
+        <div className="mx-3 mb-1 px-4 py-2 jelly-glass rounded-[22px] flex items-center justify-between shrink-0">
+          <div className="text-xs text-sky-600 flex items-center gap-1.5 font-semibold">
             <i className="fa-solid fa-pen text-[10px]"></i>
             <span>Mengedit Pesan Publik</span>
           </div>
@@ -588,7 +722,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
               setEditingMsg(null);
               setInputText('');
             }}
-            className="text-xs text-[#007aff] font-semibold"
+            className="text-xs text-sky-600 font-semibold"
           >
             Batal
           </button>
@@ -597,7 +731,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
 
       {/* Quick Replies Tray */}
       {showQuickReplies && (
-        <div className="px-3 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+        <div className="mx-3 mb-1 px-3 py-2 jelly-glass rounded-full flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
           {QUICK_PUBLIC_REPLIES.map((text) => (
             <button
               key={text}
@@ -605,7 +739,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
                 dispatchMessage(text);
                 setShowQuickReplies(false);
               }}
-              className="px-3 py-1.5 bg-white hover:bg-[#e5e5ea] border border-black/[0.06] rounded-full text-xs text-[#1c1c1e] whitespace-nowrap transition shrink-0"
+              className="px-3.5 py-1.5 bg-white/75 hover:bg-white rounded-full text-xs text-slate-900 font-medium whitespace-nowrap transition shrink-0"
             >
               {text}
             </button>
@@ -613,58 +747,78 @@ export const GlobalChatScreen: React.FC<Props> = ({
         </div>
       )}
 
-      {/* iMessage Composer */}
-      <div className="px-3 pt-2 pb-safe bg-white/95 backdrop-blur-xl border-t border-black/[0.06] flex items-center gap-2 relative shrink-0">
-        <EmoticonPicker
-          isOpen={isEmoticonOpen}
-          onClose={() => setIsEmoticonOpen(false)}
-          onSelect={(emo) => setInputText((prev) => prev + emo)}
-          onSendSticker={(emoji) => dispatchMessage(emoji)}
-        />
+      {/* Floating Liquid Glass Jelly Composer */}
+      <div className="mx-2 mb-2 px-2.5 py-2 jelly-bar rounded-[30px] flex items-center gap-2 relative shrink-0">
+        <div className="relative" ref={plusMenuRef}>
+          <button
+            type="button"
+            onClick={() => setShowPlusMenu(!showPlusMenu)}
+            className={`w-10 h-10 rounded-full flex items-center justify-center transition shrink-0 cursor-pointer jelly-press ${
+              showPlusMenu ? 'bg-sky-500 text-white' : 'jelly-glass text-sky-600'
+            }`}
+            title="Menu Publik"
+          >
+            <i className="fa-solid fa-plus text-sm"></i>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setShowQuickReplies(!showQuickReplies)}
-          className={`w-9 h-9 rounded-full flex items-center justify-center transition shrink-0 cursor-pointer ${
-            showQuickReplies
-              ? 'bg-[#007aff] text-white'
-              : 'bg-[#f2f2f7] text-[#3c3c43] hover:bg-[#e5e5ea]'
-          }`}
-          title="Balasan Cepat"
-        >
-          <i className="fa-solid fa-bolt text-xs"></i>
-        </button>
+          {showPlusMenu && (
+            <div className="absolute bottom-14 left-0 w-52 jelly-glass rounded-[26px] py-2 z-30 animate-fade-in-slide shadow-2xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowQuickReplies(!showQuickReplies);
+                  setShowPlusMenu(false);
+                }}
+                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+              >
+                <i className="fa-solid fa-bolt text-sky-500 w-4"></i>
+                <span>Balasan Cepat</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPlusMenu(false);
+                  setIsPollModalOpen(true);
+                }}
+                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+              >
+                <i className="fa-solid fa-square-poll-vertical text-indigo-500 w-4"></i>
+                <span>Buat Polling</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPlusMenu(false);
+                  setIsShareContactOpen(true);
+                }}
+                className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-white/40 flex items-center gap-2.5"
+              >
+                <i className="fa-regular fa-address-card text-emerald-500 w-4"></i>
+                <span>Bagikan Kontak</span>
+              </button>
+            </div>
+          )}
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setIsEmoticonOpen(!isEmoticonOpen)}
-          className={`w-9 h-9 rounded-full flex items-center justify-center transition shrink-0 cursor-pointer ${
-            isEmoticonOpen
-              ? 'bg-[#007aff]/12 text-[#007aff]'
-              : 'text-[#8e8e93] hover:text-[#1c1c1e] hover:bg-[#f2f2f7]'
-          }`}
-          title="Stiker & Emoji Animasi"
-        >
-          <i className="fa-regular fa-face-smile text-lg"></i>
-        </button>
-
-        <div className="flex-1 min-w-0 flex items-center bg-white border border-[#d1d1d6] focus-within:border-[#007aff] rounded-full pl-3.5 pr-1.5 py-1 transition">
+        <div className="flex-1 min-w-0 flex items-center jelly-glass rounded-full pl-4 pr-1.5 py-1 transition">
           <input
             ref={inputRef}
             type="text"
             value={inputText}
+            onFocus={() => setIsComposingFocus(true)}
+            onBlur={() => setIsComposingFocus(false)}
             onChange={(e) => setInputText(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            placeholder={replyingTo ? 'Tulis balasan...' : 'Pesan Publik...'}
-            className="flex-1 min-w-0 bg-transparent text-[14px] sm:text-xs text-[#1c1c1e] outline-none placeholder:text-[#8e8e93] py-1"
+            placeholder={replyingTo ? 'Tulis balasan...' : 'Tulis pesan publik...'}
+            className="flex-1 min-w-0 bg-transparent text-[14px] sm:text-xs outline-none placeholder:opacity-55 py-1.5"
           />
           <button
             onClick={handleSend}
             disabled={!inputText.trim()}
-            className={`w-7 h-7 rounded-full flex items-center justify-center transition shrink-0 ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition shrink-0 ${
               inputText.trim()
-                ? 'bg-[#007aff] hover:bg-[#0066d6] text-white cursor-pointer'
-                : 'bg-[#e5e5ea] text-white cursor-not-allowed'
+                ? 'bg-sky-500 hover:bg-sky-600 text-white cursor-pointer shadow-sm'
+                : 'bg-slate-400/25 text-white cursor-not-allowed'
             }`}
             title="Kirim Pesan"
           >
@@ -672,6 +826,25 @@ export const GlobalChatScreen: React.FC<Props> = ({
           </button>
         </div>
       </div>
+
+      <PollModal
+        isOpen={isPollModalOpen}
+        creatorPin={myPin}
+        creatorName={myName}
+        onClose={() => setIsPollModalOpen(false)}
+        onCreatePoll={handleCreatePoll}
+      />
+
+      <ShareContactModal
+        isOpen={isShareContactOpen}
+        contacts={contacts}
+        onClose={() => setIsShareContactOpen(false)}
+        onShareContact={(c) => {
+          dispatchMessage(
+            `[CONTACT]:${JSON.stringify({ pin: c.pin, name: c.customNickname || c.name })}`
+          );
+        }}
+      />
     </div>
   );
 };

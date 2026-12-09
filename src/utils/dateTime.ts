@@ -47,7 +47,7 @@ export function formatDayHeader(ts: number): string {
 export function shouldShowTimeSeparator(prevTs: number | undefined, currTs: number): boolean {
   if (!prevTs) return true;
   if (!isSameDay(prevTs, currTs)) return true;
-  // Show a crisp Apple Messages time cluster divider if gap >= 30 minutes
+  // Show a clean time cluster divider if gap >= 30 minutes
   return currTs - prevTs >= 30 * 60 * 1000;
 }
 
