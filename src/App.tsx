@@ -22,12 +22,18 @@ import { GlobalChatScreen } from './components/GlobalChatScreen';
 import { RandomChatScreen } from './components/RandomChatScreen';
 import { showWebNotification, startTitleBlink, requestNotificationPermission } from './utils/webNotification';
 import {
-  sendFirebaseDirectMessage,
-  sendFirebaseGroupMessage,
-  listenFirebaseInbox,
-  sendFirebaseTyping,
-  listenFirebaseTyping,
-} from './utils/firebaseDualPipe';
+  getCurrentSession,
+  getExistingAccount,
+  getRecoveryKey,
+  logout,
+  LocalVaultSession,
+} from './localvault/auth';
+import { LocalVaultAccount, dbPut, dbGetAll, dbDelete } from './localvault/database';
+import { trackVaultChange } from './localvault/backup';
+import { LumoLogo } from './components/LumoLogo';
+import { LocalVaultAuthModal } from './components/LocalVault/LocalVaultAuthModal';
+import { DeviceTransferModal } from './components/LocalVault/DeviceTransferModal';
+import { EncryptedBackupModal } from './components/LocalVault/EncryptedBackupModal';
 import { VoiceCallModal } from './components/VoiceCallModal';
 import { MaintenanceOverlay } from './components/MaintenanceOverlay';
 import { Toast } from './components/Toast';
@@ -37,7 +43,6 @@ import { StoryModal } from './components/Modals/StoryModal';
 import { ScheduleModal } from './components/Modals/ScheduleModal';
 import { ToolsModal } from './components/Modals/ToolsModal';
 import { DebugModal } from './components/Modals/DebugModal';
-import { ImageModal } from './components/Modals/ImageModal';
 import { QrScannerModal } from './components/Modals/QrScannerModal';
 import { BroadcastModal } from './components/Modals/BroadcastModal';
 import { NicknameModal } from './components/Modals/NicknameModal';
@@ -53,15 +58,21 @@ import { StoryViewModal } from './components/Modals/StoryViewModal';
 const RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
 export default function App() {
+  // LocalVault Identity & Session State
+  const [vaultSession, setVaultSession] = useState<LocalVaultSession | null>(() => getCurrentSession());
+  const [existingAccount, setExistingAccount] = useState<LocalVaultAccount | null>(null);
+  const [isVaultAuthOpen, setIsVaultAuthOpen] = useState<boolean>(false);
+  const [isDeviceTransferOpen, setIsDeviceTransferOpen] = useState<boolean>(false);
+  const [isEncryptedBackupOpen, setIsEncryptedBackupOpen] = useState<boolean>(false);
+  const [recoveryKeyDisplay, setRecoveryKeyDisplay] = useState<string | null>(null);
+
   // Device & Profile State
-  const [myPin] = useState<string>(() => {
+  const [myPin, setMyPin] = useState<string>(() => {
+    const session = getCurrentSession();
+    if (session) return session.accountId;
     let pin = localStorage.getItem('chatzz_permanent_device_id');
     if (!pin) {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      pin = 'ZZ';
-      for (let i = 0; i < 6; i++) {
-        pin += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
+      pin = 'LV-82K9-XP41';
       localStorage.setItem('chatzz_permanent_device_id', pin);
     }
     return pin;
@@ -71,7 +82,7 @@ export default function App() {
     return localStorage.getItem('chatzz_user_name') || `User_${myPin.substring(2, 6)}`;
   });
   const [myStatus, setMyStatus] = useState<string>(() => {
-    return localStorage.getItem('chatzz_user_status') || 'Chatzzing...';
+    return localStorage.getItem('chatzz_user_status') || 'Tersedia di Lumo';
   });
   const [myPresence, setMyPresence] = useState<Presence>(() => {
     return (localStorage.getItem('chatzz_user_presence') as Presence) || 'online';
@@ -170,7 +181,7 @@ export default function App() {
   const [isClearCacheConfirmOpen, setIsClearCacheConfirmOpen] = useState<boolean>(false);
   const [viewingStory, setViewingStory] = useState<Story | null>(null);
   const [editingContact, setEditingContact] = useState<{ pin: string; current: string } | null>(null);
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [copiedRecoveryKey, setCopiedRecoveryKey] = useState<boolean>(false);
 
   // Stories
   const [stories, setStories] = useState<Story[]>([]);
@@ -209,9 +220,99 @@ export default function App() {
     setTimeout(() => setIsShaking(false), 450);
   }, []);
 
+  const syncFromLocalVaultDB = useCallback(async (overrideSession?: LocalVaultSession | null) => {
+    try {
+      const acc = await getExistingAccount();
+      setExistingAccount(acc);
+      const sess = overrideSession !== undefined ? overrideSession : getCurrentSession();
+      if (sess) {
+        setVaultSession(sess);
+        setMyPin(sess.accountId);
+        setMyName((prev) => {
+          const savedName = localStorage.getItem('chatzz_user_name');
+          return savedName || sess.username || prev;
+        });
+        setIsVaultAuthOpen(false);
+      }
+
+      // Sync Contacts from IndexedDB if present
+      const vaultContacts = await dbGetAll<Contact>('contacts');
+      if (vaultContacts.length > 0) {
+        setContacts((prev) => {
+          const map = new Map<string, Contact>();
+          prev.forEach((c) => map.set(c.pin, c));
+          vaultContacts.forEach((vc) => {
+            if (vc.pin) map.set(vc.pin, vc);
+          });
+          const merged = Array.from(map.values());
+          localStorage.setItem('chatzz_user_contacts', JSON.stringify(merged));
+          return merged;
+        });
+      }
+
+      // Sync Stored Messages from IndexedDB to localStorage cache
+      const vaultMsgs = await dbGetAll<any>('messages');
+      if (vaultMsgs.length > 0) {
+        const groupedByConv: Record<string, Message[]> = {};
+        vaultMsgs.forEach((vm) => {
+          const convId = vm.conversationId as string | undefined;
+          const payloadMsg = (vm.payload || {
+            sender: vm.senderId,
+            senderName: vm.senderName,
+            text: vm.text,
+            timestamp: vm.timestamp,
+            time: new Date(vm.timestamp || Date.now()).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+            status: vm.status || 'S',
+          }) as Message;
+          if (!convId) return;
+          if (!groupedByConv[convId]) groupedByConv[convId] = [];
+          groupedByConv[convId].push(payloadMsg);
+        });
+
+        Object.entries(groupedByConv).forEach(([convId, incomingList]) => {
+          const storageKey = convId.startsWith('group_')
+            ? `chatzz_group_msg_${convId.replace('group_', '')}`
+            : `chatzz_msg_${convId}`;
+          const existingList: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
+          const seenTs = new Set(existingList.map((m) => `${m.sender}_${m.timestamp}`));
+          const merged = [...existingList];
+          incomingList.forEach((m) => {
+            const key = `${m.sender}_${m.timestamp}`;
+            if (!seenTs.has(key)) {
+              merged.push(m);
+              seenTs.add(key);
+            }
+          });
+          merged.sort((a, b) => a.timestamp - b.timestamp);
+          localStorage.setItem(storageKey, JSON.stringify(merged));
+        });
+      }
+    } catch (err) {
+      console.warn('[LocalVault] Sync error:', err);
+    }
+  }, []);
+
   useEffect(() => {
     requestNotificationPermission();
-  }, []);
+    async function initLocalVault() {
+      try {
+        const acc = await getExistingAccount();
+        setExistingAccount(acc);
+        const sess = getCurrentSession();
+        if (sess) {
+          await syncFromLocalVaultDB(sess);
+        } else {
+          setIsVaultAuthOpen(true);
+        }
+      } catch (err) {
+        console.warn('[LocalVault] Init error:', err);
+      }
+    }
+    initLocalVault();
+  }, [syncFromLocalVaultDB]);
 
   // Check URL query for ?addPin=... to automatically add contact when opening invite links
   useEffect(() => {
@@ -251,7 +352,6 @@ export default function App() {
           retain: true,
         });
       }
-      sendFirebaseDirectMessage(`presence_${myPin}`, payload);
     };
 
     const handleVisibility = () => {
@@ -696,6 +796,7 @@ export default function App() {
         }
         setContacts(updatedContacts);
         localStorage.setItem('chatzz_user_contacts', JSON.stringify(updatedContacts));
+        dbPut('contacts', contactObj).catch(() => {});
 
         const storageKey = `chatzz_msg_${[myPin, partnerPin].sort().join('_')}`;
         let msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
@@ -714,6 +815,18 @@ export default function App() {
           };
           msgs.push(newMsg);
           localStorage.setItem(storageKey, JSON.stringify(msgs));
+
+          dbPut('messages', {
+            id: `msg_${newMsg.timestamp}_${partnerPin}`,
+            conversationId: [myPin, partnerPin].sort().join('_'),
+            senderId: partnerPin,
+            senderName: contactObj.name,
+            text: newMsg.text,
+            timestamp: newMsg.timestamp,
+            status: 'R',
+            payload: newMsg,
+          }).catch(() => {});
+          trackVaultChange('messages', 'create', `msg_${newMsg.timestamp}_${partnerPin}`);
 
           if (stateRef.current.activeContactPin === partnerPin || activeContactPin === partnerPin) {
             setActiveMessages((prev) => [...prev, newMsg]);
@@ -865,6 +978,18 @@ export default function App() {
           msgs.push(newMsg);
           localStorage.setItem(storageKey, JSON.stringify(msgs));
 
+          dbPut('messages', {
+            id: `msg_grp_${groupId}_${newMsg.timestamp}_${data.sender}`,
+            conversationId: `group_${groupId}`,
+            senderId: data.sender,
+            senderName: data.senderName || data.sender,
+            text: newMsg.text,
+            timestamp: newMsg.timestamp,
+            status: 'R',
+            payload: newMsg,
+          }).catch(() => {});
+          trackVaultChange('messages', 'create', `msg_grp_${groupId}_${newMsg.timestamp}`);
+
           if (activeGroup && activeGroup.id === groupId) {
             setActiveGroupMessages((prev) => [...prev, newMsg]);
           }
@@ -875,7 +1000,7 @@ export default function App() {
             showToast('PING GRUP!!!', `PING dari ${data.senderName || data.sender} di grup ${data.groupName || ''}`, true);
           } else {
             playMessageSound(notifSound);
-            showToast(data.groupName || 'Grup Chatzz', `${data.senderName || data.sender}: ${data.text}`);
+            showToast(data.groupName || 'Grup Lumo', `${data.senderName || data.sender}: ${data.text}`);
           }
 
           if (document.hidden) {
@@ -966,40 +1091,6 @@ export default function App() {
     }
   }, [groups]);
 
-  // Firebase Realtime Database Dual-Pipe Background Sync Listener
-  useEffect(() => {
-    if (!myPin) return;
-
-    // Listen to personal cloud mailbox (pulls messages when reopening tab/app)
-    const unsubInbox = listenFirebaseInbox(myPin, (data) => {
-      if (!data) return;
-      if (
-        data.type === 'GROUP_CHAT' ||
-        data.type === 'GROUP_PING' ||
-        data.type === 'GROUP_INVITE' ||
-        data.type === 'GROUP_REACTION'
-      ) {
-        const gId = data.groupId || (data.group && data.group.id);
-        if (gId) {
-          callbacksRef.current.handleIncomingGroupMessage(`chatzz/group/${gId}/room`, data);
-        }
-      } else {
-        callbacksRef.current.handleIncomingMessage(data);
-      }
-    });
-
-    // Listen to partner typing over Firebase Realtime Database
-    const unsubTyping = listenFirebaseTyping(myPin, (senderPin, isTyping) => {
-      if (stateRef.current.activeContactPin === senderPin) {
-        setIsPartnerTyping(isTyping);
-      }
-    });
-
-    return () => {
-      unsubInbox();
-      unsubTyping();
-    };
-  }, [myPin]);
 
   // Initialize Persistent MQTT (connects once on mount and stays active)
   useEffect(() => {
@@ -1023,8 +1114,8 @@ export default function App() {
 
     client.on('connect', () => {
       setMqttStatus('connected');
-      setMqttStatusText('Terhubung ke Jaringan Chatzz');
-      pushLog('Jaringan Chatzz Terhubung Aman (Online)');
+      setMqttStatusText('Terhubung ke Jaringan Lumo');
+      pushLog('Jaringan Lumo Terhubung Aman (Online)');
 
       // Subscribe to personal inbox and multi-level persistent mailbox
       client.subscribe(`chatzz/user/${myPin}/inbox`, { qos: 1 });
@@ -1261,6 +1352,8 @@ export default function App() {
     const updated = [...contacts, newContact];
     setContacts(updated);
     localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
+    dbPut('contacts', newContact).catch(() => {});
+    trackVaultChange('contacts', 'create', pin);
     setIsAddModalOpen(false);
     showToast('Kontak Ditambahkan', `PIN ${pin} disimpan.`);
   };
@@ -1272,6 +1365,8 @@ export default function App() {
     const updated = [...contacts, newContact];
     setContacts(updated);
     localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
+    dbPut('contacts', newContact).catch(() => {});
+    trackVaultChange('contacts', 'create', newContact.pin);
   };
 
   // Delete Contact
@@ -1285,29 +1380,43 @@ export default function App() {
     const updated = contacts.filter((c) => c.pin !== pin);
     setContacts(updated);
     localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
+    dbDelete('contacts', pin).catch(() => {});
+    trackVaultChange('contacts', 'delete', pin);
     if (activeContactPin === pin) {
       setActiveContactPin(null);
     }
-    showToast('Kontak Dihapus', `PIN ${pin} berhasil dihapus.`);
+    showToast('Kontak Dihapus', `ID ${pin} berhasil dihapus.`);
     setContactToDelete(null);
   };
 
   // Toggle Pinned Contact
   const handleTogglePinContact = (pin: string) => {
-    const updated = contacts.map((c) =>
-      c.pin === pin ? { ...c, isPinned: !c.isPinned } : c
-    );
+    const updated = contacts.map((c) => {
+      if (c.pin === pin) {
+        const next = { ...c, isPinned: !c.isPinned };
+        dbPut('contacts', next).catch(() => {});
+        return next;
+      }
+      return c;
+    });
     setContacts(updated);
     localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
+    trackVaultChange('contacts', 'update', pin);
   };
 
   // Save Nickname
   const handleSaveNickname = (pin: string, newNickname: string) => {
-    const updated = contacts.map((c) =>
-      c.pin === pin ? { ...c, customNickname: newNickname } : c
-    );
+    const updated = contacts.map((c) => {
+      if (c.pin === pin) {
+        const next = { ...c, customNickname: newNickname };
+        dbPut('contacts', next).catch(() => {});
+        return next;
+      }
+      return c;
+    });
     setContacts(updated);
     localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
+    trackVaultChange('contacts', 'update', pin);
     showToast('Nama Diperbarui', 'Nama panggilan kontak berhasil disimpan.');
   };
 
@@ -1417,13 +1526,18 @@ export default function App() {
       });
     }
 
-    // Dual-pipe Firebase cloud delivery for group messages
-    sendFirebaseGroupMessage(activeGroup.id, payload);
-    activeGroup.members.forEach((memberPin) => {
-      if (memberPin !== myPin) {
-        sendFirebaseDirectMessage(memberPin, payload);
-      }
-    });
+    // Persist to LocalVault IndexedDB
+    dbPut('messages', {
+      id: `msg_grp_${activeGroup.id}_${now}`,
+      conversationId: `group_${activeGroup.id}`,
+      senderId: myPin,
+      senderName: myName,
+      text,
+      timestamp: now,
+      status: 'S',
+      payload: newMsg,
+    }).catch(() => {});
+    trackVaultChange('messages', 'create', `msg_grp_${activeGroup.id}_${now}`);
   };
 
   const handleSendGroupPing = () => {
@@ -1475,13 +1589,18 @@ export default function App() {
       });
     }
 
-    // Dual-pipe Firebase cloud delivery for group pings
-    sendFirebaseGroupMessage(activeGroup.id, payload);
-    activeGroup.members.forEach((memberPin) => {
-      if (memberPin !== myPin) {
-        sendFirebaseDirectMessage(memberPin, payload);
-      }
-    });
+    // Persist to LocalVault IndexedDB
+    dbPut('messages', {
+      id: `msg_grp_${activeGroup.id}_${now}`,
+      conversationId: `group_${activeGroup.id}`,
+      senderId: myPin,
+      senderName: myName,
+      text: 'PING!!!',
+      timestamp: now,
+      status: 'S',
+      payload: newMsg,
+    }).catch(() => {});
+    trackVaultChange('messages', 'create', `msg_grp_${activeGroup.id}_${now}`);
 
     playPingSound();
     triggerScreenShake();
@@ -1774,10 +1893,18 @@ export default function App() {
       showToast('Gagal', 'Kontak diblokir (NS).', true);
     }
 
-    if (!isBlocked) {
-      // Dual-pipe Firebase cloud delivery (reliably stored and pushed even if receiver's tab is closed)
-      sendFirebaseDirectMessage(activeContactPin, payload);
-    }
+    // Persist to LocalVault IndexedDB
+    dbPut('messages', {
+      id: `msg_${now}_${myPin}`,
+      conversationId: [myPin, activeContactPin].sort().join('_'),
+      senderId: myPin,
+      senderName: myName,
+      text,
+      timestamp: now,
+      status: messageStatus,
+      payload: newMsg,
+    }).catch(() => {});
+    trackVaultChange('messages', 'create', `msg_${now}_${myPin}`);
 
     if (targetContact) {
       const updated = contacts.map((c) =>
@@ -1810,7 +1937,6 @@ export default function App() {
         qos: 1,
       });
     }
-    sendFirebaseDirectMessage(activeContactPin, payload);
     showToast('Pesan Diperbarui', 'Pesan berhasil diedit.');
   };
 
@@ -1851,7 +1977,7 @@ export default function App() {
     showToast('Pesan Dihapus', 'Pesan dihapus dari riwayat lokal.');
   };
 
-  // Send typing status (Dual pipe: MQTT + Firebase)
+  // Send typing status
   const handleSendTypingStatus = (isTyping: boolean) => {
     if (!activeContactPin) return;
     if (mqttClientRef.current?.connected) {
@@ -1865,7 +1991,6 @@ export default function App() {
         { qos: 0 }
       );
     }
-    sendFirebaseTyping(activeContactPin, myPin, isTyping);
   };
 
   // Send Broadcast (BC)
@@ -1917,9 +2042,6 @@ export default function App() {
           { qos: 1, retain: true }
         );
       }
-
-      // Dual pipe Firebase cloud delivery
-      sendFirebaseDirectMessage(contact.pin, payload);
     });
 
     if (activeContactPin) {
@@ -2042,9 +2164,6 @@ export default function App() {
       );
     }
 
-    // Dual-pipe Firebase cloud delivery
-    sendFirebaseDirectMessage(activeContactPin, payload);
-
     playPingSound();
     triggerScreenShake();
   };
@@ -2113,7 +2232,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `chatzz_backup_${myPin}.json`;
+    a.download = `lumo_backup_${myPin}.json`;
     a.click();
     showToast('Backup Selesai', 'File backup `.json` diunduh.');
   };
@@ -2290,7 +2409,7 @@ export default function App() {
       )}
 
       <div
-        id="chatzz-app"
+        id="lumo-app"
         className={`app-window theme-${theme} ${isShaking ? 'shake-active' : ''}`}
       >
         {/* Persistent Shutdown / Maintenance Overlay */}
@@ -2311,6 +2430,14 @@ export default function App() {
           onOpenRandomChat={() => setIsRandomChatOpen(true)}
           onOpenTools={() => setIsToolsModalOpen(true)}
           onOpenProfile={() => setIsProfileModalOpen(true)}
+          onOpenDeviceTransfer={() => setIsDeviceTransferOpen(true)}
+          onOpenEncryptedBackup={() => setIsEncryptedBackupOpen(true)}
+          onLockAccount={() => {
+            logout();
+            setVaultSession(null);
+            setIsVaultAuthOpen(true);
+            showToast('Akun Dikunci', 'Masukkan kata sandi LocalVault untuk membuka kembali.');
+          }}
         />
 
         {/* Main Content Area: Responsive Split / Full-Screen View */}
@@ -2377,7 +2504,6 @@ export default function App() {
                 onDeleteMessageForMe={handleDeleteMessageForMe}
                 onSendTypingStatus={handleSendTypingStatus}
                 onOpenSchedule={() => setIsScheduleModalOpen(true)}
-                onOpenImage={(src) => setPreviewImage(src)}
                 onShowToast={showToast}
               />
             )}
@@ -2409,11 +2535,10 @@ export default function App() {
                   setActiveGroupMessages([]);
                   handleSelectContact(c);
                 }}
-                onOpenImage={(src) => setPreviewImage(src)}
                 onShowToast={showToast}
                 onCopyPin={(pin) => {
                   navigator.clipboard.writeText(pin).then(() => {
-                    showToast('PIN Disalin', `PIN ${pin} disalin.`);
+                    showToast('ID Disalin', `ID ${pin} disalin.`);
                   });
                 }}
               />
@@ -2422,19 +2547,17 @@ export default function App() {
             {/* Desktop Empty State (when no conversation is selected) */}
             {!activeContact && !activeGroup && (
               <div className="hidden md:flex flex-1 flex-col items-center justify-center p-8 text-center bg-slate-50 select-none">
-                <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-sky-400/20 via-blue-500/20 to-purple-500/20 border border-blue-200/60 flex items-center justify-center text-blue-600 mb-4 shadow-sm">
-                  <i className="fa-regular fa-comments text-3xl"></i>
-                </div>
-                <h3 className="font-bold text-slate-800 text-lg mb-1">Chatzz Messenger</h3>
-                <p className="text-xs text-slate-500 max-w-sm leading-relaxed mb-4">
-                  Pilih kontak di sebelah kiri untuk mulai mengobrol, kirim foto kamera & galeri jernih, pesan suara, atau coba fitur Teman Random untuk mengobrol secara anonim.
+                <LumoLogo size="xl" className="mb-4 ring-1 ring-slate-200 shadow-sm" />
+                <h3 className="font-bold text-slate-900 text-lg mb-1">Lumo by Lynq</h3>
+                <p className="text-xs text-slate-500 max-w-sm leading-relaxed mb-5">
+                  Pilih kontak di sebelah kiri untuk mulai mengobrol, kirim stiker emoji animasi dan pesan suara, atau temui teman baru secara anonim.
                 </p>
                 <button
                   onClick={() => setIsRandomChatOpen(true)}
-                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center gap-2 cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer"
                 >
-                  <i className="fa-solid fa-shuffle"></i>
-                  <span>Temu Teman Random</span>
+                  <i className="fa-solid fa-shuffle text-sky-400"></i>
+                  <span>Teman Random</span>
                 </button>
               </div>
             )}
@@ -2539,6 +2662,8 @@ export default function App() {
         currentTheme={theme}
         hasPasscode={!!passcode}
         shareOnlineStatus={shareOnlineStatus}
+        accountId={myPin}
+        deviceId={vaultSession?.deviceId}
         onClose={() => setIsToolsModalOpen(false)}
         onSelectTheme={handleSelectTheme}
         onToggleShareOnlineStatus={(val) => {
@@ -2556,6 +2681,19 @@ export default function App() {
         onExportBackup={handleExportBackup}
         onClearCache={handleClearCache}
         onOpenDebug={() => setIsDebugModalOpen(true)}
+        onOpenDeviceTransfer={() => {
+          setIsToolsModalOpen(false);
+          setIsDeviceTransferOpen(true);
+        }}
+        onOpenEncryptedBackup={() => {
+          setIsToolsModalOpen(false);
+          setIsEncryptedBackupOpen(true);
+        }}
+        onViewRecoveryKey={async () => {
+          const key = await getRecoveryKey();
+          setCopiedRecoveryKey(false);
+          setRecoveryKeyDisplay(key || 'Kunci pemulihan belum tersedia.');
+        }}
       />
 
       <DebugModal
@@ -2627,13 +2765,95 @@ export default function App() {
         onSave={handleSaveNickname}
       />
 
-      <ImageModal src={previewImage} onClose={() => setPreviewImage(null)} />
+      {/* LocalVault Identity, Transfer & Encrypted Backup Modals */}
+      <LocalVaultAuthModal
+        isOpen={isVaultAuthOpen && !isBooting}
+        existingAccount={existingAccount}
+        onAuthSuccess={async (session) => {
+          await syncFromLocalVaultDB(session);
+          showToast('Akun Terbuka', `Selamat datang di Lumo, ${session.username}`);
+        }}
+        onOpenTransferModal={() => setIsDeviceTransferOpen(true)}
+        onOpenBackupModal={() => setIsEncryptedBackupOpen(true)}
+      />
+
+      <DeviceTransferModal
+        isOpen={isDeviceTransferOpen}
+        currentAccountId={myPin}
+        onClose={() => setIsDeviceTransferOpen(false)}
+        onTransferSuccess={async () => {
+          setIsDeviceTransferOpen(false);
+          await syncFromLocalVaultDB();
+          loadActiveMessages();
+          showToast('Transfer Selesai', 'Akun dan data berhasil dipindahkan ke perangkat ini.');
+        }}
+      />
+
+      <EncryptedBackupModal
+        isOpen={isEncryptedBackupOpen}
+        currentAccountId={myPin}
+        onClose={() => setIsEncryptedBackupOpen(false)}
+        onRestoreSuccess={async () => {
+          setIsEncryptedBackupOpen(false);
+          await syncFromLocalVaultDB();
+          loadActiveMessages();
+          showToast('Pemulihan Selesai', 'Cadangan terenkripsi .vault berhasil dipulihkan.');
+        }}
+      />
+
+      {/* Master Recovery Key Viewer Modal */}
+      {recoveryKeyDisplay && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-none">
+          <div className="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-5 shadow-2xl text-white space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                  <i className="fa-solid fa-key text-sm"></i>
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-white">Kunci Pemulihan Darurat</h3>
+                  <p className="text-[11px] text-slate-400">Simpan di tempat aman offline</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setRecoveryKeyDisplay(null)}
+                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3 font-mono text-xs text-amber-300 break-all">
+              {recoveryKeyDisplay}
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(recoveryKeyDisplay);
+                  setCopiedRecoveryKey(true);
+                  setTimeout(() => setCopiedRecoveryKey(false), 2000);
+                }}
+                className="flex-1 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition"
+              >
+                {copiedRecoveryKey ? 'Tersalin' : 'Salin Kunci'}
+              </button>
+              <button
+                onClick={() => setRecoveryKeyDisplay(null)}
+                className="flex-1 min-h-[40px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Contact Confirmation */}
       <ConfirmModal
         isOpen={!!contactToDelete}
         title="Hapus Kontak"
-        message={`Apakah kamu yakin ingin menghapus kontak dengan PIN ${contactToDelete}? Riwayat chat lokal tetap tersimpan.`}
+        message={`Apakah kamu yakin ingin menghapus kontak dengan ID ${contactToDelete}? Riwayat chat lokal tetap tersimpan.`}
         confirmText="Hapus Kontak"
         cancelText="Batal"
         isDanger={true}

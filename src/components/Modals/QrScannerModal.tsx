@@ -25,13 +25,14 @@ export const QrScannerModal: React.FC<Props> = ({
   const [inputCodeOrUrl, setInputCodeOrUrl] = useState<string>('');
   const [scannedPin, setScannedPin] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [pasteError, setPasteError] = useState<string>('');
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
 
   const inviteLink = typeof window !== 'undefined'
     ? `${window.location.origin}/?addPin=${myPin}`
-    : `chatzz://add/${myPin}`;
+    : `lumo://add/${myPin}`;
 
   // Generate real standard QR Code for inviteLink & PIN
   useEffect(() => {
@@ -101,33 +102,34 @@ export const QrScannerModal: React.FC<Props> = ({
     if (!qrDataUrl) return;
     const a = document.createElement('a');
     a.href = qrDataUrl;
-    a.download = `chatzz_qr_${myPin}.png`;
+    a.download = `lumo_qr_${myPin}.png`;
     a.click();
   };
 
   const extractPinFromText = (raw: string): string | null => {
     const trimmed = raw.trim();
-    // 1. Check if URL contains addPin=
-    const urlMatch = trimmed.match(/[?&]addPin=([A-Za-z0-9]{4,10})/i);
+    const urlMatch = trimmed.match(/[?&]addPin=([A-Za-z0-9-]{6,16})/i);
     if (urlMatch) return urlMatch[1].toUpperCase();
 
-    // 2. Check if text is direct PIN (e.g., ZZ8AB7CD or 8-chars)
+    const lvMatch = trimmed.match(/(LV-[A-Za-z0-9]{4}-[A-Za-z0-9]{4})/i);
+    if (lvMatch) return lvMatch[1].toUpperCase();
+
     const pinMatch = trimmed.match(/(ZZ[A-Za-z0-9]{6})/i);
     if (pinMatch) return pinMatch[1].toUpperCase();
 
-    // 3. Fallback clean alphanumeric
-    const clean = trimmed.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-    if (clean.length >= 6 && clean.length <= 10) return clean;
+    const clean = trimmed.replace(/[^A-Za-z0-9-]/g, '').toUpperCase();
+    if (clean.length >= 6 && clean.length <= 16) return clean;
 
     return null;
   };
 
   const handleProcessInput = () => {
+    setPasteError('');
     const found = extractPinFromText(inputCodeOrUrl);
     if (found) {
       setScannedPin(found);
     } else {
-      alert('Tautan atau PIN tidak valid. Pastikan format PIN benar (contoh: ZZ7B8C9D).');
+      setPasteError('Tautan atau ID tidak valid. Contoh format ID: LV-82K9-XP41');
     }
   };
 
@@ -284,7 +286,7 @@ export const QrScannerModal: React.FC<Props> = ({
             </div>
 
             <p className="text-xs text-slate-500 mt-3 max-w-[240px]">
-              Kamera akan mendeteksi barcode QR Chatzz dan otomatis membuka percakapan.
+              Kamera akan mendeteksi QR Lumo dan otomatis membuka percakapan.
             </p>
           </div>
         )}
@@ -293,15 +295,23 @@ export const QrScannerModal: React.FC<Props> = ({
         {activeTab === 'paste_link' && (
           <div className="py-4 flex flex-col items-center text-left">
             <div className="w-full space-y-3">
+              {pasteError && (
+                <div className="bg-red-50 border border-red-200 text-red-600 text-[11px] p-2.5 rounded-xl font-medium">
+                  {pasteError}
+                </div>
+              )}
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">
-                  TEMPEL TAUTAN UNDANGAN ATAU PIN TEMAN
+                  TEMPEL TAUTAN UNDANGAN ATAU ID TEMAN
                 </label>
                 <textarea
                   rows={3}
                   value={inputCodeOrUrl}
-                  onChange={(e) => setInputCodeOrUrl(e.target.value)}
-                  placeholder="Contoh: https://.../?addPin=ZZ9A8B7C atau ketik PIN: ZZ9A8B7C"
+                  onChange={(e) => {
+                    setInputCodeOrUrl(e.target.value);
+                    setPasteError('');
+                  }}
+                  placeholder="Contoh: https://.../?addPin=LV-82K9-XP41 atau LV-82K9-XP41"
                   className="w-full border border-slate-300 rounded-xl p-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-sans"
                 />
               </div>

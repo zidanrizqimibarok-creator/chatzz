@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { EmoticonPicker } from './EmoticonPicker';
+import { EmojiSticker } from './EmojiSticker';
+import { parseEmojiSticker } from '../utils/emojiSticker';
 
 export interface GlobalMessage {
   id: string;
@@ -21,19 +24,11 @@ interface Props {
 const DEFAULT_GLOBAL_MESSAGES: GlobalMessage[] = [
   {
     id: 'g_init_1',
-    senderPin: 'CZ9988',
-    senderName: 'Chatzz Bot',
-    text: 'Selamat datang di Ruang Obrolan Publik Global Chatzz! 👋 Di sini Anda bisa menyapa pengguna lain secara bebas dan bertukar PIN.',
+    senderPin: 'LV-LUMO-0001',
+    senderName: 'Lumo by Lynq',
+    text: 'Selamat datang di Ruang Publik Lumo! 👋 Bertukar ID di sini untuk memulai obrolan pribadi atau kirim stiker emoji animasi.',
     time: '12:00',
     timestamp: Date.now() - 3600000,
-  },
-  {
-    id: 'g_init_2',
-    senderPin: 'ID4102',
-    senderName: 'Rian_JKT',
-    text: 'Halo semua! Ada yang mau ngobrol santai? Boleh add PIN saya yaa 👍',
-    time: '12:05',
-    timestamp: Date.now() - 1800000,
   },
 ];
 
@@ -57,9 +52,10 @@ export const GlobalChatScreen: React.FC<Props> = ({
 
   const [inputText, setInputText] = useState('');
   const [copiedPin, setCopiedPin] = useState<string | null>(null);
+  const [isEmoticonOpen, setIsEmoticonOpen] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Sync external messages if provided
   useEffect(() => {
     if (externalMessages.length > 0) {
       setMessages((prev) => {
@@ -79,8 +75,8 @@ export const GlobalChatScreen: React.FC<Props> = ({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = () => {
-    const trimmed = inputText.trim();
+  const dispatchMessage = (text: string) => {
+    const trimmed = text.trim();
     if (!trimmed) return;
 
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -103,6 +99,10 @@ export const GlobalChatScreen: React.FC<Props> = ({
     }
   };
 
+  const handleSend = () => {
+    dispatchMessage(inputText);
+  };
+
   const handleCopyPin = (pin: string) => {
     navigator.clipboard.writeText(pin).then(() => {
       setCopiedPin(pin);
@@ -112,69 +112,67 @@ export const GlobalChatScreen: React.FC<Props> = ({
 
   return (
     <div className="absolute inset-0 bg-slate-50 flex flex-col z-20 select-none animate-fade-in">
-      {/* Header */}
-      <div className="h-14 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white px-4 flex items-center justify-between shadow-md shrink-0">
-        <div className="flex items-center space-x-3">
+      {/* Simplified Header */}
+      <div className="h-14 bg-slate-950 text-white px-4 flex items-center justify-between border-b border-slate-800 shrink-0">
+        <div className="flex items-center space-x-3 min-w-0">
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center transition"
+            className="min-w-[40px] min-h-[40px] rounded-full hover:bg-slate-800 flex items-center justify-center transition"
             title="Kembali"
           >
             <i className="fa-solid fa-arrow-left text-sm"></i>
           </button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-sm leading-tight flex items-center gap-1.5">
-                <i className="fa-solid fa-earth-americas text-emerald-200"></i>
-                <span>Ruang Obrolan Publik Global</span>
-              </h3>
-              <span className="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded-full font-bold">
-                Terbuka
-              </span>
-            </div>
-            <p className="text-[10px] text-emerald-100 flex items-center gap-1 mt-0.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
-              <span>Terhubung dengan semua pengguna Chatzz</span>
-            </p>
+          <div className="min-w-0">
+            <h3 className="font-bold text-sm leading-tight truncate">Ruang Publik Lumo</h3>
+            <p className="text-[11px] text-slate-400 truncate">Terhubung dengan semua pengguna</p>
           </div>
         </div>
 
-        <button
-          onClick={() => {
-            if (confirm('Bersihkan riwayat pesan obrolan global di perangkat ini?')) {
-              setMessages(DEFAULT_GLOBAL_MESSAGES);
-              localStorage.setItem('chatzz_global_messages', JSON.stringify(DEFAULT_GLOBAL_MESSAGES));
-            }
-          }}
-          className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-emerald-100 hover:text-white transition"
-          title="Bersihkan Tampilan"
-        >
-          <i className="fa-solid fa-broom text-xs"></i>
-        </button>
-      </div>
-
-      {/* Notice Banner */}
-      <div className="bg-emerald-50 border-b border-emerald-100 px-4 py-2 text-[11px] text-emerald-800 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <i className="fa-solid fa-circle-info text-emerald-600"></i>
-          <span>Klik foto profil pengguna mana pun untuk menyalin PIN atau mengajak chat privat!</span>
-        </div>
+        {confirmClear ? (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => {
+                setMessages(DEFAULT_GLOBAL_MESSAGES);
+                localStorage.setItem('chatzz_global_messages', JSON.stringify(DEFAULT_GLOBAL_MESSAGES));
+                setConfirmClear(false);
+              }}
+              className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold"
+            >
+              Hapus
+            </button>
+            <button
+              onClick={() => setConfirmClear(false)}
+              className="px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold"
+            >
+              Batal
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setConfirmClear(true)}
+            className="min-w-[40px] min-h-[40px] rounded-full hover:bg-slate-800 flex items-center justify-center text-slate-300 hover:text-white transition"
+            title="Bersihkan Riwayat"
+          >
+            <i className="fa-solid fa-broom text-xs"></i>
+          </button>
+        )}
       </div>
 
       {/* Messages Feed */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {messages.map((m) => {
           const isMe = m.senderPin === myPin;
+          const stickerInfo = parseEmojiSticker(m.text);
+
           return (
             <div
               key={m.id}
               className={`flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}
             >
-              {/* Avatar with click popup */}
               <div
                 onClick={() => handleCopyPin(m.senderPin)}
-                className="w-9 h-9 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm cursor-pointer hover:ring-2 hover:ring-emerald-400 transition shrink-0"
-                title={`Klik untuk salin PIN: ${m.senderPin}`}
+                className="w-9 h-9 rounded-full bg-slate-900 flex items-center justify-center text-white font-bold text-xs cursor-pointer hover:ring-2 hover:ring-sky-500 transition shrink-0"
+                title={`Salin ID: ${m.senderPin}`}
               >
                 {m.senderName.charAt(0).toUpperCase()}
               </div>
@@ -186,12 +184,12 @@ export const GlobalChatScreen: React.FC<Props> = ({
                   </span>
                   <button
                     onClick={() => handleCopyPin(m.senderPin)}
-                    className="text-[10px] font-mono text-slate-400 hover:text-blue-600 hover:underline flex items-center gap-0.5"
-                    title="Salin PIN"
+                    className="text-[10px] font-mono text-slate-400 hover:text-sky-600 flex items-center gap-0.5"
+                    title="Salin ID"
                   >
                     <span>({m.senderPin})</span>
                     {copiedPin === m.senderPin ? (
-                      <span className="text-emerald-600 font-bold ml-1">Tersalin!</span>
+                      <span className="text-emerald-600 font-bold ml-1">Tersalin</span>
                     ) : (
                       <i className="fa-regular fa-copy text-[9px]"></i>
                     )}
@@ -199,29 +197,36 @@ export const GlobalChatScreen: React.FC<Props> = ({
                   {!isMe && onSelectDirectPin && (
                     <button
                       onClick={() => onSelectDirectPin(m.senderPin)}
-                      className="text-[10px] text-blue-600 font-semibold hover:underline ml-1"
+                      className="text-[10px] text-sky-600 font-semibold hover:underline ml-1"
                     >
                       Chat
                     </button>
                   )}
                 </div>
 
-                <div
-                  className={`p-3 rounded-2xl text-xs shadow-xs break-words ${
-                    isMe
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-tr-xs'
-                      : 'bg-white text-slate-800 border border-slate-200/80 rounded-tl-xs'
-                  }`}
-                >
-                  <p className="leading-relaxed">{m.text}</p>
+                {stickerInfo.isSticker ? (
+                  <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                    <EmojiSticker emojis={stickerInfo.emojis} align={isMe ? 'right' : 'left'} />
+                    <span className="text-[10px] text-slate-400 px-1 mt-0.5">{m.time}</span>
+                  </div>
+                ) : (
                   <div
-                    className={`text-[9px] mt-1 text-right font-sans ${
-                      isMe ? 'text-emerald-100' : 'text-slate-400'
+                    className={`p-3 rounded-2xl text-xs shadow-xs break-words ${
+                      isMe
+                        ? 'bg-sky-600 text-white rounded-tr-xs'
+                        : 'bg-white text-slate-800 border border-slate-200/80 rounded-tl-xs'
                     }`}
                   >
-                    {m.time}
+                    <p className="leading-relaxed">{m.text}</p>
+                    <div
+                      className={`text-[10px] mt-1 text-right font-sans ${
+                        isMe ? 'text-sky-100' : 'text-slate-400'
+                      }`}
+                    >
+                      {m.time}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           );
@@ -229,25 +234,45 @@ export const GlobalChatScreen: React.FC<Props> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Bar */}
-      <div className="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+      {/* Input Bar with Sticker Support */}
+      <div className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 relative shrink-0">
+        <EmoticonPicker
+          isOpen={isEmoticonOpen}
+          onClose={() => setIsEmoticonOpen(false)}
+          onSelect={(emo) => setInputText((prev) => prev + emo)}
+          onSendSticker={(emoji) => dispatchMessage(emoji)}
+        />
+
+        <button
+          type="button"
+          onClick={() => setIsEmoticonOpen(!isEmoticonOpen)}
+          className={`min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center transition shrink-0 ${
+            isEmoticonOpen
+              ? 'bg-sky-50 text-sky-600'
+              : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
+          }`}
+          title="Stiker & Emoji Animasi"
+        >
+          <i className="fa-regular fa-face-smile text-base"></i>
+        </button>
+
         <input
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-          placeholder="Ketik pesan publik ke semua orang..."
-          className="flex-1 bg-slate-100 px-4 py-2.5 rounded-full text-xs text-slate-800 outline-none border border-transparent focus:border-emerald-500 font-sans transition"
+          placeholder="Ketik pesan publik atau emoji stiker..."
+          className="flex-1 bg-slate-100 px-4 py-2.5 rounded-full text-xs text-slate-800 outline-none border border-transparent focus:border-sky-500 font-sans transition"
         />
         <button
           onClick={handleSend}
           disabled={!inputText.trim()}
-          className={`w-10 h-10 rounded-full flex items-center justify-center transition shadow-sm ${
+          className={`min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center transition ${
             inputText.trim()
-              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+              ? 'bg-sky-600 hover:bg-sky-700 text-white'
               : 'bg-slate-200 text-slate-400 cursor-not-allowed'
           }`}
-          title="Kirim Pesan Publik"
+          title="Kirim Pesan"
         >
           <i className="fa-solid fa-paper-plane text-xs"></i>
         </button>

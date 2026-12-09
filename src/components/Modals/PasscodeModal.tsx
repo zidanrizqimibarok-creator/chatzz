@@ -60,8 +60,8 @@ export const PasscodeModal: React.FC<Props> = ({
         </h3>
         <p className="text-[10px] text-slate-400 mb-4">
           {isSettingUp
-            ? 'Masukkan 4 angka untuk mengamankan Chatzz Messenger'
-            : 'Masukkan 4-digit PIN keamanan Chatzz untuk membuka'}
+            ? 'Masukkan 4 angka untuk mengamankan Lumo by Lynq'
+            : 'Masukkan 4-digit PIN keamanan Lumo untuk membuka'}
         </p>
 
         {/* 4 Dots representation */}

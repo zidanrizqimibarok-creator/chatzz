@@ -44,7 +44,7 @@ export const NotificationSoundModal: React.FC<Props> = ({
         </div>
 
         <p className="text-[10px] text-slate-500 mb-2">
-          Pilih suara pemberitahuan pesan masuk dan buzzer Chatzz.
+          Pilih suara pemberitahuan pesan masuk dan buzzer Lumo.
         </p>
 
         <div className="space-y-1.5 mb-3">

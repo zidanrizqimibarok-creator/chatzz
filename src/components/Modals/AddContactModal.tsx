@@ -15,8 +15,8 @@ export const AddContactModal: React.FC<Props> = ({ isOpen, onClose, onAddContact
   const handleSave = () => {
     setErrorMsg('');
     const trimmed = pin.trim().toUpperCase();
-    if (!trimmed || trimmed.length !== 8) {
-      setErrorMsg('PIN harus terdiri dari 8 digit huruf/angka!');
+    if (!trimmed || trimmed.length < 6 || trimmed.length > 16) {
+      setErrorMsg('Masukkan ID Lumo yang valid (contoh: LV-82K9-XP41).');
       return;
     }
     onAddContact(trimmed);
@@ -28,7 +28,7 @@ export const AddContactModal: React.FC<Props> = ({ isOpen, onClose, onAddContact
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl w-full max-w-xs p-4 shadow-2xl border border-white">
         <h3 className="font-bold text-sm text-slate-800 mb-1">Tambah Kontak Baru</h3>
-        <p className="text-xs text-slate-500 mb-2">Masukkan 8 digit PIN Chatzz temanmu.</p>
+        <p className="text-xs text-slate-500 mb-2">Masukkan ID Kontak Lumo temanmu.</p>
         {errorMsg && (
           <div className="bg-red-50 border border-red-200 text-red-600 text-[10px] p-2 rounded-xl mb-2 font-medium">
             {errorMsg}
@@ -38,8 +38,8 @@ export const AddContactModal: React.FC<Props> = ({ isOpen, onClose, onAddContact
           type="text"
           value={pin}
           onChange={(e) => setPin(e.target.value.toUpperCase())}
-          placeholder="Contoh: ZZ8K9X2P"
-          maxLength={8}
+          placeholder="Contoh: LV-82K9-XP41"
+          maxLength={16}
           className="w-full inset-panel px-3 py-2 text-xs uppercase font-mono font-bold tracking-wider mb-3 outline-none text-center"
         />
         <div className="flex space-x-2">

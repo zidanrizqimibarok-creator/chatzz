@@ -47,7 +47,7 @@ export const ProfileModal: React.FC<Props> = ({
     const granted = await requestNotificationPermission();
     setNotifGranted(granted);
     if (granted) {
-      showWebNotification('Chatzz Messenger', 'Izin notifikasi chat aktif!');
+      showWebNotification('Lumo by Lynq', 'Izin notifikasi chat aktif!');
     }
   };
 

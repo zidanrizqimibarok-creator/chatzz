@@ -34,7 +34,7 @@ export const AvatarPickerModal: React.FC<Props> = ({
             <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shadow">
               <i className="fa-solid fa-image-portrait"></i>
             </div>
-            <h3 className="font-bold text-xs text-slate-800">Pilih Avatar Retro Chatzz</h3>
+            <h3 className="font-bold text-xs text-slate-800">Pilih Avatar Lumo</h3>
           </div>
           <button
             onClick={onClose}

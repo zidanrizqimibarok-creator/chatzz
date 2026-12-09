@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { LumoLogo } from './LumoLogo';
 
 interface Props {
   pin: string;
@@ -11,6 +12,9 @@ interface Props {
   onOpenRandomChat?: () => void;
   onOpenTools: () => void;
   onOpenProfile: () => void;
+  onOpenDeviceTransfer?: () => void;
+  onOpenEncryptedBackup?: () => void;
+  onLockAccount?: () => void;
 }
 
 export const Header: React.FC<Props> = ({
@@ -24,11 +28,13 @@ export const Header: React.FC<Props> = ({
   onOpenRandomChat,
   onOpenTools,
   onOpenProfile,
+  onOpenDeviceTransfer,
+  onOpenEncryptedBackup,
+  onLockAccount,
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -44,89 +50,85 @@ export const Header: React.FC<Props> = ({
   }, [isMenuOpen]);
 
   return (
-    <header className="h-14 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border-b border-slate-700/60 px-3 sm:px-4 flex items-center justify-between text-white shadow-sm relative z-30 select-none">
-      {/* Brand & User PIN */}
-      <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+    <header className="h-14 bg-slate-950 border-b border-slate-800/80 px-3 sm:px-4 flex items-center justify-between text-white relative z-30 select-none shrink-0">
+      {/* Brand & Permanent Contact ID */}
+      <div className="flex items-center gap-2.5 min-w-0">
         <div className="relative shrink-0">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-sky-500 via-blue-600 to-indigo-600 flex items-center justify-center font-black text-white text-sm shadow-md ring-1 ring-white/20">
-            <span className="italic tracking-tighter">zZ</span>
-          </div>
+          <LumoLogo size="sm" className="ring-1 ring-white/15" />
           <span
-            className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-slate-900 ${
-              isOnline ? 'bg-emerald-400' : 'bg-slate-400'
+            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-950 ${
+              isOnline ? 'bg-emerald-400' : 'bg-slate-500'
             }`}
             title={isOnline ? 'Online' : 'Offline'}
           />
         </div>
 
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <h1 className="font-bold text-sm tracking-tight text-white leading-none">
-              Chatzz
+          <div className="flex items-baseline gap-1.5">
+            <h1 className="font-bold text-sm tracking-tight text-white leading-none whitespace-nowrap">
+              Lumo
             </h1>
+            <span className="text-[11px] text-slate-400 font-medium whitespace-nowrap hidden sm:inline">
+              by Lynq
+            </span>
           </div>
 
-          <div className="flex items-center gap-1 mt-0.5">
-            <button
-              onClick={onCopyPin}
-              className="text-[11px] font-mono text-slate-300 hover:text-white transition flex items-center gap-1 group cursor-pointer truncate max-w-[130px] sm:max-w-none"
-              title="Salin Chatzz ID / PIN"
-            >
-              <span className="text-slate-400 text-[10px]">ID:</span>
-              <span className="font-semibold text-sky-300 group-hover:underline">{pin || '--------'}</span>
-              <i className="fa-regular fa-copy text-[9px] text-slate-400 group-hover:text-sky-300"></i>
-            </button>
-          </div>
+          <button
+            onClick={onCopyPin}
+            className="text-[11px] font-mono text-slate-400 hover:text-sky-300 transition flex items-center gap-1 mt-0.5 cursor-pointer truncate max-w-[140px] sm:max-w-none"
+            title="Salin ID Kontak Lumo"
+          >
+            <span>{pin || '--------'}</span>
+            <i className="fa-regular fa-copy text-[9px] opacity-75"></i>
+          </button>
         </div>
       </div>
 
-      {/* Clean Uncluttered Action Bar */}
-      <div className="flex items-center space-x-1 sm:space-x-1.5 shrink-0">
-        {/* Random Match Shortcut */}
+      {/* Simplified Action Bar */}
+      <div className="flex items-center gap-1 shrink-0">
         {onOpenRandomChat && (
           <button
             onClick={onOpenRandomChat}
-            className="px-2.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 hover:text-white border border-purple-400/30 transition flex items-center gap-1 text-xs font-semibold cursor-pointer shadow-xs"
-            title="Temu Teman Random (Anonymous Chat)"
+            className="min-h-[40px] px-2.5 sm:px-3 rounded-xl text-slate-200 hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
+            title="Teman Random"
           >
-            <i className="fa-solid fa-shuffle text-amber-400 text-xs"></i>
-            <span className="hidden sm:inline text-xs">Random</span>
+            <i className="fa-solid fa-shuffle text-sky-400 text-xs"></i>
+            <span className="hidden sm:inline">Random</span>
           </button>
         )}
 
-        {/* Public Global Room */}
         <button
           onClick={onOpenGlobal}
-          className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/50 transition flex items-center gap-1 text-xs"
-          title="Ruang Obrolan Publik Global"
+          className="min-h-[40px] px-2.5 rounded-xl text-slate-200 hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap"
+          title="Ruang Publik Global"
         >
           <i className="fa-solid fa-earth-asia text-emerald-400 text-sm"></i>
-          <span className="hidden md:inline text-xs font-medium">Publik</span>
+          <span className="hidden md:inline">Publik</span>
         </button>
 
-        {/* Dropdown Menu for More Actions (prevents crowded overlapping buttons) */}
+        {/* Menu Dropdown */}
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className={`p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/50 transition flex items-center justify-center text-xs ${
-              isMenuOpen ? 'bg-slate-700 text-white' : ''
+            className={`min-h-[40px] min-w-[40px] rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition flex items-center justify-center text-xs ${
+              isMenuOpen ? 'bg-slate-800 text-white' : ''
             }`}
-            title="Menu Fitur Lainnya"
+            title="Menu"
           >
             <i className="fa-solid fa-ellipsis-vertical text-sm"></i>
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 top-12 w-52 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl py-1.5 z-50 text-slate-200 animate-fade-in select-none">
+            <div className="absolute right-0 top-12 w-56 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl py-1.5 z-50 text-slate-200 animate-fade-in-slide select-none">
               <button
                 onClick={() => {
                   setIsMenuOpen(false);
                   onOpenStory();
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 text-slate-200 hover:text-white transition"
+                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 transition"
               >
                 <i className="fa-solid fa-circle-notch text-pink-400 text-xs w-4"></i>
-                <span>Status Cerita (24 Jam)</span>
+                <span>Status Cerita</span>
               </button>
 
               <button
@@ -134,7 +136,7 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenQr();
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 text-slate-200 hover:text-white transition"
+                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 transition"
               >
                 <i className="fa-solid fa-qrcode text-sky-400 text-xs w-4"></i>
                 <span>Kode QR & Undangan</span>
@@ -145,11 +147,37 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenBroadcast();
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 text-slate-200 hover:text-white transition"
+                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 transition"
               >
-                <i className="fa-solid fa-tower-broadcast text-purple-400 text-xs w-4"></i>
-                <span>Kirim Siaran (Broadcast)</span>
+                <i className="fa-solid fa-tower-broadcast text-indigo-400 text-xs w-4"></i>
+                <span>Kirim Siaran</span>
               </button>
+
+              {onOpenDeviceTransfer && (
+                <button
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onOpenDeviceTransfer();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 transition"
+                >
+                  <i className="fa-solid fa-mobile-screen text-purple-400 text-xs w-4"></i>
+                  <span>Pindah Perangkat (QR)</span>
+                </button>
+              )}
+
+              {onOpenEncryptedBackup && (
+                <button
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onOpenEncryptedBackup();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 transition"
+                >
+                  <i className="fa-solid fa-shield-halved text-emerald-400 text-xs w-4"></i>
+                  <span>Cadangan .vault</span>
+                </button>
+              )}
 
               <div className="my-1 border-t border-slate-800"></div>
 
@@ -158,22 +186,34 @@ export const Header: React.FC<Props> = ({
                   setIsMenuOpen(false);
                   onOpenTools();
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 text-slate-200 hover:text-white transition"
+                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-slate-800 flex items-center gap-2.5 transition"
               >
                 <i className="fa-solid fa-gear text-slate-400 text-xs w-4"></i>
-                <span>Pengaturan & Alat</span>
+                <span>Pengaturan</span>
               </button>
+
+              {onLockAccount && (
+                <button
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onLockAccount();
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-red-950/50 text-rose-300 flex items-center gap-2.5 transition"
+                >
+                  <i className="fa-solid fa-lock text-rose-400 text-xs w-4"></i>
+                  <span>Kunci Akun</span>
+                </button>
+              )}
             </div>
           )}
         </div>
 
-        {/* Profile Avatar Button */}
         <button
           onClick={onOpenProfile}
-          className="w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 border border-slate-600 flex items-center justify-center text-slate-200 hover:text-white transition shadow-sm ml-0.5"
-          title="Profil Saya"
+          className="min-h-[40px] min-w-[40px] rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition flex items-center justify-center"
+          title="Profil"
         >
-          <i className="fa-solid fa-user text-xs"></i>
+          <i className="fa-regular fa-user text-sm"></i>
         </button>
       </div>
     </header>

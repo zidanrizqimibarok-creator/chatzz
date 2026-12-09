@@ -9,7 +9,7 @@
   body {
     margin: 0;
     padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background-color: #0b141a;
@@ -20,6 +20,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -32,11 +36,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.4);
+  background: rgba(156, 163, 175, 0.35);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(156, 163, 175, 0.7);
+  background: rgba(156, 163, 175, 0.65);
 }
 
 /* Modern App Window Shell */
@@ -48,13 +52,6 @@
   position: relative;
   background-color: #ffffff;
   overflow: hidden;
-}
-
-@media (min-width: 1024px) {
-  .app-window {
-    width: 100vw;
-    height: 100vh;
-  }
 }
 
 /* Modern Themes */
@@ -98,7 +95,6 @@
   --active-chat-bg: #fff1f2;
 }
 
-/* Backward compatibility theme names */
 .theme-aero-blue {
   --primary-color: #2563eb;
   --primary-hover: #1d4ed8;
@@ -153,15 +149,15 @@
 .modern-bubble-sent {
   background-color: #e7ffdb;
   color: #111b21;
-  border-radius: 1rem 1rem 0.25rem 1rem;
-  box-shadow: 0 1px 1.5px rgba(11, 20, 26, 0.12);
+  border-radius: 1.125rem 1.125rem 0.25rem 1.125rem;
+  box-shadow: 0 1px 2px rgba(11, 20, 26, 0.08);
 }
 
 .modern-bubble-received {
   background-color: #ffffff;
   color: #111b21;
-  border-radius: 1rem 1rem 1rem 0.25rem;
-  box-shadow: 0 1px 1.5px rgba(11, 20, 26, 0.12);
+  border-radius: 1.125rem 1.125rem 1.125rem 0.25rem;
+  box-shadow: 0 1px 2px rgba(11, 20, 26, 0.08);
 }
 
 /* Dark mode bubbles */
@@ -177,21 +173,6 @@
   color: #f5f5f5;
 }
 
-@keyframes pulseOnline {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.25);
-    opacity: 0.75;
-  }
-}
-
-.animate-pulse-online {
-  animation: pulseOnline 2s infinite ease-in-out;
-}
-
 @keyframes fadeInSlide {
   from {
     opacity: 0;
@@ -204,5 +185,225 @@
 }
 
 .animate-fade-in-slide {
-  animation: fadeInSlide 0.18s ease-out forwards;
+  animation: fadeInSlide 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Screen shake for PING */
+@keyframes screenShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-6px, 2px, 0); }
+  30% { transform: translate3d(6px, -2px, 0); }
+  45% { transform: translate3d(-4px, -2px, 0); }
+  60% { transform: translate3d(4px, 2px, 0); }
+  75% { transform: translate3d(-2px, 1px, 0); }
+}
+
+.shake-active {
+  animation: screenShake 0.4s ease-in-out;
+}
+
+/* =========================================================
+   iMessage-Style Animated Emoji Stickers (All Emojis)
+   ========================================================= */
+
+@keyframes stickerSpringPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) translateY(14px) rotate(-10deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.18) translateY(-4px) rotate(4deg);
+  }
+  75% {
+    transform: scale(0.94) translateY(1px) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes stickerBlushFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-5px) scale(1.06) rotate(-3deg);
+  }
+  65% {
+    transform: translateY(-2px) scale(1.04) rotate(3deg);
+  }
+}
+
+@keyframes stickerHeartbeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.22);
+  }
+  28% {
+    transform: scale(0.98);
+  }
+  42% {
+    transform: scale(1.16);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+@keyframes stickerLaughChuckle {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  20% {
+    transform: translateY(-6px) rotate(-8deg) scale(1.08);
+  }
+  40% {
+    transform: translateY(0px) rotate(8deg) scale(1.05);
+  }
+  60% {
+    transform: translateY(-5px) rotate(-6deg) scale(1.08);
+  }
+  80% {
+    transform: translateY(0px) rotate(5deg) scale(1.02);
+  }
+}
+
+@keyframes stickerWaveTilt {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(16deg) scale(1.07);
+  }
+  40% {
+    transform: rotate(-12deg) scale(1.07);
+  }
+  60% {
+    transform: rotate(14deg) scale(1.05);
+  }
+  80% {
+    transform: rotate(-6deg) scale(1.02);
+  }
+}
+
+@keyframes stickerBurstSurge {
+  0%, 100% {
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.14) translateY(-6px) rotate(-4deg);
+  }
+  50% {
+    transform: scale(1.06) translateY(-3px) rotate(4deg);
+  }
+  75% {
+    transform: scale(1.12) translateY(-5px) rotate(-2deg);
+  }
+}
+
+@keyframes stickerTrembleQuiver {
+  0%, 100% {
+    transform: translateX(0) translateY(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-2px) translateY(1px) rotate(-2deg);
+  }
+  40% {
+    transform: translateX(2px) translateY(-1px) rotate(2deg);
+  }
+  60% {
+    transform: translateX(-2px) translateY(1px) rotate(-1deg);
+  }
+  80% {
+    transform: translateX(2px) translateY(0) rotate(1deg);
+  }
+}
+
+@keyframes stickerGentleFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.04);
+  }
+}
+
+@keyframes stickerAuraPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes stickerSparkleOrbit {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.5);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.75);
+  }
+}
+
+.sticker-pop-enter {
+  animation: stickerSpringPop 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+.sticker-anim-blush {
+  animation: stickerBlushFloat 2.6s ease-in-out infinite;
+}
+.sticker-anim-heartbeat {
+  animation: stickerHeartbeat 1.5s ease-in-out infinite;
+}
+.sticker-anim-laugh {
+  animation: stickerLaughChuckle 1.8s ease-in-out infinite;
+}
+.sticker-anim-wave {
+  animation: stickerWaveTilt 1.9s ease-in-out infinite;
+  transform-origin: 70% 80%;
+}
+.sticker-anim-burst {
+  animation: stickerBurstSurge 2s ease-in-out infinite;
+}
+.sticker-anim-tremble {
+  animation: stickerTrembleQuiver 2.2s ease-in-out infinite;
+}
+.sticker-anim-spring {
+  animation: stickerGentleFloat 2.8s ease-in-out infinite;
+}
+
+.sticker-aura {
+  animation: stickerAuraPulse 2.4s ease-in-out infinite;
+}
+
+.sticker-sparkle {
+  animation: stickerSparkleOrbit 2.2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker-pop-enter,
+  .sticker-anim-blush,
+  .sticker-anim-heartbeat,
+  .sticker-anim-laugh,
+  .sticker-anim-wave,
+  .sticker-anim-burst,
+  .sticker-anim-tremble,
+  .sticker-anim-spring,
+  .sticker-aura,
+  .sticker-sparkle {
+    animation: none !important;
+  }
 }

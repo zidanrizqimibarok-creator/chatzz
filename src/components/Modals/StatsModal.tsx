@@ -29,7 +29,7 @@ export const StatsModal: React.FC<Props> = ({
             <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shadow">
               <i className="fa-solid fa-chart-pie"></i>
             </div>
-            <h3 className="font-bold text-xs text-slate-800">Statistik Chatzz Messenger</h3>
+            <h3 className="font-bold text-xs text-slate-800">Statistik Lumo by Lynq</h3>
           </div>
           <button
             onClick={onClose}
@@ -60,16 +60,16 @@ export const StatsModal: React.FC<Props> = ({
 
         <div className="bg-slate-50 p-2 rounded-xl border border-slate-200 text-[10px] text-slate-600 space-y-1 mb-3">
           <div className="flex justify-between">
-            <span>PIN Pengguna:</span>
+            <span>ID Kontak Lumo:</span>
             <span className="font-mono font-bold text-blue-600">{myPin}</span>
           </div>
           <div className="flex justify-between">
-            <span>Server MQTT:</span>
-            <span className="font-mono text-emerald-600 font-bold">EMQX WSS 8084</span>
+            <span>Jaringan Pesan:</span>
+            <span className="font-mono text-emerald-600 font-bold">Lumo Realtime</span>
           </div>
           <div className="flex justify-between">
-            <span>Status Enkripsi:</span>
-            <span className="text-slate-700 font-bold">Local Device Storage</span>
+            <span>Penyimpanan Lokal:</span>
+            <span className="text-slate-700 font-bold">LocalVault IndexedDB</span>
           </div>
         </div>
 

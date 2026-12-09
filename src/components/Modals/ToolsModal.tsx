@@ -8,6 +8,8 @@ interface Props {
   currentTheme: AppTheme;
   hasPasscode: boolean;
   shareOnlineStatus?: boolean;
+  accountId?: string;
+  deviceId?: string;
   onClose: () => void;
   onSelectTheme: (theme: AppTheme) => void;
   onToggleShareOnlineStatus?: (val: boolean) => void;
@@ -22,6 +24,9 @@ interface Props {
   onExportBackup: () => void;
   onClearCache: () => void;
   onOpenDebug?: () => void;
+  onOpenDeviceTransfer?: () => void;
+  onOpenEncryptedBackup?: () => void;
+  onViewRecoveryKey?: () => void;
 }
 
 type TabType = 'theme' | 'privacy' | 'notif' | 'tools' | 'data';
@@ -31,6 +36,8 @@ export const ToolsModal: React.FC<Props> = ({
   currentTheme,
   hasPasscode,
   shareOnlineStatus = true,
+  accountId,
+  deviceId,
   onClose,
   onSelectTheme,
   onToggleShareOnlineStatus,
@@ -45,6 +52,9 @@ export const ToolsModal: React.FC<Props> = ({
   onExportBackup,
   onClearCache,
   onOpenDebug,
+  onOpenDeviceTransfer,
+  onOpenEncryptedBackup,
+  onViewRecoveryKey,
 }) => {
   const [activeTab, setActiveTab] = useState<TabType>('theme');
   const [notifPermission, setNotifPermission] = useState<NotificationPermission>('default');
@@ -62,7 +72,7 @@ export const ToolsModal: React.FC<Props> = ({
     setNotifPermission(granted ? 'granted' : 'denied');
     if (granted) {
       showWebNotification(
-        'Notifikasi Chatzz Aktif',
+        'Notifikasi Lumo Aktif',
         'Anda akan menerima pemberitahuan saat ada pesan obrolan baru masuk!'
       );
       playPingSound();
@@ -112,8 +122,8 @@ export const ToolsModal: React.FC<Props> = ({
               <i className="fa-solid fa-sliders text-sm"></i>
             </div>
             <div>
-              <h3 className="font-bold text-sm text-slate-800 leading-tight">Pengaturan Chatzz</h3>
-              <p className="text-[10px] text-slate-500">Kelola tema, privasi, suara & alat aplikasi</p>
+              <h3 className="font-bold text-sm text-slate-800 leading-tight">Pengaturan Lumo</h3>
+              <p className="text-[10px] text-slate-500">Kelola tema, privasi, suara & akun</p>
             </div>
           </div>
           <button
@@ -287,7 +297,7 @@ export const ToolsModal: React.FC<Props> = ({
               >
                 <div className="flex items-center space-x-2.5">
                   <i className="fa-solid fa-volume-high text-blue-600"></i>
-                  <span>Pilihan Nada Notifikasi Chatzz</span>
+                  <span>Pilihan Nada Notifikasi Lumo</span>
                 </div>
                 <i className="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
               </button>
@@ -371,21 +381,94 @@ export const ToolsModal: React.FC<Props> = ({
             </div>
           )}
 
-          {/* TAB 5: DATA & BACKUP */}
+          {/* TAB 5: DATA & LOCALVAULT */}
           {activeTab === 'data' && (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
+              {/* LocalVault Identity Card */}
+              <div className="p-3.5 bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl border border-slate-700/80 text-white shadow-sm space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span className="text-xs font-bold text-white tracking-wide">Identitas LocalVault</span>
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-500/20 text-sky-300 border border-blue-500/30">
+                    IndexedDB v1.0
+                  </span>
+                </div>
+
+                <div className="space-y-1.5 pt-1 text-xs">
+                  <div className="flex items-center justify-between bg-slate-950/60 p-2 rounded-xl border border-slate-800">
+                    <span className="text-slate-400 text-[11px]">Account ID (Kontak Tetap):</span>
+                    <span className="font-mono font-bold text-sky-400 text-xs">{accountId || 'LV-DEFAULT'}</span>
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-950/60 p-2 rounded-xl border border-slate-800">
+                    <span className="text-slate-400 text-[11px]">Device ID (Perangkat Ini):</span>
+                    <span className="font-mono text-slate-300 text-[11px]">{deviceId || 'DEV-LOCAL'}</span>
+                  </div>
+                </div>
+
+                {onViewRecoveryKey && (
+                  <button
+                    onClick={onViewRecoveryKey}
+                    className="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition border border-slate-600 flex items-center justify-center gap-1.5"
+                  >
+                    <i className="fa-solid fa-key text-amber-400"></i>
+                    <span>Tampilkan Kunci Pemulihan Darurat</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Device Migration (QR Transfer) */}
+              {onOpenDeviceTransfer && (
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">Perpindahan Akun (Transfer HP)</span>
+                    <span className="text-[10px] bg-purple-100 text-purple-700 font-semibold px-2 py-0.5 rounded-full">
+                      ID Code / QR
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 leading-normal">
+                    Pindahkan akun dan obrolan ke perangkat baru secara langsung menggunakan pairing QR Code & ID Code sementara (10 menit).
+                  </p>
+                  <button
+                    onClick={onOpenDeviceTransfer}
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5"
+                  >
+                    <i className="fa-solid fa-qrcode"></i>
+                    <span>Buka Manajer Perpindahan Akun</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Encrypted .vault Backup */}
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <span className="text-xs font-bold text-slate-800 block">Cadangkan & Pulihkan Obrolan</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">Cadangan Terenkripsi (.vault)</span>
+                  <span className="text-[10px] bg-emerald-100 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">
+                    AES-256-GCM
+                  </span>
+                </div>
                 <p className="text-[11px] text-slate-500 leading-normal">
-                  Simpan seluruh riwayat chat, kontak, dan konfigurasi ke dalam berkas JSON yang dapat Anda simpan secara lokal.
+                  Simpan & pulihkan seluruh obrolan dan kontak ke berkas .vault terenkripsi tanpa server ataupun cloud.
                 </p>
-                <button
-                  onClick={onExportBackup}
-                  className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5"
-                >
-                  <i className="fa-solid fa-download"></i>
-                  <span>Unduh Berkas Cadangan JSON</span>
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  {onOpenEncryptedBackup && (
+                    <button
+                      onClick={onOpenEncryptedBackup}
+                      className="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-xs flex items-center justify-center gap-1"
+                    >
+                      <i className="fa-solid fa-shield-halved"></i>
+                      <span>Ekspor / Impor .vault</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={onExportBackup}
+                    className="py-2 px-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold transition shadow-xs flex items-center justify-center gap-1"
+                  >
+                    <i className="fa-solid fa-file-code"></i>
+                    <span>Ekspor JSON Biasa</span>
+                  </button>
+                </div>
               </div>
 
               {onOpenDebug && (
@@ -401,7 +484,7 @@ export const ToolsModal: React.FC<Props> = ({
                 </button>
               )}
 
-              <div className="pt-2">
+              <div className="pt-1">
                 <button
                   onClick={onClearCache}
                   className="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition border border-red-200"
