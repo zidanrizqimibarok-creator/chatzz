@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { LUMO_APP_VERSION, LUMO_BUILD_TIMESTAMP } from '../../config/version';
+import React, { useState, useEffect, useCallback } from 'react';
+import { LUMO_APP_VERSION } from '../../config/version';
+
+const REMOTE_VERSION_URL =
+  'https://raw.githubusercontent.com/zidanrizqimibarok-creator/chatzz.id/main/public/version.json';
 
 interface Props {
   onShowToast: (title: string, body: string) => void;
@@ -8,41 +11,80 @@ interface Props {
 export const InAppUpdateModal: React.FC<Props> = ({ onShowToast }) => {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [latestVersion, setLatestVersion] = useState('');
+  const [isChecking, setIsChecking] = useState(false);
 
-  useEffect(() => {
-    // Check for updates on mount and every 30 minutes
-    const checkForUpdates = async () => {
+  const checkForUpdates = useCallback(
+    async (isManual = false) => {
       try {
-        const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.version && data.version !== LUMO_APP_VERSION) {
-            setLatestVersion(data.version);
-            setUpdateAvailable(true);
+        if (isManual) setIsChecking(true);
+        let data: { version?: string } | null = null;
+
+        // 1. Try remote GitHub repository version first
+        try {
+          const remoteRes = await fetch(`${REMOTE_VERSION_URL}?t=${Date.now()}`, {
+            cache: 'no-store',
+          });
+          if (remoteRes.ok) {
+            data = await remoteRes.json();
+          }
+        } catch {}
+
+        // 2. Fallback to local /version.json
+        if (!data || !data.version) {
+          const localRes = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (localRes.ok) {
+            data = await localRes.json();
           }
         }
-      } catch {
-        // Fallback: check localStorage override or simulate
-      }
-    };
 
-    checkForUpdates();
-    const interval = setInterval(checkForUpdates, 30 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleApplyUpdate = () => {
-    onShowToast('Memperbarui Lumo', 'Mengunduh dan menerapkan pembaruan terbaru...');
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (const reg of registrations) {
-          reg.unregister();
+        if (data && data.version && data.version !== LUMO_APP_VERSION) {
+          setLatestVersion(data.version);
+          setUpdateAvailable(true);
+        } else if (isManual) {
+          onShowToast('Aplikasi Terkini', `Lumo sudah versi terbaru (v${LUMO_APP_VERSION}).`);
         }
-      });
-    }
+      } catch {
+        if (isManual) {
+          onShowToast('Pemeriksaan Selesai', `Lumo berada di versi v${LUMO_APP_VERSION}.`);
+        }
+      } finally {
+        if (isManual) setIsChecking(false);
+      }
+    },
+    [onShowToast]
+  );
+
+  useEffect(() => {
+    checkForUpdates(false);
+    const interval = setInterval(() => checkForUpdates(false), 20 * 60 * 1000);
+
+    const handleManualTrigger = () => checkForUpdates(true);
+    window.addEventListener('lumo-check-update', handleManualTrigger);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('lumo-check-update', handleManualTrigger);
+    };
+  }, [checkForUpdates]);
+
+  const handleApplyUpdate = async () => {
+    onShowToast('Memperbarui Lumo', 'Menerapkan pembaruan OTA terbaru...');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        for (const reg of registrations) {
+          await reg.unregister();
+        }
+      }
+    } catch {}
+
     setTimeout(() => {
       window.location.reload();
-    }, 1200);
+    }, 1000);
   };
 
   if (!updateAvailable) return null;
@@ -58,7 +100,7 @@ export const InAppUpdateModal: React.FC<Props> = ({ onShowToast }) => {
             Pembaruan Lumo Tersedia!
           </h3>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Versi baru <strong>{latestVersion}</strong> sudah tersedia. Perbarui sekarang langsung di aplikasi tanpa perlu mengunduh APK baru di GitHub.
+            Versi baru <strong>{latestVersion}</strong> telah dirilis. Perbarui langsung di aplikasi sekarang tanpa perlu mengunduh ulang APK dari GitHub.
           </p>
         </div>
 

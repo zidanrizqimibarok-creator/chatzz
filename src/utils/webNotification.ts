@@ -142,8 +142,14 @@ export async function requestNotificationPermission(): Promise<boolean> {
 export function showWebNotification(
   title: string,
   body: string,
-  icon = 'https://cdn.phototourl.com/anon/2026-12-09-99cf47c2-9f24-4b94-bce1-d78fe5864b64.png'
+  icon = '/logo.png'
 ) {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate([120, 80, 120]);
+    } catch {}
+  }
+
   if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
     return;
   }

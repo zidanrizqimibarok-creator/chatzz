@@ -159,6 +159,7 @@ export async function signUp(
     unlockedAt: now,
   };
 
+  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
 
   return { account, device, recoveryKey, session };
@@ -246,6 +247,7 @@ export async function login(accountIdOrUsername: string, password: string): Prom
     unlockedAt: now,
   };
 
+  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   return session;
 }
@@ -318,6 +320,7 @@ export async function resetPasswordWithRecoveryKey(
     unlockedAt: now,
   };
 
+  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   return session;
 }
@@ -360,7 +363,7 @@ export async function getExistingAccount(): Promise<LocalVaultAccount | null> {
  */
 export function getCurrentSession(): LocalVaultSession | null {
   try {
-    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY) || sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     return JSON.parse(raw);
   } catch {
@@ -372,6 +375,7 @@ export function getCurrentSession(): LocalVaultSession | null {
  * Logout / lock local session
  */
 export function logout(): void {
+  localStorage.removeItem(SESSION_STORAGE_KEY);
   sessionStorage.removeItem(SESSION_STORAGE_KEY);
 }
 

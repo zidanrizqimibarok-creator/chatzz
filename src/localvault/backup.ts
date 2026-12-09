@@ -273,8 +273,16 @@ export async function restoreVaultSnapshotStreaming(
     }
   } catch {}
 
-  // 6. Save active unlocked session with the device ID
-  localStorage.setItem('chatzz_permanent_device_id', snapshot.account.accountId);
+  localStorage.setItem(
+    'localvault_active_session',
+    JSON.stringify({
+      accountId: snapshot.account.accountId,
+      username: snapshot.account.username,
+      deviceId: deviceRecord.deviceId,
+      deviceName: deviceRecord.deviceName,
+      unlockedAt: now,
+    })
+  );
   sessionStorage.setItem(
     'localvault_active_session',
     JSON.stringify({

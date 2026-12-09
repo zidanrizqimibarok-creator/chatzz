@@ -427,6 +427,17 @@ export const ToolsModal: React.FC<Props> = ({
                     <i className="fa-solid fa-chevron-right text-[10px] opacity-40"></i>
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('lumo-check-update'))}
+                  className="w-full px-4 py-3.5 text-left text-xs font-semibold hover:bg-white/30 flex items-center justify-between text-sky-600 dark:text-sky-400"
+                >
+                  <span className="flex items-center gap-2">
+                    <i className="fa-solid fa-cloud-arrow-down text-xs"></i>
+                    <span>Periksa Pembaruan Lumo (In-App OTA)</span>
+                  </span>
+                  <i className="fa-solid fa-rotate text-[10px] opacity-70"></i>
+                </button>
               </div>
 
               <button

@@ -46,6 +46,14 @@ if (fs.existsSync(manifestPath)) {
     }
   }
 
+  // Enable usesCleartextTraffic for WebSockets & MQTT network connections
+  if (!manifest.includes('android:usesCleartextTraffic="true"')) {
+    manifest = manifest.replace(
+      '<application',
+      '<application android:usesCleartextTraffic="true"'
+    );
+  }
+
   if (addedPerms) {
     manifest = manifest.replace('</manifest>', `${addedPerms}</manifest>`);
     fs.writeFileSync(manifestPath, manifest, 'utf8');
@@ -72,7 +80,7 @@ if (fs.existsSync(stringsXmlPath)) {
   console.log('✓ strings.xml set app_name to "Lumo".');
 }
 
-// 3. Replace Launcher Icons with Lumo Logo
+// 3. Replace Launcher Icons with Lumo Logo across all densities
 if (fs.existsSync(logoPath) && fs.existsSync(resPath)) {
   const logoBuffer = fs.readFileSync(logoPath);
   const mipmapDirs = [
@@ -85,12 +93,36 @@ if (fs.existsSync(logoPath) && fs.existsSync(resPath)) {
 
   for (const dir of mipmapDirs) {
     const targetDir = path.join(resPath, dir);
-    if (fs.existsSync(targetDir)) {
-      for (const iconName of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
-        fs.writeFileSync(path.join(targetDir, iconName), logoBuffer);
-      }
+    if (!fs.existsSync(targetDir)) {
+      fs.mkdirSync(targetDir, { recursive: true });
+    }
+    for (const iconName of [
+      'ic_launcher.png',
+      'ic_launcher_round.png',
+      'ic_launcher_foreground.png',
+      'ic_launcher_background.png',
+    ]) {
+      fs.writeFileSync(path.join(targetDir, iconName), logoBuffer);
     }
   }
+
+  // Remove default Capacitor adaptive XML so all Android launchers display Lumo logo PNG directly
+  const anydpiDir = path.join(resPath, 'mipmap-anydpi-v26');
+  if (fs.existsSync(anydpiDir)) {
+    fs.rmSync(anydpiDir, { recursive: true, force: true });
+    console.log('✓ Removed default Capacitor anydpi-v26 icons so native Lumo logo is always displayed.');
+  }
+
+  // Update background color in values
+  const bgXmlPath = path.join(resPath, 'values/ic_launcher_background.xml');
+  if (fs.existsSync(bgXmlPath)) {
+    fs.writeFileSync(
+      bgXmlPath,
+      '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0ea5e9</color>\n</resources>\n',
+      'utf8'
+    );
+  }
+
   console.log('✓ Android app launcher icons replaced with official Lumo logo.');
 }
 
