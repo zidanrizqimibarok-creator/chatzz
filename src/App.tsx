@@ -64,6 +64,7 @@ import { StatsModal } from './components/Modals/StatsModal';
 import { PasscodeModal } from './components/Modals/PasscodeModal';
 import { ConfirmModal } from './components/Modals/ConfirmModal';
 import { StoryViewModal } from './components/Modals/StoryViewModal';
+import { InAppUpdateModal } from './components/Modals/InAppUpdateModal';
 
 const RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
@@ -4740,6 +4741,9 @@ export default function App() {
         story={viewingStory}
         onClose={() => setViewingStory(null)}
       />
+
+      {/* In-App OTA Update Modal */}
+      <InAppUpdateModal onShowToast={showToast} />
 
       {/* Toast Notification */}
       <Toast toast={toast} />
