@@ -1,9 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { LumoLogo } from './LumoLogo';
+import { formatClockTime } from '../utils/dateTime';
 
 interface Props {
   pin: string;
   isOnline?: boolean;
+  isConnected?: boolean;
+  onlineCount?: number;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   onCopyPin: () => void;
@@ -11,7 +14,6 @@ interface Props {
   onOpenBroadcast: () => void;
   onOpenGlobal: () => void;
   onOpenStory: () => void;
-  onOpenRandomChat?: () => void;
   onOpenTools: () => void;
   onOpenProfile: () => void;
   onOpenDeviceTransfer?: () => void;
@@ -22,6 +24,8 @@ interface Props {
 export const Header: React.FC<Props> = ({
   pin,
   isOnline = true,
+  isConnected = true,
+  onlineCount = 1,
   isFullscreen = false,
   onToggleFullscreen,
   onCopyPin,
@@ -29,7 +33,6 @@ export const Header: React.FC<Props> = ({
   onOpenBroadcast,
   onOpenGlobal,
   onOpenStory,
-  onOpenRandomChat,
   onOpenTools,
   onOpenProfile,
   onOpenDeviceTransfer,
@@ -37,7 +40,15 @@ export const Header: React.FC<Props> = ({
   onLockAccount,
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [clockText, setClockText] = useState(() => formatClockTime(Date.now()));
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setClockText(formatClockTime(Date.now()));
+    }, 15000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -53,22 +64,24 @@ export const Header: React.FC<Props> = ({
     };
   }, [isMenuOpen]);
 
+  const effectiveOnline = isOnline && isConnected;
+
   return (
     <header className="h-14 bg-white/90 backdrop-blur-xl border-b border-black/[0.08] px-3 sm:px-4 flex items-center justify-between text-[#1c1c1e] relative z-30 select-none shrink-0">
-      {/* Brand & Permanent Contact ID */}
+      {/* Brand & Live Status + Clock */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="relative shrink-0">
           <LumoLogo size="sm" />
           <span
             className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
-              isOnline ? 'bg-[#34c759]' : 'bg-[#8e8e93]'
+              effectiveOnline ? 'bg-[#34c759]' : 'bg-[#8e8e93]'
             }`}
-            title={isOnline ? 'Online' : 'Offline'}
+            title={effectiveOnline ? 'Online' : 'Offline'}
           />
         </div>
 
         <div className="min-w-0">
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex items-center gap-1.5">
             <h1 className="font-bold text-sm tracking-tight text-[#1c1c1e] leading-none whitespace-nowrap">
               Lumo
             </h1>
@@ -77,37 +90,49 @@ export const Header: React.FC<Props> = ({
             </span>
           </div>
 
-          <button
-            onClick={onCopyPin}
-            className="text-[11px] font-mono text-[#8e8e93] hover:text-[#007aff] transition flex items-center gap-1 mt-0.5 cursor-pointer truncate max-w-[140px] sm:max-w-none"
-            title="Salin ID Kontak Lumo"
-          >
-            <span>{pin || '--------'}</span>
-            <i className="fa-regular fa-copy text-[9px] opacity-75"></i>
-          </button>
+          <div className="flex items-center gap-1.5 mt-0.5 text-[11px] leading-none">
+            <span
+              className={`font-semibold whitespace-nowrap ${
+                effectiveOnline ? 'text-[#34c759]' : 'text-[#8e8e93]'
+              }`}
+            >
+              {effectiveOnline ? 'Online' : 'Offline'}
+            </span>
+            <span className="text-[#c7c7cc]" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-[#8e8e93] font-mono tabular-nums whitespace-nowrap">
+              {clockText}
+            </span>
+            <span className="text-[#c7c7cc] hidden sm:inline" aria-hidden="true">
+              ·
+            </span>
+            <button
+              onClick={onCopyPin}
+              className="hidden sm:inline-flex font-mono text-[#8e8e93] hover:text-[#007aff] transition items-center gap-1 cursor-pointer truncate max-w-[130px]"
+              title="Salin ID Kontak Lumo"
+            >
+              <span>{pin || '--------'}</span>
+              <i className="fa-regular fa-copy text-[9px] opacity-75"></i>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Minimal iMessage Action Controls */}
+      {/* Action Controls (Public Chat Primary + Menu + Profile) */}
       <div className="flex items-center gap-1 shrink-0">
-        {onOpenRandomChat && (
-          <button
-            onClick={onOpenRandomChat}
-            className="min-h-[40px] px-2.5 sm:px-3 rounded-full text-[#007aff] hover:bg-[#007aff]/10 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
-            title="Teman Random"
-          >
-            <i className="fa-solid fa-shuffle text-xs"></i>
-            <span className="hidden sm:inline">Random</span>
-          </button>
-        )}
-
         <button
           onClick={onOpenGlobal}
-          className="min-h-[40px] px-2.5 rounded-full text-[#007aff] hover:bg-[#007aff]/10 transition flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
-          title="Ruang Publik"
+          className="min-h-[40px] px-3 rounded-full bg-[#007aff]/10 hover:bg-[#007aff]/18 text-[#007aff] transition flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
+          title="Buka Chat Publik"
         >
-          <i className="fa-solid fa-earth-asia text-sm"></i>
-          <span className="hidden md:inline">Publik</span>
+          <i className="fa-solid fa-earth-asia text-xs"></i>
+          <span>Publik</span>
+          {onlineCount > 0 && (
+            <span className="text-[10px] font-mono tabular-nums opacity-80">
+              ({onlineCount})
+            </span>
+          )}
         </button>
 
         {/* Frosted iOS Popover Menu */}
@@ -126,6 +151,22 @@ export const Header: React.FC<Props> = ({
 
           {isMenuOpen && (
             <div className="absolute right-0 top-12 w-56 bg-white/95 backdrop-blur-2xl border border-black/[0.08] rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,0.14)] py-1.5 z-50 text-[#1c1c1e] animate-fade-in-slide select-none">
+              <button
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  onCopyPin();
+                }}
+                className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center justify-between transition"
+              >
+                <span className="flex items-center gap-2.5">
+                  <i className="fa-regular fa-id-badge text-[#007aff] text-xs w-4"></i>
+                  <span>Salin ID Saya</span>
+                </span>
+                <span className="text-[10px] font-mono text-[#8e8e93] truncate max-w-[92px]">
+                  {pin}
+                </span>
+              </button>
+
               <button
                 onClick={() => {
                   setIsMenuOpen(false);

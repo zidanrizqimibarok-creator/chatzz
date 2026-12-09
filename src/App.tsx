@@ -11,15 +11,17 @@ import {
   AppTheme,
   NotificationSound,
   GroupRoom,
+  GlobalMessage,
+  MessageReply,
 } from './types';
 import { playPingSound, playMessageSound } from './utils/sound';
+import { formatClockTime } from './utils/dateTime';
 import { BootScreen } from './components/BootScreen';
 import { Header } from './components/Header';
 import { ContactsScreen } from './components/ContactsScreen';
 import { ChatScreen } from './components/ChatScreen';
 import { GroupChatScreen } from './components/GroupChatScreen';
 import { GlobalChatScreen } from './components/GlobalChatScreen';
-import { RandomChatScreen } from './components/RandomChatScreen';
 import { showWebNotification, startTitleBlink, requestNotificationPermission } from './utils/webNotification';
 import {
   getCurrentSession,
@@ -134,13 +136,14 @@ export default function App() {
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const userExitedFullscreenRef = useRef<boolean>(false);
 
-  // MQTT Connection State
+  // MQTT Connection State & BroadcastChannel
   const [mqttStatus, setMqttStatus] = useState<'connecting' | 'connected' | 'error'>('connecting');
   const [mqttStatusText, setMqttStatusText] = useState<string>('Connecting WSS...');
   const mqttClientRef = useRef<MqttClient | null>(null);
+  const globalBcRef = useRef<BroadcastChannel | null>(null);
   const processedMessageIdsRef = useRef<Set<string>>(new Set());
 
-  // Contacts, Groups & Active Conversation
+  // Contacts, Groups, Presence & Active Conversation
   const [contacts, setContacts] = useState<Contact[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('chatzz_user_contacts') || '[]');
@@ -157,12 +160,33 @@ export default function App() {
     }
   });
 
+  const [onlinePeers, setOnlinePeers] = useState<
+    Record<string, { name?: string; status: Presence; lastSeen: number }>
+  >({});
+
+  const [globalMessages, setGlobalMessages] = useState<GlobalMessage[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('chatzz_global_messages') || '[]');
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {}
+    const now = Date.now();
+    return [
+      {
+        id: 'welcome_lumo_pub',
+        senderPin: 'LV-LUMO-0001',
+        senderName: 'Lumo Publik',
+        text: 'Selamat datang di Ruang Publik Lumo! Semua pengguna bisa menyapa, membalas chat, dan mengirim stiker emoji animasi di sini.',
+        time: formatClockTime(now),
+        timestamp: now,
+      },
+    ];
+  });
+
   const [activeContactPin, setActiveContactPin] = useState<string | null>(null);
   const [activeMessages, setActiveMessages] = useState<Message[]>([]);
   const [activeGroup, setActiveGroup] = useState<GroupRoom | null>(null);
   const [activeGroupMessages, setActiveGroupMessages] = useState<Message[]>([]);
   const [isGlobalOpen, setIsGlobalOpen] = useState<boolean>(false);
-  const [isRandomChatOpen, setIsRandomChatOpen] = useState<boolean>(false);
   const [isPartnerTyping, setIsPartnerTyping] = useState<boolean>(false);
 
   // Modals Visibility
@@ -222,41 +246,46 @@ export default function App() {
     setTimeout(() => setIsShaking(false), 450);
   }, []);
 
-  // Auto Full Screen on first user interaction + manual toggle support
+  const tryRequestFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    if (userExitedFullscreenRef.current || document.fullscreenElement) return;
+    const el = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void>;
+    };
+    if (typeof el.requestFullscreen === 'function') {
+      el.requestFullscreen().catch(() => {});
+    } else if (typeof el.webkitRequestFullscreen === 'function') {
+      try {
+        el.webkitRequestFullscreen();
+      } catch {}
+    }
+  }, []);
+
+  // Auto Full Screen on boot completion and user gesture + manual toggle support
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const syncFsState = () => {
       const active = !!document.fullscreenElement;
       setIsFullscreen(active);
+      if (active) {
+        window.removeEventListener('pointerdown', tryRequestFullscreen);
+        window.removeEventListener('keydown', tryRequestFullscreen);
+      }
     };
     document.addEventListener('fullscreenchange', syncFsState);
 
-    const tryAutoFullscreen = () => {
-      if (userExitedFullscreenRef.current) return;
-      if (document.fullscreenElement) return;
-      const el = document.documentElement as HTMLElement & {
-        webkitRequestFullscreen?: () => Promise<void>;
-      };
-      if (typeof el.requestFullscreen === 'function') {
-        el.requestFullscreen().catch(() => {});
-      } else if (typeof el.webkitRequestFullscreen === 'function') {
-        try {
-          el.webkitRequestFullscreen();
-        } catch {}
-      }
-    };
-
-    // Attempt immediately (works in installed PWA / permissive hosts) and on first gesture
-    tryAutoFullscreen();
-    window.addEventListener('pointerdown', tryAutoFullscreen, { once: true, passive: true });
-    window.addEventListener('keydown', tryAutoFullscreen, { once: true, passive: true });
+    tryRequestFullscreen();
+    if (!document.fullscreenElement && !userExitedFullscreenRef.current) {
+      window.addEventListener('pointerdown', tryRequestFullscreen, { passive: true });
+      window.addEventListener('keydown', tryRequestFullscreen, { passive: true });
+    }
 
     return () => {
       document.removeEventListener('fullscreenchange', syncFsState);
-      window.removeEventListener('pointerdown', tryAutoFullscreen);
-      window.removeEventListener('keydown', tryAutoFullscreen);
+      window.removeEventListener('pointerdown', tryRequestFullscreen);
+      window.removeEventListener('keydown', tryRequestFullscreen);
     };
-  }, []);
+  }, [tryRequestFullscreen]);
 
   const handleToggleFullscreen = useCallback(() => {
     if (typeof document === 'undefined') return;
@@ -265,9 +294,9 @@ export default function App() {
       document.exitFullscreen?.().catch(() => {});
     } else {
       userExitedFullscreenRef.current = false;
-      document.documentElement.requestFullscreen?.().catch(() => {});
+      tryRequestFullscreen();
     }
-  }, []);
+  }, [tryRequestFullscreen]);
 
   const syncFromLocalVaultDB = useCallback(async (overrideSession?: LocalVaultSession | null) => {
     try {
@@ -377,7 +406,7 @@ export default function App() {
     } catch {}
   }, [myPin]);
 
-  // Automatic Online & Last Seen Presence Tracking
+  // Automatic Online & Last Seen Presence Tracking (Heartbeat + Focus/Unload)
   useEffect(() => {
     if (!myPin) return;
 
@@ -401,29 +430,41 @@ export default function App() {
           retain: true,
         });
       }
+      try {
+        globalBcRef.current?.postMessage({ topic: 'presence', data: payload });
+      } catch {}
     };
 
     const handleVisibility = () => {
       broadcastPresence(document.visibilityState === 'visible');
     };
-
     const handleFocus = () => broadcastPresence(true);
     const handleBlur = () => broadcastPresence(false);
+    const handleUnload = () => broadcastPresence(false);
 
     window.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('focus', handleFocus);
     window.addEventListener('blur', handleBlur);
+    window.addEventListener('pagehide', handleUnload);
+    window.addEventListener('beforeunload', handleUnload);
 
-    // Initial broadcast
     broadcastPresence(document.visibilityState === 'visible');
 
+    const heartbeatTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        broadcastPresence(true);
+      }
+    }, 25000);
+
     return () => {
+      clearInterval(heartbeatTimer);
       window.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('focus', handleFocus);
       window.removeEventListener('blur', handleBlur);
-      broadcastPresence(false);
+      window.removeEventListener('pagehide', handleUnload);
+      window.removeEventListener('beforeunload', handleUnload);
     };
-  }, [myPin, myName, shareOnlineStatus]);
+  }, [myPin, myName, shareOnlineStatus, mqttStatus]);
 
   // Theme Setter
   const handleSelectTheme = (newTheme: AppTheme) => {
@@ -977,6 +1018,34 @@ export default function App() {
         return;
       }
 
+      if (data.type === 'GROUP_EDIT_MSG') {
+        const storageKey = `chatzz_group_msg_${groupId}`;
+        let msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        msgs = msgs.map((m) =>
+          m.timestamp === data.messageTimestamp
+            ? { ...m, text: data.newText, isEdited: true, editedAt: Date.now() }
+            : m
+        );
+        localStorage.setItem(storageKey, JSON.stringify(msgs));
+        if (activeGroup && activeGroup.id === groupId) {
+          setActiveGroupMessages(msgs);
+        }
+        return;
+      }
+
+      if (data.type === 'GROUP_DELETE_MSG') {
+        const storageKey = `chatzz_group_msg_${groupId}`;
+        let msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        msgs = msgs.map((m) =>
+          m.timestamp === data.messageTimestamp ? { ...m, deletedForEveryone: true } : m
+        );
+        localStorage.setItem(storageKey, JSON.stringify(msgs));
+        if (activeGroup && activeGroup.id === groupId) {
+          setActiveGroupMessages(msgs);
+        }
+        return;
+      }
+
       if (data.type === 'GROUP_REACTION') {
         const storageKey = `chatzz_group_msg_${groupId}`;
         let msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
@@ -1019,6 +1088,7 @@ export default function App() {
             groupId,
             text: data.text || 'PING!!!',
             caption: data.caption,
+            replyTo: data.replyTo,
             time: data.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             timestamp: data.timestamp || Date.now(),
             isPing: data.type === 'GROUP_PING',
@@ -1090,6 +1160,84 @@ export default function App() {
     [handleIncomingGroupMessage, handleIncomingMessage, pushLog]
   );
 
+  // Incoming Public Lounge Event Handler (shared across MQTT & BroadcastChannel)
+  const handleIncomingGlobalEvent = useCallback(
+    (data: any) => {
+      if (!data) return;
+
+      if (data.type === 'GLOBAL_REACTION' && data.messageId && data.emoji && data.senderPin) {
+        setGlobalMessages((prev) => {
+          const updated = prev.map((m) => {
+            if (m.id !== data.messageId) return m;
+            const currentReactions = m.reactions ? { ...m.reactions } : {};
+            const list = currentReactions[data.emoji] ? [...currentReactions[data.emoji]] : [];
+            if (list.includes(data.senderPin)) {
+              currentReactions[data.emoji] = list.filter((p) => p !== data.senderPin);
+            } else {
+              currentReactions[data.emoji] = [...list, data.senderPin];
+            }
+            return { ...m, reactions: currentReactions };
+          });
+          try {
+            localStorage.setItem('chatzz_global_messages', JSON.stringify(updated.slice(-150)));
+          } catch {}
+          return updated;
+        });
+        return;
+      }
+
+      if (data.type === 'GLOBAL_EDIT' && data.messageId && typeof data.newText === 'string') {
+        setGlobalMessages((prev) => {
+          const updated = prev.map((m) =>
+            m.id === data.messageId
+              ? { ...m, text: data.newText, isEdited: true, editedAt: data.editedAt || Date.now() }
+              : m
+          );
+          try {
+            localStorage.setItem('chatzz_global_messages', JSON.stringify(updated.slice(-150)));
+          } catch {}
+          return updated;
+        });
+        return;
+      }
+
+      if (!data.id || !data.text) return;
+
+      if (data.senderPin && data.senderPin !== myPin) {
+        setOnlinePeers((prev) => ({
+          ...prev,
+          [data.senderPin]: {
+            name: data.senderName,
+            status: 'online',
+            lastSeen: Date.now(),
+          },
+        }));
+      }
+
+      setGlobalMessages((prev) => {
+        if (prev.some((m) => m.id === data.id)) return prev;
+        const msgObj: GlobalMessage = {
+          id: data.id,
+          senderPin: data.senderPin || 'UNKNOWN',
+          senderName: data.senderName || 'Pengguna Lumo',
+          text: data.text,
+          time: data.time || formatClockTime(data.timestamp || Date.now()),
+          timestamp: data.timestamp || Date.now(),
+          replyTo: data.replyTo,
+          reactions: data.reactions,
+          isEdited: data.isEdited,
+          editedAt: data.editedAt,
+        };
+        const next = [...prev, msgObj].slice(-150);
+        try {
+          localStorage.setItem('chatzz_global_messages', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    [myPin]
+  );
+
   // Maintain current state and callbacks in refs so MQTT listener never uses stale closures or drops connection
   const stateRef = useRef({
     myPin,
@@ -1120,6 +1268,7 @@ export default function App() {
     handleMailboxMessage,
     handleIncomingGroupMessage,
     handleIncomingMessage,
+    handleIncomingGlobalEvent,
   });
 
   useEffect(() => {
@@ -1128,6 +1277,7 @@ export default function App() {
       handleMailboxMessage,
       handleIncomingGroupMessage,
       handleIncomingMessage,
+      handleIncomingGlobalEvent,
     };
   });
 
@@ -1140,6 +1290,37 @@ export default function App() {
     }
   }, [groups]);
 
+  // Cross-tab BroadcastChannel for instant Public Chat & Presence sync across local windows
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const bc = new BroadcastChannel('lumo_global_lounge_bc');
+    globalBcRef.current = bc;
+    bc.onmessage = (ev) => {
+      const msg = ev.data;
+      if (!msg || !msg.data) return;
+      if (msg.topic === 'global') {
+        callbacksRef.current.handleIncomingGlobalEvent(msg.data);
+      } else if (msg.topic === 'presence') {
+        const d = msg.data;
+        const senderPin = d.sender || d.pin;
+        if (senderPin && senderPin !== stateRef.current.myPin) {
+          setOnlinePeers((prev) => ({
+            ...prev,
+            [senderPin]: {
+              name: d.name,
+              status: (d.status as Presence) || 'online',
+              lastSeen: d.lastSeen || Date.now(),
+            },
+          }));
+          callbacksRef.current.handleIncomingMessage(d);
+        }
+      }
+    };
+    return () => {
+      bc.close();
+      globalBcRef.current = null;
+    };
+  }, []);
 
   // Initialize Persistent MQTT (connects once on mount and stays active)
   useEffect(() => {
@@ -1154,10 +1335,24 @@ export default function App() {
     const clientId = 'chatzz_' + myPin + '_' + savedDeviceId;
     const client = mqtt.connect(brokerUrl, {
       clientId,
-      keepalive: 60,
+      keepalive: 25,
       clean: true,
       reconnectPeriod: 2000,
       connectTimeout: 10000,
+      will: {
+        topic: `chatzz/presence/${myPin}`,
+        payload: JSON.stringify({
+          type: 'PRESENCE_UPDATE',
+          sender: myPin,
+          pin: myPin,
+          name: stateRef.current.myName || myName,
+          status: 'offline',
+          lastSeen: Date.now(),
+          timestamp: Date.now(),
+        }),
+        qos: 1,
+        retain: true,
+      },
     });
     mqttClientRef.current = client;
 
@@ -1173,7 +1368,8 @@ export default function App() {
       client.subscribe('chatzz/presence/+', { qos: 1 });
       client.subscribe('chatzz/center/control/broadcast', { qos: 0 });
       client.subscribe(`chatzz/center/control/${myPin}`, { qos: 0 });
-      client.subscribe('chatzz/public/global_lounge', { qos: 0 });
+      client.subscribe('chatzz/public/global_lounge', { qos: 1 });
+      client.subscribe('chatzz/public/global_lounge/latest', { qos: 1 });
 
       // Wildcard group room listener & specific groups
       client.subscribe('chatzz/group/+/room', { qos: 1 });
@@ -1181,9 +1377,29 @@ export default function App() {
         client.subscribe(`chatzz/group/${g.id}/room`, { qos: 1 });
       });
 
-      // Broadcast ONLINE presence sync
+      // Broadcast retained PRESENCE_UPDATE immediately on connect
+      const initialPresenceStatus: Presence = shareOnlineStatus
+        ? document.visibilityState === 'visible'
+          ? 'online'
+          : 'offline'
+        : 'hidden';
       client.publish(
         `chatzz/presence/${myPin}`,
+        JSON.stringify({
+          type: 'PRESENCE_UPDATE',
+          sender: myPin,
+          pin: myPin,
+          name: stateRef.current.myName,
+          status: initialPresenceStatus,
+          lastSeen: Date.now(),
+          timestamp: Date.now(),
+        }),
+        { qos: 1, retain: true }
+      );
+
+      // Broadcast ONLINE sync to trigger unacked retry on peers
+      client.publish(
+        `chatzz/presence/${myPin}_sync`,
         JSON.stringify({
           type: 'ONLINE_SYNC',
           sender: myPin,
@@ -1224,12 +1440,17 @@ export default function App() {
 
     client.on('reconnect', () => {
       setMqttStatus('connecting');
-      setMqttStatusText('Reconnecting...');
+      setMqttStatusText('Menghubungkan ulang...');
+    });
+
+    client.on('offline', () => {
+      setMqttStatus('connecting');
+      setMqttStatusText('Menunggu koneksi...');
     });
 
     client.on('error', (err) => {
       setMqttStatus('error');
-      setMqttStatusText('WSS Error');
+      setMqttStatusText('Gangguan Jaringan');
       pushLog(`MQTT Error: ${err.message}`);
     });
 
@@ -1241,48 +1462,65 @@ export default function App() {
         const data = JSON.parse(payloadStr);
 
         if (topic.startsWith('chatzz/presence/')) {
-          if (data.type === 'ONLINE_SYNC' && data.sender && data.sender !== myPin) {
-            // A contact just came online! Resend any unacknowledged messages with status 'S'
-            try {
-              const storageKey = `chatzz_msg_${[myPin, data.sender].sort().join('_')}`;
-              const msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
-              const unacked = msgs.filter((m) => m.sender === myPin && m.status === 'S');
-              if (unacked.length > 0) {
-                unacked.forEach((m) => {
-                  const retryPayload = {
-                    type: 'CHAT',
-                    sender: myPin,
-                    senderName: stateRef.current.myName,
-                    text: m.text,
-                    caption: m.caption,
-                    time: m.time,
-                    timestamp: m.timestamp,
-                  };
-                  client.publish(`chatzz/user/${data.sender}/inbox`, JSON.stringify(retryPayload), {
-                    qos: 1,
+          const senderPin = data.sender || data.pin;
+          if (senderPin && senderPin !== myPin) {
+            const peerStatus: Presence =
+              data.type === 'ONLINE_SYNC' ? 'online' : (data.status as Presence) || 'offline';
+            setOnlinePeers((prev) => ({
+              ...prev,
+              [senderPin]: {
+                name: data.name,
+                status: peerStatus,
+                lastSeen: data.lastSeen || data.timestamp || Date.now(),
+              },
+            }));
+
+            if (data.type === 'PRESENCE_UPDATE') {
+              callbacksRef.current.handleIncomingMessage(data);
+            } else if (data.type === 'ONLINE_SYNC') {
+              callbacksRef.current.handleIncomingMessage({
+                type: 'PRESENCE_UPDATE',
+                sender: senderPin,
+                pin: senderPin,
+                name: data.name,
+                status: 'online',
+                lastSeen: data.timestamp || Date.now(),
+              });
+              // A contact just came online! Resend any unacknowledged messages with status 'S'
+              try {
+                const storageKey = `chatzz_msg_${[myPin, senderPin].sort().join('_')}`;
+                const msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                const unacked = msgs.filter((m) => m.sender === myPin && m.status === 'S');
+                if (unacked.length > 0) {
+                  unacked.forEach((m) => {
+                    const retryPayload = {
+                      type: 'CHAT',
+                      sender: myPin,
+                      senderName: stateRef.current.myName,
+                      text: m.text,
+                      caption: m.caption,
+                      replyTo: m.replyTo,
+                      time: m.time,
+                      timestamp: m.timestamp,
+                    };
+                    client.publish(`chatzz/user/${senderPin}/inbox`, JSON.stringify(retryPayload), {
+                      qos: 1,
+                    });
+                    client.publish(
+                      `chatzz/mailbox/${senderPin}/latest_${myPin}`,
+                      JSON.stringify(retryPayload),
+                      { qos: 1, retain: true }
+                    );
                   });
-                  client.publish(
-                    `chatzz/mailbox/${data.sender}/latest_${myPin}`,
-                    JSON.stringify(retryPayload),
-                    { qos: 1, retain: true }
-                  );
-                });
-              }
-            } catch {}
+                }
+              } catch {}
+            }
           }
           return;
         }
 
-        if (topic === 'chatzz/public/global_lounge') {
-          try {
-            const recGlobal = JSON.parse(
-              localStorage.getItem('chatzz_global_messages') || '[]'
-            );
-            if (!recGlobal.some((m: any) => m.id === data.id)) {
-              recGlobal.push(data);
-              localStorage.setItem('chatzz_global_messages', JSON.stringify(recGlobal.slice(-100)));
-            }
-          } catch {}
+        if (topic === 'chatzz/public/global_lounge' || topic === 'chatzz/public/global_lounge/latest') {
+          callbacksRef.current.handleIncomingGlobalEvent(data);
           return;
         }
 
@@ -1407,17 +1645,6 @@ export default function App() {
     showToast('Kontak Ditambahkan', `PIN ${pin} disimpan.`);
   };
 
-  // Add Contact from Random Anonymous Chat
-  const handleAddContactFromRandom = (newContact: Contact) => {
-    if (newContact.pin === myPin) return;
-    if (contacts.some((c) => c.pin === newContact.pin)) return;
-    const updated = [...contacts, newContact];
-    setContacts(updated);
-    localStorage.setItem('chatzz_user_contacts', JSON.stringify(updated));
-    dbPut('contacts', newContact).catch(() => {});
-    trackVaultChange('contacts', 'create', newContact.pin);
-  };
-
   // Delete Contact
   const handleDeleteContact = (pin: string) => {
     setContactToDelete(pin);
@@ -1524,7 +1751,7 @@ export default function App() {
   };
 
   // Group Chat Message Actions
-  const handleSendGroupMessage = (text: string, caption?: string) => {
+  const handleSendGroupMessage = (text: string, caption?: string, replyTo?: MessageReply) => {
     if (!activeGroup) return;
     const now = Date.now();
     const timeStr = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1535,6 +1762,7 @@ export default function App() {
       groupId: activeGroup.id,
       text,
       caption,
+      replyTo,
       time: timeStr,
       timestamp: now,
       status: 'S',
@@ -1554,6 +1782,7 @@ export default function App() {
       senderName: myName,
       text,
       caption,
+      replyTo,
       time: timeStr,
       timestamp: now,
     };
@@ -1717,6 +1946,57 @@ export default function App() {
         );
       }
     }
+  };
+
+  const handleGroupEditMessage = (timestamp: number, newText: string) => {
+    if (!activeGroup) return;
+    const storageKey = `chatzz_group_msg_${activeGroup.id}`;
+    let msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    msgs = msgs.map((m) =>
+      m.timestamp === timestamp ? { ...m, text: newText, isEdited: true, editedAt: Date.now() } : m
+    );
+    localStorage.setItem(storageKey, JSON.stringify(msgs));
+    setActiveGroupMessages(msgs);
+
+    if (mqttClientRef.current?.connected) {
+      mqttClientRef.current.publish(
+        `chatzz/group/${activeGroup.id}/room`,
+        JSON.stringify({
+          type: 'GROUP_EDIT_MSG',
+          groupId: activeGroup.id,
+          sender: myPin,
+          messageTimestamp: timestamp,
+          newText,
+        }),
+        { qos: 1 }
+      );
+    }
+    showToast('Pesan Diperbarui', 'Pesan grup berhasil diedit.');
+  };
+
+  const handleGroupDeleteMessageForEveryone = (timestamp: number) => {
+    if (!activeGroup) return;
+    const storageKey = `chatzz_group_msg_${activeGroup.id}`;
+    let msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    msgs = msgs.map((m) =>
+      m.timestamp === timestamp ? { ...m, deletedForEveryone: true } : m
+    );
+    localStorage.setItem(storageKey, JSON.stringify(msgs));
+    setActiveGroupMessages(msgs);
+
+    if (mqttClientRef.current?.connected) {
+      mqttClientRef.current.publish(
+        `chatzz/group/${activeGroup.id}/room`,
+        JSON.stringify({
+          type: 'GROUP_DELETE_MSG',
+          groupId: activeGroup.id,
+          sender: myPin,
+          messageTimestamp: timestamp,
+        }),
+        { qos: 1 }
+      );
+    }
+    showToast('Pesan Ditarik', 'Pesan grup ditarik untuk semua anggota.');
   };
 
   const handleGroupDeleteMessageForMe = (timestamp: number) => {
@@ -2024,6 +2304,114 @@ export default function App() {
     localStorage.setItem(storageKey, JSON.stringify(msgs));
     setActiveMessages(msgs);
     showToast('Pesan Dihapus', 'Pesan dihapus dari riwayat lokal.');
+  };
+
+  // Clear 1-on-1 chat history
+  const handleClearChatHistory = () => {
+    if (!activeContactPin) return;
+    const storageKey = `chatzz_msg_${[myPin, activeContactPin].sort().join('_')}`;
+    localStorage.removeItem(storageKey);
+    setActiveMessages([]);
+    showToast('Riwayat Chat Dikosongkan', 'Semua pesan dengan kontak ini telah dibersihkan.');
+  };
+
+  // Public Chat Handlers (Live MQTT + BroadcastChannel + Local Persistence)
+  const handleSendGlobalMessage = (text: string, replyTo?: MessageReply) => {
+    const now = Date.now();
+    const msgObj: GlobalMessage = {
+      id: `gm_${now}_${Math.random().toString(36).substring(2, 7)}`,
+      senderPin: myPin,
+      senderName: myName,
+      text,
+      time: formatClockTime(now),
+      timestamp: now,
+      replyTo,
+    };
+
+    handleIncomingGlobalEvent(msgObj);
+    try {
+      globalBcRef.current?.postMessage({ topic: 'global', data: msgObj });
+    } catch {}
+
+    if (mqttClientRef.current?.connected) {
+      const payloadStr = JSON.stringify(msgObj);
+      mqttClientRef.current.publish('chatzz/public/global_lounge', payloadStr, { qos: 1 });
+      mqttClientRef.current.publish('chatzz/public/global_lounge/latest', payloadStr, {
+        qos: 1,
+        retain: true,
+      });
+    } else {
+      mqttClientRef.current?.reconnect?.();
+      showToast('Koneksi Menghubungkan Ulang', 'Pesan publik disimpan lokal sambil menunggu jaringan.');
+    }
+  };
+
+  const handleEditGlobalMessage = (messageId: string, newText: string) => {
+    const editPayload = {
+      type: 'GLOBAL_EDIT',
+      messageId,
+      senderPin: myPin,
+      newText,
+      editedAt: Date.now(),
+    };
+    handleIncomingGlobalEvent(editPayload);
+    try {
+      globalBcRef.current?.postMessage({ topic: 'global', data: editPayload });
+    } catch {}
+    if (mqttClientRef.current?.connected) {
+      mqttClientRef.current.publish('chatzz/public/global_lounge', JSON.stringify(editPayload), {
+        qos: 1,
+      });
+    }
+    showToast('Pesan Diperbarui', 'Pesan publik berhasil diedit.');
+  };
+
+  const handleToggleGlobalReaction = (messageId: string, emoji: string) => {
+    const reactPayload = {
+      type: 'GLOBAL_REACTION',
+      messageId,
+      senderPin: myPin,
+      emoji,
+    };
+    handleIncomingGlobalEvent(reactPayload);
+    try {
+      globalBcRef.current?.postMessage({ topic: 'global', data: reactPayload });
+    } catch {}
+    if (mqttClientRef.current?.connected) {
+      mqttClientRef.current.publish('chatzz/public/global_lounge', JSON.stringify(reactPayload), {
+        qos: 1,
+      });
+    }
+  };
+
+  const handleDeleteGlobalForMe = (messageId: string) => {
+    setGlobalMessages((prev) => {
+      const updated = prev.filter((m) => m.id !== messageId);
+      try {
+        localStorage.setItem('chatzz_global_messages', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    showToast('Pesan Dihapus', 'Pesan publik dihapus dari tampilan perangkat ini.');
+  };
+
+  const handleClearGlobalMessages = () => {
+    const now = Date.now();
+    const resetList: GlobalMessage[] = [
+      {
+        id: `gm_reset_${now}`,
+        senderPin: 'LV-LUMO-0001',
+        senderName: 'Lumo Publik',
+        text: 'Riwayat tampilan Ruang Publik dibersihkan. Silakan mulai obrolan baru!',
+        time: formatClockTime(now),
+        timestamp: now,
+      },
+    ];
+    setGlobalMessages(resetList);
+    try {
+      localStorage.setItem('chatzz_global_messages', JSON.stringify(resetList));
+    } catch {}
+    showToast('Ruang Publik Dikosongkan', 'Riwayat lokal Ruang Publik berhasil dibersihkan.');
   };
 
   // Send typing status
@@ -2423,6 +2811,12 @@ export default function App() {
   const totalPingsCount = activeMessages.filter((m) => m.isPing).length;
   const totalVoiceNotesCount = activeMessages.filter((m) => m.text.startsWith('[AUDIO]:')).length;
 
+  const onlinePeersCount = Object.entries(onlinePeers).filter(
+    ([pin, p]) => pin !== myPin && p.status === 'online'
+  ).length;
+  const totalOnlineCount =
+    onlinePeersCount + (mqttStatus === 'connected' && shareOnlineStatus ? 1 : 0);
+
   return (
     <>
       {/* App Passcode Lock Screen */}
@@ -2465,12 +2859,22 @@ export default function App() {
         <MaintenanceOverlay isOpen={isMaintenance} />
 
         {/* Booting Progress Screen */}
-        {isBooting && <BootScreen onComplete={() => setIsBooting(false)} />}
+        {isBooting && (
+          <BootScreen
+            onComplete={() => {
+              setIsBooting(false);
+              tryRequestFullscreen();
+            }}
+            onUserInteraction={tryRequestFullscreen}
+          />
+        )}
 
         {/* Window Header */}
         <Header
           pin={myPin}
           isOnline={shareOnlineStatus ? myPresence === 'online' : false}
+          isConnected={mqttStatus === 'connected'}
+          onlineCount={totalOnlineCount}
           isFullscreen={isFullscreen}
           onToggleFullscreen={handleToggleFullscreen}
           onCopyPin={handleCopyMyPin}
@@ -2478,7 +2882,6 @@ export default function App() {
           onOpenBroadcast={() => setIsBroadcastModalOpen(true)}
           onOpenGlobal={() => setIsGlobalOpen(true)}
           onOpenStory={() => setIsStoryModalOpen(true)}
-          onOpenRandomChat={() => setIsRandomChatOpen(true)}
           onOpenTools={() => setIsToolsModalOpen(true)}
           onOpenProfile={() => setIsProfileModalOpen(true)}
           onOpenDeviceTransfer={() => setIsDeviceTransferOpen(true)}
@@ -2516,7 +2919,7 @@ export default function App() {
               onOpenAddModal={() => setIsAddModalOpen(true)}
               onOpenBroadcast={() => setIsBroadcastModalOpen(true)}
               onOpenCreateGroup={() => setIsGroupModalOpen(true)}
-              onOpenRandomChat={() => setIsRandomChatOpen(true)}
+              onOpenGlobal={() => setIsGlobalOpen(true)}
               onOpenStoryModal={() => setIsStoryModalOpen(true)}
               onSelectContact={handleSelectContact}
               onSelectGroup={handleSelectGroup}
@@ -2553,6 +2956,7 @@ export default function App() {
                 onToggleReaction={handleToggleReaction}
                 onDeleteMessageForEveryone={handleDeleteMessageForEveryone}
                 onDeleteMessageForMe={handleDeleteMessageForMe}
+                onClearChatHistory={handleClearChatHistory}
                 onSendTypingStatus={handleSendTypingStatus}
                 onOpenSchedule={() => setIsScheduleModalOpen(true)}
                 onShowToast={showToast}
@@ -2567,15 +2971,18 @@ export default function App() {
                 group={activeGroup}
                 contacts={contacts}
                 messages={activeGroupMessages}
+                onlinePeers={onlinePeers}
                 onBack={() => {
                   setActiveGroup(null);
                   setActiveGroupMessages([]);
                 }}
                 onSendMessage={handleSendGroupMessage}
+                onEditMessage={handleGroupEditMessage}
                 onSendPing={handleSendGroupPing}
                 onToggleStar={handleGroupToggleStar}
                 onToggleReaction={handleGroupToggleReaction}
                 onDeleteMessageForMe={handleGroupDeleteMessageForMe}
+                onDeleteMessageForEveryone={handleGroupDeleteMessageForEveryone}
                 onClearGroupHistory={handleClearGroupHistory}
                 onUpdateGroupName={handleUpdateGroupName}
                 onAddMembers={handleAddMembersToGroup}
@@ -2601,22 +3008,22 @@ export default function App() {
                 <LumoLogo size="xl" className="mb-4" />
                 <h3 className="font-bold text-[#1c1c1e] text-lg tracking-tight mb-1">Lumo by Lynq</h3>
                 <p className="text-xs text-[#8e8e93] max-w-xs leading-relaxed mb-5">
-                  Pilih percakapan di samping, kirim stiker emoji animasi dan pesan suara, atau temui teman baru secara anonim.
+                  Pilih percakapan di samping, balas pesan dengan kutipan, kirim stiker emoji animasi, atau ngobrol langsung di Ruang Publik.
                 </p>
                 <div className="flex items-center gap-2.5">
                   <button
                     onClick={() => setIsAddModalOpen(true)}
-                    className="min-h-[42px] px-5 py-2 bg-[#007aff] hover:bg-[#0066d6] text-white rounded-full text-xs font-semibold transition flex items-center gap-2 cursor-pointer"
+                    className="min-h-[44px] px-5 py-2 bg-[#007aff] hover:bg-[#0066d6] text-white rounded-full text-xs font-semibold transition flex items-center gap-2 cursor-pointer"
                   >
                     <i className="fa-solid fa-plus text-xs"></i>
                     <span>Pesan Baru</span>
                   </button>
                   <button
-                    onClick={() => setIsRandomChatOpen(true)}
-                    className="min-h-[42px] px-5 py-2 bg-white hover:bg-[#e5e5ea] text-[#1c1c1e] border border-black/[0.08] rounded-full text-xs font-semibold transition flex items-center gap-2 cursor-pointer"
+                    onClick={() => setIsGlobalOpen(true)}
+                    className="min-h-[44px] px-5 py-2 bg-white hover:bg-[#e5e5ea] text-[#1c1c1e] border border-black/[0.08] rounded-full text-xs font-semibold transition flex items-center gap-2 cursor-pointer"
                   >
-                    <i className="fa-solid fa-shuffle text-[#007aff] text-xs"></i>
-                    <span>Teman Random</span>
+                    <i className="fa-solid fa-globe text-[#34c759] text-xs"></i>
+                    <span>Ruang Publik ({totalOnlineCount} online)</span>
                   </button>
                 </div>
               </div>
@@ -2628,6 +3035,10 @@ export default function App() {
             <GlobalChatScreen
               myPin={myPin}
               myName={myName}
+              messages={globalMessages}
+              isConnected={mqttStatus === 'connected'}
+              onlineCount={totalOnlineCount}
+              onlinePeers={onlinePeers}
               onClose={() => setIsGlobalOpen(false)}
               onSelectDirectPin={(pin) => {
                 setIsGlobalOpen(false);
@@ -2638,33 +3049,11 @@ export default function App() {
                   handleAddContact(pin);
                 }
               }}
-              onSendGlobalMessage={(text) => {
-                if (mqttClientRef.current?.connected) {
-                  mqttClientRef.current.publish(
-                    'chatzz/public/global_lounge',
-                    JSON.stringify({
-                      id: `gm_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-                      senderPin: myPin,
-                      senderName: myName,
-                      text,
-                      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                      timestamp: Date.now(),
-                    }),
-                    { qos: 0 }
-                  );
-                }
-              }}
-            />
-          )}
-
-          {/* Screen: Random Anonymous Match */}
-          {isRandomChatOpen && (
-            <RandomChatScreen
-              myPin={myPin}
-              myName={myName}
-              onClose={() => setIsRandomChatOpen(false)}
-              onAddContactFromRandom={handleAddContactFromRandom}
-              onShowToast={showToast}
+              onSendGlobalMessage={handleSendGlobalMessage}
+              onEditGlobalMessage={handleEditGlobalMessage}
+              onToggleGlobalReaction={handleToggleGlobalReaction}
+              onDeleteGlobalForMe={handleDeleteGlobalForMe}
+              onClearGlobalMessages={handleClearGlobalMessages}
             />
           )}
         </div>

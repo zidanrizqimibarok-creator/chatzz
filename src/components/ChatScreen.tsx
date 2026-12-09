@@ -5,6 +5,12 @@ import { WallpaperModal, WALLPAPER_PRESETS } from './Modals/WallpaperModal';
 import { DeleteMessageModal } from './Modals/DeleteMessageModal';
 import { EmojiSticker } from './EmojiSticker';
 import { parseEmojiSticker } from '../utils/emojiSticker';
+import {
+  formatClockTime,
+  formatDayHeader,
+  formatLastSeen,
+  shouldShowTimeSeparator,
+} from '../utils/dateTime';
 
 interface Props {
   myPin: string;
@@ -51,6 +57,7 @@ export const ChatScreen: React.FC<Props> = ({
   onToggleReaction,
   onDeleteMessageForEveryone,
   onDeleteMessageForMe,
+  onClearChatHistory,
   onSendTypingStatus,
   onOpenSchedule,
   onShowToast,
@@ -62,6 +69,7 @@ export const ChatScreen: React.FC<Props> = ({
   const [showQuickReplies, setShowQuickReplies] = useState(false);
   const [showPlusMenu, setShowPlusMenu] = useState(false);
   const [showHeaderMenu, setShowHeaderMenu] = useState(false);
+  const [clockText, setClockText] = useState(() => formatClockTime(Date.now()));
 
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
@@ -75,7 +83,9 @@ export const ChatScreen: React.FC<Props> = ({
   });
   const [isWallpaperModalOpen, setIsWallpaperModalOpen] = useState(false);
   const [messageToDelete, setMessageToDelete] = useState<Message | null>(null);
-  const [activeReactionTimestamp, setActiveReactionTimestamp] = useState<number | null>(null);
+  const [selectedActionTimestamp, setSelectedActionTimestamp] = useState<number | null>(null);
+  const [highlightedTs, setHighlightedTs] = useState<number | null>(null);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
 
   // Voice Note Recording State
   const [isRecording, setIsRecording] = useState(false);
@@ -90,9 +100,13 @@ export const ChatScreen: React.FC<Props> = ({
   const activeAudioInstanceRef = useRef<HTMLAudioElement | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const headerMenuRef = useRef<HTMLDivElement>(null);
   const plusMenuRef = useRef<HTMLDivElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
+  const messageRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   const activeWallpaper =
     WALLPAPER_PRESETS.find((wp) => wp.id === wallpaperId) || WALLPAPER_PRESETS[0];
@@ -100,8 +114,17 @@ export const ChatScreen: React.FC<Props> = ({
   const displayName = contact.customNickname || contact.name;
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isPartnerTyping]);
+    const timer = setInterval(() => {
+      setClockText(formatClockTime(Date.now()));
+    }, 15000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!showScrollBottom) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages.length, isPartnerTyping, showScrollBottom]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -129,6 +152,23 @@ export const ChatScreen: React.FC<Props> = ({
     };
   }, []);
 
+  const handleScroll = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollBottom(distanceFromBottom > 180);
+  };
+
+  const scrollToMessage = (ts?: number) => {
+    if (!ts) return;
+    const node = messageRefs.current[ts];
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHighlightedTs(ts);
+      setTimeout(() => setHighlightedTs(null), 1500);
+    }
+  };
+
   const handleSelectWallpaper = (newWpId: string) => {
     setWallpaperId(newWpId);
     localStorage.setItem(`chatzz_wallpaper_${contact.pin}`, newWpId);
@@ -145,6 +185,19 @@ export const ChatScreen: React.FC<Props> = ({
     }, 1800);
   };
 
+  const startReply = (msg: Message) => {
+    setEditingMessage(null);
+    setReplyingTo(msg);
+    setSelectedActionTimestamp(null);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
+  const handleCopyText = (text: string) => {
+    navigator.clipboard?.writeText(text).then(() => {
+      onShowToast('Disalin', 'Teks pesan disalin ke papan klip.');
+    });
+  };
+
   const handleSend = () => {
     const trimmed = inputText.trim();
     if (!trimmed) return;
@@ -155,7 +208,7 @@ export const ChatScreen: React.FC<Props> = ({
     } else {
       const replyPayload: MessageReply | undefined = replyingTo
         ? {
-            text: replyingTo.text,
+            text: replyingTo.text.startsWith('[AUDIO]:') ? 'Pesan Suara' : replyingTo.text,
             sender: replyingTo.sender,
             senderName: replyingTo.sender === myPin ? 'Anda' : displayName,
             timestamp: replyingTo.timestamp,
@@ -168,13 +221,14 @@ export const ChatScreen: React.FC<Props> = ({
     setInputText('');
     setReplyingTo(null);
     setIsEmoticonOpen(false);
+    setSelectedActionTimestamp(null);
     onSendTypingStatus(false);
   };
 
   const handleSendSticker = (emoji: string) => {
     const replyPayload: MessageReply | undefined = replyingTo
       ? {
-          text: replyingTo.text,
+          text: replyingTo.text.startsWith('[AUDIO]:') ? 'Pesan Suara' : replyingTo.text,
           sender: replyingTo.sender,
           senderName: replyingTo.sender === myPin ? 'Anda' : displayName,
           timestamp: replyingTo.timestamp,
@@ -288,13 +342,16 @@ export const ChatScreen: React.FC<Props> = ({
   });
 
   return (
-    <div className="flex-1 flex flex-col bg-white overflow-hidden relative select-none">
-      {/* Frosted iMessage Header */}
+    <div
+      className="flex-1 flex flex-col bg-white overflow-hidden relative select-none"
+      onClick={() => selectedActionTimestamp && setSelectedActionTimestamp(null)}
+    >
+      {/* Frosted iMessage Header with Online / Offline & Live Clock */}
       <div className="h-14 bg-white/90 backdrop-blur-xl border-b border-black/[0.08] px-2.5 sm:px-3.5 flex items-center justify-between z-20 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onBack}
-            className="min-h-[40px] px-2 rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center gap-1 transition shrink-0 cursor-pointer"
+            className="min-h-[44px] px-2 rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center gap-1 transition shrink-0 cursor-pointer"
             title="Kembali"
           >
             <i className="fa-solid fa-chevron-left text-sm"></i>
@@ -305,9 +362,12 @@ export const ChatScreen: React.FC<Props> = ({
             <div className="w-9 h-9 rounded-full bg-[#007aff] flex items-center justify-center text-white font-semibold text-xs">
               {displayName.charAt(0).toUpperCase()}
             </div>
-            {contact.isOnline && (
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#34c759] border-2 border-white"></span>
-            )}
+            <span
+              className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${
+                contact.isOnline ? 'bg-[#34c759]' : 'bg-[#c7c7cc]'
+              }`}
+              title={contact.isOnline ? 'Online' : 'Offline'}
+            />
           </div>
 
           <div className="min-w-0">
@@ -320,21 +380,29 @@ export const ChatScreen: React.FC<Props> = ({
               )}
             </h3>
 
-            <div className="text-[11px] leading-tight truncate">
+            <div className="text-[11px] leading-tight truncate flex items-center gap-1.5">
               {isPartnerTyping ? (
-                <span className="text-[#007aff] font-medium">mengetik...</span>
+                <span className="text-[#007aff] font-medium">sedang mengetik...</span>
               ) : contact.isOnline ? (
-                <span className="text-[#34c759] font-medium">Online</span>
+                <>
+                  <span className="text-[#34c759] font-semibold">Online</span>
+                  <span className="text-[#c7c7cc]" aria-hidden="true">·</span>
+                  <span className="text-[#8e8e93] font-mono tabular-nums">{clockText}</span>
+                </>
               ) : contact.lastSeen ? (
-                <span className="text-[#8e8e93]">
-                  Dilihat{' '}
-                  {new Date(contact.lastSeen).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
+                <>
+                  <span className="text-[#8e8e93] font-medium">Offline</span>
+                  <span className="text-[#c7c7cc]" aria-hidden="true">·</span>
+                  <span className="text-[#8e8e93] truncate">
+                    Dilihat {formatLastSeen(contact.lastSeen)}
+                  </span>
+                </>
               ) : (
-                <span className="text-[#8e8e93] font-mono">{contact.pin}</span>
+                <>
+                  <span className="text-[#8e8e93] font-medium">Offline</span>
+                  <span className="text-[#c7c7cc]" aria-hidden="true">·</span>
+                  <span className="text-[#8e8e93] font-mono tabular-nums">{clockText}</span>
+                </>
               )}
             </div>
           </div>
@@ -390,6 +458,18 @@ export const ChatScreen: React.FC<Props> = ({
                   <i className="fa-regular fa-image text-[#8e8e93] w-4"></i>
                   <span>Latar Obrolan</span>
                 </button>
+                {onClearChatHistory && (
+                  <button
+                    onClick={() => {
+                      onClearChatHistory();
+                      setShowHeaderMenu(false);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5"
+                  >
+                    <i className="fa-solid fa-broom text-[#8e8e93] w-4"></i>
+                    <span>Bersihkan Riwayat</span>
+                  </button>
+                )}
                 <div className="my-1 border-t border-black/[0.06]"></div>
                 <button
                   onClick={() => {
@@ -409,7 +489,7 @@ export const ChatScreen: React.FC<Props> = ({
 
       {/* In-Chat Search Bar */}
       {showSearch && (
-        <div className="px-3 py-2 bg-[#f2f2f7] border-b border-black/[0.06] flex items-center gap-2">
+        <div className="px-3 py-2 bg-[#f2f2f7] border-b border-black/[0.06] flex items-center gap-2 shrink-0">
           <input
             type="text"
             value={searchQuery}
@@ -430,7 +510,12 @@ export const ChatScreen: React.FC<Props> = ({
       )}
 
       {/* Messages Canvas */}
-      <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2" style={activeWallpaper.style}>
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2 relative"
+        style={activeWallpaper.style}
+      >
         {displayedMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-4">
             <p className="text-xs text-[#8e8e93] font-medium bg-[#f2f2f7]/90 px-4 py-2 rounded-full">
@@ -438,313 +523,373 @@ export const ChatScreen: React.FC<Props> = ({
             </p>
           </div>
         ) : (
-          displayedMessages.map((msg) => {
+          displayedMessages.map((msg, idx) => {
             const isMe = msg.sender === myPin;
             const sticker = !msg.deletedForEveryone
               ? parseEmojiSticker(msg.text)
               : { isSticker: false, emojis: [], count: 0 };
             const isLegacyImage = msg.text.startsWith('[IMAGE]:') || msg.text.startsWith('[IMG]:');
-
-            if (sticker.isSticker) {
-              return (
-                <div
-                  key={msg.timestamp}
-                  className={`flex flex-col group ${isMe ? 'items-end' : 'items-start'}`}
-                >
-                  {msg.replyTo && (
-                    <div className="mb-1 px-3 py-1.5 rounded-2xl bg-[#f2f2f7] text-xs max-w-[72%]">
-                      <div className="font-semibold text-[11px] text-[#007aff]">
-                        {msg.replyTo.senderName || msg.replyTo.sender}
-                      </div>
-                      <div className="text-[11px] text-[#3c3c43] truncate">{msg.replyTo.text}</div>
-                    </div>
-                  )}
-
-                  <div className="relative flex flex-col items-end">
-                    <EmojiSticker emojis={sticker.emojis} align={isMe ? 'right' : 'left'} />
-
-                    <div
-                      className={`opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 shadow-md border border-black/[0.08] rounded-full flex items-center px-1.5 py-0.5 z-10 mb-1 ${
-                        isMe ? 'self-end' : 'self-start'
-                      }`}
-                    >
-                      <button
-                        onClick={() => setReplyingTo(msg)}
-                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[#3c3c43] text-[10px]"
-                        title="Balas"
-                      >
-                        <i className="fa-solid fa-reply"></i>
-                      </button>
-                      <button
-                        onClick={() => setMessageToDelete(msg)}
-                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[#ff3b30] text-[10px]"
-                        title="Hapus"
-                      >
-                        <i className="fa-solid fa-trash-can"></i>
-                      </button>
-                    </div>
-
-                    <div
-                      className={`flex items-center gap-1 text-[10px] text-[#8e8e93] px-1 select-none ${
-                        isMe ? 'self-end' : 'self-start'
-                      }`}
-                    >
-                      <span>{msg.time}</span>
-                      {isMe && (
-                        <span className={msg.status === 'R' ? 'text-[#007aff] font-semibold' : ''}>
-                          {msg.status === 'R' ? '✓✓' : '✓'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            }
+            const prevMsg = idx > 0 ? displayedMessages[idx - 1] : undefined;
+            const showDateDivider = shouldShowTimeSeparator(prevMsg?.timestamp, msg.timestamp);
+            const isActionOpen = selectedActionTimestamp === msg.timestamp;
+            const isHighlighted = highlightedTs === msg.timestamp;
 
             return (
-              <div
-                key={msg.timestamp}
-                className={`flex flex-col group ${isMe ? 'items-end' : 'items-start'}`}
-              >
-                <div
-                  className={`relative max-w-[80%] sm:max-w-[68%] px-3.5 py-2 ${
-                    isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
-                  }`}
-                >
-                  {msg.replyTo && (
-                    <div
-                      className={`mb-1.5 px-2.5 py-1.5 rounded-xl text-left text-xs ${
-                        isMe
-                          ? 'bg-white/15 text-white'
-                          : 'bg-black/[0.05] text-[#1c1c1e]'
-                      }`}
-                    >
-                      <div
-                        className={`font-semibold text-[10px] leading-tight ${
-                          isMe ? 'text-white/90' : 'text-[#007aff]'
-                        }`}
-                      >
-                        {msg.replyTo.senderName || msg.replyTo.sender}
-                      </div>
-                      <div className="text-[11px] truncate opacity-85 mt-0.5">
-                        {msg.replyTo.text}
-                      </div>
-                    </div>
-                  )}
-
-                  {msg.deletedForEveryone ? (
-                    <span
-                      className={`italic text-xs flex items-center gap-1.5 ${
-                        isMe ? 'text-white/75' : 'text-[#8e8e93]'
-                      }`}
-                    >
-                      <i className="fa-solid fa-ban text-[11px]"></i> Pesan ditarik.
+              <React.Fragment key={msg.timestamp}>
+                {showDateDivider && (
+                  <div className="flex justify-center py-1.5">
+                    <span className="text-[11px] font-medium text-[#8e8e93] tabular-nums bg-white/75 backdrop-blur-sm px-2.5 py-0.5 rounded-full">
+                      {formatDayHeader(msg.timestamp)}
                     </span>
-                  ) : msg.isPing ? (
+                  </div>
+                )}
+
+                <div
+                  ref={(el) => {
+                    messageRefs.current[msg.timestamp] = el;
+                  }}
+                  onTouchStart={(e) => {
+                    touchStartXRef.current = e.touches[0].clientX;
+                  }}
+                  onTouchEnd={(e) => {
+                    if (touchStartXRef.current !== null) {
+                      const dx = e.changedTouches[0].clientX - touchStartXRef.current;
+                      if (dx > 55 && !msg.deletedForEveryone) {
+                        startReply(msg);
+                      }
+                      touchStartXRef.current = null;
+                    }
+                  }}
+                  className={`flex flex-col group transition-colors rounded-2xl ${
+                    isMe ? 'items-end' : 'items-start'
+                  } ${isHighlighted ? 'bg-[#007aff]/10 p-1 -m-1' : ''}`}
+                >
+                  {sticker.isSticker ? (
                     <div
-                      className={`font-extrabold tracking-wide text-sm flex items-center gap-1.5 py-0.5 ${
-                        isMe ? 'text-white' : 'text-[#ff3b30]'
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedActionTimestamp(isActionOpen ? null : msg.timestamp);
+                      }}
+                      className={`relative flex flex-col cursor-pointer ${
+                        isMe ? 'items-end' : 'items-start'
                       }`}
                     >
-                      <i className="fa-solid fa-bell"></i> PING!
+                      {msg.replyTo && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            scrollToMessage(msg.replyTo?.timestamp);
+                          }}
+                          className="mb-1 px-3 py-1.5 rounded-2xl bg-[#f2f2f7] text-left text-xs max-w-[72%]"
+                        >
+                          <div className="font-semibold text-[11px] text-[#007aff]">
+                            ↩ {msg.replyTo.senderName || msg.replyTo.sender}
+                          </div>
+                          <div className="text-[11px] text-[#3c3c43] truncate">
+                            {msg.replyTo.text}
+                          </div>
+                        </button>
+                      )}
+
+                      <EmojiSticker emojis={sticker.emojis} align={isMe ? 'right' : 'left'} />
+
+                      <div className="flex items-center gap-1 text-[10px] text-[#8e8e93] font-mono tabular-nums px-1 select-none">
+                        <span>{msg.time}</span>
+                        {isMe && (
+                          <span className={msg.status === 'R' ? 'text-[#007aff] font-semibold' : ''}>
+                            {msg.status === 'R' ? '✓✓' : '✓'}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  ) : msg.text.startsWith('[AUDIO]:') ? (
-                    <div className="flex items-center gap-3 py-0.5 min-w-[175px]">
-                      <button
-                        type="button"
-                        onClick={() => handlePlayAudio(msg.timestamp, msg.text.replace('[AUDIO]:', ''))}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center transition ${
-                          isMe
-                            ? 'bg-white text-[#007aff]'
-                            : 'bg-[#007aff] text-white'
-                        }`}
-                      >
-                        <i
-                          className={`fa-solid ${
-                            playingAudioTimestamp === msg.timestamp ? 'fa-pause' : 'fa-play'
-                          } text-xs ml-0.5`}
-                        ></i>
-                      </button>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-1 h-3">
-                          <span className={`w-1 h-2 rounded-full ${isMe ? 'bg-white/60' : 'bg-[#8e8e93]'}`}></span>
-                          <span className={`w-1 h-3 rounded-full ${isMe ? 'bg-white' : 'bg-[#007aff]'}`}></span>
-                          <span className={`w-1 h-3.5 rounded-full ${isMe ? 'bg-white' : 'bg-[#007aff]'}`}></span>
-                          <span className={`w-1 h-2 rounded-full ${isMe ? 'bg-white/60' : 'bg-[#8e8e93]'}`}></span>
-                          <span className={`w-1 h-3 rounded-full ${isMe ? 'bg-white' : 'bg-[#007aff]'}`}></span>
-                        </div>
+                  ) : (
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!msg.deletedForEveryone) {
+                          setSelectedActionTimestamp(isActionOpen ? null : msg.timestamp);
+                        }
+                      }}
+                      className={`relative max-w-[80%] sm:max-w-[68%] px-3.5 py-2 cursor-pointer ${
+                        isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
+                      }`}
+                    >
+                      {msg.replyTo && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            scrollToMessage(msg.replyTo?.timestamp);
+                          }}
+                          className={`w-full mb-1.5 px-2.5 py-1.5 rounded-xl text-left text-xs block transition ${
+                            isMe
+                              ? 'bg-white/15 hover:bg-white/25 text-white'
+                              : 'bg-black/[0.06] hover:bg-black/[0.1] text-[#1c1c1e]'
+                          }`}
+                        >
+                          <div
+                            className={`font-semibold text-[10px] leading-tight ${
+                              isMe ? 'text-white/95' : 'text-[#007aff]'
+                            }`}
+                          >
+                            ↩ {msg.replyTo.senderName || msg.replyTo.sender}
+                          </div>
+                          <div className="text-[11px] truncate opacity-85 mt-0.5">
+                            {msg.replyTo.text}
+                          </div>
+                        </button>
+                      )}
+
+                      {msg.deletedForEveryone ? (
                         <span
-                          className={`text-[10px] mt-0.5 block ${
+                          className={`italic text-xs flex items-center gap-1.5 ${
+                            isMe ? 'text-white/75' : 'text-[#8e8e93]'
+                          }`}
+                        >
+                          <i className="fa-solid fa-ban text-[11px]"></i> Pesan ditarik.
+                        </span>
+                      ) : msg.isPing ? (
+                        <div
+                          className={`font-extrabold tracking-wide text-sm flex items-center gap-1.5 py-0.5 ${
+                            isMe ? 'text-white' : 'text-[#ff3b30]'
+                          }`}
+                        >
+                          <i className="fa-solid fa-bell"></i> PING!
+                        </div>
+                      ) : msg.text.startsWith('[AUDIO]:') ? (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center gap-3 py-0.5 min-w-[175px]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handlePlayAudio(msg.timestamp, msg.text.replace('[AUDIO]:', ''))}
+                            className={`w-8 h-8 rounded-full flex items-center justify-center transition ${
+                              isMe ? 'bg-white text-[#007aff]' : 'bg-[#007aff] text-white'
+                            }`}
+                          >
+                            <i
+                              className={`fa-solid ${
+                                playingAudioTimestamp === msg.timestamp ? 'fa-pause' : 'fa-play'
+                              } text-xs ml-0.5`}
+                            ></i>
+                          </button>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-1 h-3">
+                              <span className={`w-1 h-2 rounded-full ${isMe ? 'bg-white/60' : 'bg-[#8e8e93]'}`}></span>
+                              <span className={`w-1 h-3 rounded-full ${isMe ? 'bg-white' : 'bg-[#007aff]'}`}></span>
+                              <span className={`w-1 h-3.5 rounded-full ${isMe ? 'bg-white' : 'bg-[#007aff]'}`}></span>
+                              <span className={`w-1 h-2 rounded-full ${isMe ? 'bg-white/60' : 'bg-[#8e8e93]'}`}></span>
+                              <span className={`w-1 h-3 rounded-full ${isMe ? 'bg-white' : 'bg-[#007aff]'}`}></span>
+                            </div>
+                            <span
+                              className={`text-[10px] mt-0.5 block ${
+                                isMe ? 'text-white/80' : 'text-[#8e8e93]'
+                              }`}
+                            >
+                              Pesan Suara
+                            </span>
+                          </div>
+                        </div>
+                      ) : isLegacyImage ? (
+                        <span
+                          className={`italic text-xs flex items-center gap-1.5 ${
                             isMe ? 'text-white/80' : 'text-[#8e8e93]'
                           }`}
                         >
-                          Pesan Suara
+                          <i className="fa-regular fa-image text-[11px]"></i> Media foto
                         </span>
-                      </div>
-                    </div>
-                  ) : isLegacyImage ? (
-                    <span
-                      className={`italic text-xs flex items-center gap-1.5 ${
-                        isMe ? 'text-white/80' : 'text-[#8e8e93]'
-                      }`}
-                    >
-                      <i className="fa-regular fa-image text-[11px]"></i> Media foto
-                    </span>
-                  ) : (
-                    <p className="text-[14px] sm:text-[13.5px] whitespace-pre-wrap break-words leading-snug">
-                      {msg.text}
-                    </p>
-                  )}
-
-                  <div
-                    className={`flex items-center justify-end gap-1.5 mt-1 text-[10px] select-none ${
-                      isMe ? 'text-white/75' : 'text-[#8e8e93]'
-                    }`}
-                  >
-                    {msg.isStarred && (
-                      <i
-                        className={`fa-solid fa-star text-[9px] ${
-                          isMe ? 'text-white' : 'text-[#ff9500]'
-                        }`}
-                      ></i>
-                    )}
-                    {msg.isEdited && <span className="italic text-[9px]">diedit</span>}
-                    <span>{msg.time}</span>
-                    {isMe && (
-                      <span
-                        className="font-semibold text-[11px]"
-                        title={msg.status === 'R' ? 'Dibaca' : 'Terkirim'}
-                      >
-                        {msg.status === 'R' ? '✓✓' : '✓'}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Hover Action Pill */}
-                  {!msg.deletedForEveryone && (
-                    <div
-                      className={`absolute -top-3.5 ${
-                        isMe ? 'right-1' : 'left-1'
-                      } opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 backdrop-blur-md shadow-md border border-black/[0.08] rounded-full flex items-center px-1 py-0.5 z-10 text-[#3c3c43]`}
-                    >
-                      <button
-                        onClick={() => setReplyingTo(msg)}
-                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[10px]"
-                        title="Balas"
-                      >
-                        <i className="fa-solid fa-reply"></i>
-                      </button>
-
-                      <button
-                        onClick={() =>
-                          setActiveReactionTimestamp(
-                            activeReactionTimestamp === msg.timestamp ? null : msg.timestamp
-                          )
-                        }
-                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[10px]"
-                        title="Reaksi"
-                      >
-                        <i className="fa-regular fa-face-smile"></i>
-                      </button>
-
-                      {isMe && !msg.text.startsWith('[AUDIO]:') && !isLegacyImage && (
-                        <button
-                          onClick={() => {
-                            setEditingMessage(msg);
-                            setInputText(msg.text);
-                          }}
-                          className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[10px]"
-                          title="Edit"
-                        >
-                          <i className="fa-solid fa-pen"></i>
-                        </button>
+                      ) : (
+                        <p className="text-[14px] sm:text-[13.5px] whitespace-pre-wrap break-words leading-snug">
+                          {msg.text}
+                        </p>
                       )}
 
-                      <button
-                        onClick={() => onToggleStar(msg.timestamp)}
-                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[10px]"
-                        title="Bintang"
+                      <div
+                        className={`flex items-center justify-end gap-1.5 mt-1 text-[10px] font-mono tabular-nums select-none ${
+                          isMe ? 'text-white/75' : 'text-[#8e8e93]'
+                        }`}
                       >
-                        <i className={`fa-solid fa-star ${msg.isStarred ? 'text-[#ff9500]' : ''}`}></i>
-                      </button>
-
-                      <button
-                        onClick={() => setMessageToDelete(msg)}
-                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[#ff3b30] text-[10px]"
-                        title="Hapus"
-                      >
-                        <i className="fa-solid fa-trash-can"></i>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* iMessage Tapback Popover */}
-                  {activeReactionTimestamp === msg.timestamp && (
-                    <div
-                      className={`absolute -top-11 ${
-                        isMe ? 'right-0' : 'left-0'
-                      } bg-white/95 backdrop-blur-xl rounded-full shadow-lg border border-black/[0.08] px-2.5 py-1.5 flex items-center gap-2 z-30 animate-fade-in-slide`}
-                    >
-                      {['❤️', '👍', '😂', '☺️', '😮', '😢', '🔥'].map((emoji) => (
-                        <button
-                          key={emoji}
-                          onClick={() => {
-                            onToggleReaction(msg.timestamp, emoji);
-                            setActiveReactionTimestamp(null);
-                          }}
-                          className="text-base hover:scale-125 transition-transform"
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {msg.reactions && Object.keys(msg.reactions).length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {Object.entries(msg.reactions).map(([emoji, users]) => {
-                        if (!users || users.length === 0) return null;
-                        const isMine = users.includes(myPin);
-                        return (
-                          <button
-                            key={emoji}
-                            onClick={() => onToggleReaction(msg.timestamp, emoji)}
-                            className={`text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1 transition ${
-                              isMine
-                                ? 'bg-white text-[#1c1c1e] shadow-xs'
-                                : 'bg-white/80 text-[#3c3c43]'
+                        {msg.isStarred && (
+                          <i
+                            className={`fa-solid fa-star text-[9px] ${
+                              isMe ? 'text-white' : 'text-[#ff9500]'
                             }`}
+                          ></i>
+                        )}
+                        {msg.isEdited && <span className="italic font-sans text-[9px]">diedit</span>}
+                        <span>{msg.time}</span>
+                        {isMe && (
+                          <span
+                            className="font-semibold text-[11px] font-sans"
+                            title={msg.status === 'R' ? 'Dibaca' : 'Terkirim'}
                           >
-                            <span>{emoji}</span>
-                            <span className="font-semibold">{users.length}</span>
+                            {msg.status === 'R' ? '✓✓' : '✓'}
+                          </span>
+                        )}
+                      </div>
+
+                      {msg.reactions && Object.keys(msg.reactions).length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {Object.entries(msg.reactions).map(([emoji, users]) => {
+                            if (!users || users.length === 0) return null;
+                            const isMine = users.includes(myPin);
+                            return (
+                              <button
+                                key={emoji}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onToggleReaction(msg.timestamp, emoji);
+                                }}
+                                className={`text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1 transition ${
+                                  isMine
+                                    ? 'bg-white text-[#1c1c1e] shadow-xs font-semibold'
+                                    : 'bg-white/85 text-[#3c3c43]'
+                                }`}
+                              >
+                                <span>{emoji}</span>
+                                <span className="tabular-nums">{users.length}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Touch & Click Friendly iMessage Tapback + Action Menu */}
+                  {isActionOpen && !msg.deletedForEveryone && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="mt-1.5 bg-white/95 backdrop-blur-2xl rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.16)] border border-black/[0.08] p-2 z-30 animate-fade-in-slide space-y-1.5 max-w-[280px]"
+                    >
+                      {!sticker.isSticker && (
+                        <div className="flex items-center justify-between gap-1 px-1 pb-1.5 border-b border-black/[0.06]">
+                          {['❤️', '👍', '😂', '☺️', '😮', '😢', '🔥'].map((emoji) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() => {
+                                onToggleReaction(msg.timestamp, emoji);
+                                setSelectedActionTimestamp(null);
+                              }}
+                              className="w-7 h-7 rounded-full hover:bg-[#f2f2f7] active:scale-125 flex items-center justify-center text-base transition"
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => startReply(msg)}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                        >
+                          <i className="fa-solid fa-reply text-[#007aff]"></i>
+                          <span>Balas</span>
+                        </button>
+
+                        {!msg.text.startsWith('[AUDIO]:') && !isLegacyImage && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleCopyText(msg.text);
+                              setSelectedActionTimestamp(null);
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                          >
+                            <i className="fa-regular fa-copy text-[#8e8e93]"></i>
+                            <span>Salin</span>
                           </button>
-                        );
-                      })}
+                        )}
+
+                        {isMe && !msg.text.startsWith('[AUDIO]:') && !isLegacyImage && !sticker.isSticker && onEditMessage && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyingTo(null);
+                              setEditingMessage(msg);
+                              setInputText(msg.text);
+                              setSelectedActionTimestamp(null);
+                              setTimeout(() => inputRef.current?.focus(), 50);
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                          >
+                            <i className="fa-solid fa-pen text-[#5856d6]"></i>
+                            <span>Edit</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onToggleStar(msg.timestamp);
+                            setSelectedActionTimestamp(null);
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                        >
+                          <i className={`fa-solid fa-star ${msg.isStarred ? 'text-[#ff9500]' : 'text-[#8e8e93]'}`}></i>
+                          <span>Bintang</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMessageToDelete(msg);
+                            setSelectedActionTimestamp(null);
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#ff3b30]/10 hover:bg-[#ff3b30]/20 text-[11px] font-semibold text-[#ff3b30] flex items-center gap-1"
+                        >
+                          <i className="fa-regular fa-trash-can"></i>
+                          <span>Hapus</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
-              </div>
+              </React.Fragment>
             );
           })
         )}
-        <div ref={messagesEndRef} />
-      </div>
 
-      {/* Live Partner Typing */}
-      {isPartnerTyping && (
-        <div className="px-4 py-1.5 bg-white text-[#8e8e93] text-xs font-medium">
-          <span>{displayName} sedang mengetik...</span>
-        </div>
-      )}
+        {/* Authentic iMessage 3-Dot Typing Bubble */}
+        {isPartnerTyping && (
+          <div className="flex items-start pt-1">
+            <div className="modern-bubble-received px-4 py-2.5 inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8e8e93] animate-bounce [animation-delay:0ms]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8e8e93] animate-bounce [animation-delay:150ms]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8e8e93] animate-bounce [animation-delay:300ms]" />
+            </div>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
+
+        {showScrollBottom && (
+          <button
+            type="button"
+            onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            className="fixed bottom-20 right-4 w-10 h-10 rounded-full bg-white/95 backdrop-blur-md shadow-lg border border-black/[0.08] text-[#007aff] flex items-center justify-center z-20 cursor-pointer"
+            title="Ke pesan terbaru"
+          >
+            <i className="fa-solid fa-chevron-down text-xs"></i>
+          </button>
+        )}
+      </div>
 
       {/* Reply Banner */}
       {replyingTo && (
-        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between">
+        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between shrink-0">
           <div className="text-xs min-w-0">
             <div className="font-semibold text-[11px] text-[#007aff]">
               Membalas {replyingTo.sender === myPin ? 'Anda' : displayName}
             </div>
-            <div className="text-[#3c3c43] truncate text-[11px] mt-0.5">{replyingTo.text}</div>
+            <div className="text-[#3c3c43] truncate text-[11px] mt-0.5">
+              {replyingTo.text.startsWith('[AUDIO]:') ? 'Pesan Suara' : replyingTo.text}
+            </div>
           </div>
           <button
             onClick={() => setReplyingTo(null)}
@@ -757,7 +902,7 @@ export const ChatScreen: React.FC<Props> = ({
 
       {/* Edit Mode Banner */}
       {editingMessage && (
-        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between">
+        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between shrink-0">
           <div className="text-xs text-[#007aff] flex items-center gap-1.5 font-semibold">
             <i className="fa-solid fa-pen text-[10px]"></i>
             <span>Mengedit Pesan</span>
@@ -776,7 +921,7 @@ export const ChatScreen: React.FC<Props> = ({
 
       {/* Quick Replies Tray */}
       {showQuickReplies && (
-        <div className="px-3 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="px-3 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
           {QUICK_REPLIES.map((text) => (
             <button
               key={text}
@@ -784,7 +929,7 @@ export const ChatScreen: React.FC<Props> = ({
                 onSendMessage(text);
                 setShowQuickReplies(false);
               }}
-              className="px-3 py-1.5 bg-white hover:bg-[#e5e5ea] border border-black/[0.06] rounded-full text-xs text-[#1c1c1e] whitespace-nowrap transition"
+              className="px-3 py-1.5 bg-white hover:bg-[#e5e5ea] border border-black/[0.06] rounded-full text-xs text-[#1c1c1e] whitespace-nowrap transition shrink-0"
             >
               {text}
             </button>
@@ -806,7 +951,7 @@ export const ChatScreen: React.FC<Props> = ({
           <div className="flex-1 bg-[#f2f2f7] rounded-full px-4 py-1.5 flex items-center justify-between text-[#ff3b30]">
             <div className="flex items-center gap-2.5">
               <span className="font-semibold text-xs">Merekam...</span>
-              <span className="font-mono text-xs font-bold">
+              <span className="font-mono text-xs font-bold tabular-nums">
                 00:{recordSeconds.toString().padStart(2, '0')}
               </span>
             </div>
@@ -829,7 +974,6 @@ export const ChatScreen: React.FC<Props> = ({
           </div>
         ) : (
           <div className="relative flex items-center gap-2 w-full">
-            {/* iOS '+' Apps Button */}
             <div className="relative" ref={plusMenuRef}>
               <button
                 type="button"
@@ -883,7 +1027,6 @@ export const ChatScreen: React.FC<Props> = ({
               )}
             </div>
 
-            {/* Emoji Sticker Trigger */}
             <button
               type="button"
               onClick={() => setIsEmoticonOpen(!isEmoticonOpen)}
@@ -897,14 +1040,14 @@ export const ChatScreen: React.FC<Props> = ({
               <i className="fa-regular fa-face-smile text-lg"></i>
             </button>
 
-            {/* iMessage Pill Input */}
             <div className="flex-1 min-w-0 flex items-center bg-white border border-[#d1d1d6] focus-within:border-[#007aff] rounded-full pl-3.5 pr-1.5 py-1 transition">
               <input
+                ref={inputRef}
                 type="text"
                 value={inputText}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
-                placeholder="iMessage"
+                placeholder={replyingTo ? 'Tulis balasan...' : 'iMessage'}
                 className="flex-1 min-w-0 bg-transparent text-[14px] sm:text-xs text-[#1c1c1e] outline-none placeholder:text-[#8e8e93] py-1"
               />
 

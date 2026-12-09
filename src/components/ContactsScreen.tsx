@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Contact, Presence, Story, GroupRoom, Message } from '../types';
 import { StoriesDrawer } from './StoriesDrawer';
 import { parseEmojiSticker } from '../utils/emojiSticker';
+import { formatLastSeen } from '../utils/dateTime';
 
 interface Props {
   myPin?: string;
@@ -20,7 +21,7 @@ interface Props {
   onOpenAddModal: () => void;
   onOpenBroadcast: () => void;
   onOpenCreateGroup: () => void;
-  onOpenRandomChat?: () => void;
+  onOpenGlobal?: () => void;
   onOpenStoryModal?: () => void;
   onSelectContact: (contact: Contact) => void;
   onSelectGroup: (group: GroupRoom) => void;
@@ -53,7 +54,7 @@ export const ContactsScreen: React.FC<Props> = ({
   groups,
   onOpenAddModal,
   onOpenCreateGroup,
-  onOpenRandomChat,
+  onOpenGlobal,
   onOpenStoryModal,
   onSelectContact,
   onSelectGroup,
@@ -156,7 +157,7 @@ export const ContactsScreen: React.FC<Props> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari"
+            placeholder="Cari obrolan atau ID"
             className="w-full bg-[#767680]/[0.12] focus:bg-[#767680]/[0.08] pl-8 pr-8 py-2 rounded-xl text-[13px] text-[#1c1c1e] outline-none transition placeholder:text-[#8e8e93]"
           />
           {searchQuery && (
@@ -249,7 +250,7 @@ export const ContactsScreen: React.FC<Props> = ({
                       </h4>
                       <div className="flex items-center gap-1.5 shrink-0 ml-2">
                         {preview.lastMessage && (
-                          <span className="text-[11px] text-[#8e8e93]">
+                          <span className="text-[11px] text-[#8e8e93] font-mono tabular-nums">
                             {preview.lastMessage.time}
                           </span>
                         )}
@@ -261,11 +262,11 @@ export const ContactsScreen: React.FC<Props> = ({
                         {preview.lastMessage ? (
                           renderSnippet(preview.lastMessage)
                         ) : (
-                          <span>Belum ada obrolan</span>
+                          <span>{group.members.length} anggota</span>
                         )}
                       </p>
                       {preview.unreadCount > 0 && (
-                        <span className="bg-[#007aff] text-white font-semibold text-[11px] px-1.5 rounded-full min-w-[20px] text-center">
+                        <span className="bg-[#007aff] text-white font-semibold text-[11px] px-1.5 rounded-full min-w-[20px] text-center tabular-nums">
                           {preview.unreadCount}
                         </span>
                       )}
@@ -282,16 +283,26 @@ export const ContactsScreen: React.FC<Props> = ({
             <div className="w-14 h-14 rounded-full bg-[#f2f2f7] flex items-center justify-center text-[#8e8e93] mb-3">
               <i className="fa-regular fa-comment-dots text-2xl"></i>
             </div>
-            <h4 className="font-semibold text-sm text-[#1c1c1e]">Belum Ada Pesan</h4>
-            <p className="text-xs text-[#8e8e93] mt-1 max-w-[220px] leading-relaxed">
-              Tambahkan kontak dengan ID Lumo atau temui teman baru secara anonim.
+            <h4 className="font-semibold text-sm text-[#1c1c1e]">Belum Ada Percakapan</h4>
+            <p className="text-xs text-[#8e8e93] mt-1 max-w-[230px] leading-relaxed">
+              Tambahkan kontak dengan ID Lumo atau buka Ruang Publik untuk mengobrol dengan semua pengguna.
             </p>
-            <button
-              onClick={onOpenAddModal}
-              className="mt-4 min-h-[42px] px-5 py-2 bg-[#007aff] hover:bg-[#0066d6] text-white rounded-full text-xs font-semibold transition cursor-pointer"
-            >
-              + Pesan Baru
-            </button>
+            <div className="flex items-center gap-2 mt-4">
+              <button
+                onClick={onOpenAddModal}
+                className="min-h-[42px] px-5 py-2 bg-[#007aff] hover:bg-[#0066d6] text-white rounded-full text-xs font-semibold transition cursor-pointer"
+              >
+                + Pesan Baru
+              </button>
+              {onOpenGlobal && (
+                <button
+                  onClick={onOpenGlobal}
+                  className="min-h-[42px] px-4 py-2 bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] rounded-full text-xs font-semibold transition cursor-pointer"
+                >
+                  Ruang Publik
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           sortedContacts
@@ -321,12 +332,12 @@ export const ContactsScreen: React.FC<Props> = ({
                       {displayName.charAt(0).toUpperCase()}
                     </div>
 
-                    {contact.isOnline && (
-                      <span
-                        className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#34c759] border-2 border-white"
-                        title="Online"
-                      />
-                    )}
+                    <span
+                      className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
+                        contact.isOnline ? 'bg-[#34c759]' : 'bg-[#c7c7cc]'
+                      }`}
+                      title={contact.isOnline ? 'Online' : 'Offline'}
+                    />
                   </div>
 
                   <div className="flex-1 min-w-0">
@@ -338,10 +349,17 @@ export const ContactsScreen: React.FC<Props> = ({
                         <h4 className="font-semibold text-[14px] text-[#1c1c1e] truncate">
                           {displayName}
                         </h4>
+                        <span
+                          className={`text-[10px] font-medium shrink-0 ${
+                            contact.isOnline ? 'text-[#34c759]' : 'text-[#8e8e93]'
+                          }`}
+                        >
+                          · {contact.isOnline ? 'Online' : 'Offline'}
+                        </span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0 ml-2">
                         {preview.lastMessage && (
-                          <span className="text-[11px] text-[#8e8e93]">
+                          <span className="text-[11px] text-[#8e8e93] font-mono tabular-nums">
                             {preview.lastMessage.time}
                           </span>
                         )}
@@ -365,6 +383,8 @@ export const ContactsScreen: React.FC<Props> = ({
                         <span className="truncate">
                           {preview.lastMessage ? (
                             renderSnippet(preview.lastMessage)
+                          ) : contact.lastSeen ? (
+                            <span>Dilihat {formatLastSeen(contact.lastSeen)}</span>
                           ) : (
                             <span className="font-mono text-[11px]">ID: {contact.pin}</span>
                           )}
@@ -372,7 +392,7 @@ export const ContactsScreen: React.FC<Props> = ({
                       </div>
 
                       {preview.unreadCount > 0 && (
-                        <span className="bg-[#007aff] text-white font-semibold text-[11px] px-1.5 rounded-full min-w-[20px] text-center">
+                        <span className="bg-[#007aff] text-white font-semibold text-[11px] px-1.5 rounded-full min-w-[20px] text-center tabular-nums">
                           {preview.unreadCount}
                         </span>
                       )}
@@ -425,31 +445,31 @@ export const ContactsScreen: React.FC<Props> = ({
         </span>
       </div>
 
-      {/* Simple iOS Bottom Toolbar */}
+      {/* Clean iOS Bottom Toolbar (Grup · Ruang Publik · Tambah) */}
       <div className="px-3 pt-2 pb-safe border-t border-black/[0.06] bg-white/95 backdrop-blur-xl flex items-center gap-2 shrink-0">
         <button
           onClick={onOpenCreateGroup}
-          className="min-h-[42px] px-3.5 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] text-xs font-semibold transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+          className="min-h-[44px] px-3.5 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] text-xs font-semibold transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
           title="Buat Grup Baru"
         >
           <i className="fa-solid fa-users text-[#007aff] text-xs"></i>
           <span>Grup</span>
         </button>
 
-        {onOpenRandomChat && (
+        {onOpenGlobal && (
           <button
-            onClick={onOpenRandomChat}
-            className="flex-1 min-h-[42px] px-3 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-            title="Teman Random"
+            onClick={onOpenGlobal}
+            className="flex-1 min-h-[44px] px-3 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            title="Chat Publik"
           >
-            <i className="fa-solid fa-shuffle text-[#007aff] text-xs"></i>
-            <span>Teman Random</span>
+            <i className="fa-solid fa-earth-asia text-[#007aff] text-xs"></i>
+            <span>Chat Publik</span>
           </button>
         )}
 
         <button
           onClick={onOpenAddModal}
-          className="min-h-[42px] px-4 rounded-full bg-[#007aff] hover:bg-[#0066d6] text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+          className="min-h-[44px] px-4 rounded-full bg-[#007aff] hover:bg-[#0066d6] text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
           title="Tambah Kontak"
         >
           <i className="fa-solid fa-plus text-xs"></i>

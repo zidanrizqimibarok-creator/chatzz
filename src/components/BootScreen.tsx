@@ -3,17 +3,18 @@ import { LumoLogo } from './LumoLogo';
 
 interface Props {
   onComplete: () => void;
+  onUserInteraction?: () => void;
   statusText?: string;
 }
 
 const BOOT_STEPS = [
   'Menyiapkan ruang obrolan...',
   'Memuat brankas lokal...',
-  'Menyinkronkan kontak...',
+  'Menyinkronkan koneksi...',
   'Siap digunakan',
 ];
 
-export const BootScreen: React.FC<Props> = ({ onComplete }) => {
+export const BootScreen: React.FC<Props> = ({ onComplete, onUserInteraction }) => {
   const [progress, setProgress] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
@@ -27,8 +28,8 @@ export const BootScreen: React.FC<Props> = ({ onComplete }) => {
           setStepIndex(BOOT_STEPS.length - 1);
           setTimeout(() => {
             setIsFading(true);
-            setTimeout(onComplete, 340);
-          }, 140);
+            setTimeout(onComplete, 280);
+          }, 120);
           return 100;
         }
 
@@ -39,14 +40,15 @@ export const BootScreen: React.FC<Props> = ({ onComplete }) => {
         setStepIndex(calculatedIndex);
         return next;
       });
-    }, 100);
+    }, 95);
 
     return () => clearInterval(interval);
   }, [onComplete]);
 
   return (
     <div
-      className={`absolute inset-0 bg-white z-50 flex flex-col items-center justify-center p-8 text-[#1c1c1e] transition-opacity duration-300 select-none ${
+      onClick={() => onUserInteraction?.()}
+      className={`fixed inset-0 w-screen h-[100dvh] bg-white z-50 flex flex-col items-center justify-center p-8 text-[#1c1c1e] transition-opacity duration-300 select-none ${
         isFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >

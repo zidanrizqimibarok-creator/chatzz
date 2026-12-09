@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { GroupRoom, Contact, Message } from '../types';
+import { GroupRoom, Contact, Message, MessageReply } from '../types';
 import { EmoticonPicker } from './EmoticonPicker';
-import { ReactionPicker } from './ReactionPicker';
 import { WallpaperModal, WALLPAPER_PRESETS } from './Modals/WallpaperModal';
 import { DeleteMessageModal } from './Modals/DeleteMessageModal';
 import { GroupInfoModal } from './Modals/GroupInfoModal';
 import { EmojiSticker } from './EmojiSticker';
 import { parseEmojiSticker } from '../utils/emojiSticker';
+import { formatClockTime, formatDayHeader, shouldShowTimeSeparator } from '../utils/dateTime';
 
 interface Props {
   myPin: string;
@@ -14,12 +14,15 @@ interface Props {
   group: GroupRoom;
   contacts: Contact[];
   messages: Message[];
+  onlinePeers?: Record<string, { name?: string; status: string; lastSeen: number }>;
   onBack: () => void;
-  onSendMessage: (text: string, caption?: string) => void;
+  onSendMessage: (text: string, caption?: string, replyTo?: MessageReply) => void;
+  onEditMessage?: (timestamp: number, newText: string) => void;
   onSendPing: () => void;
   onToggleStar: (timestamp: number) => void;
   onToggleReaction: (timestamp: number, emoji: string) => void;
   onDeleteMessageForMe: (timestamp: number) => void;
+  onDeleteMessageForEveryone?: (timestamp: number) => void;
   onClearGroupHistory: () => void;
   onUpdateGroupName: (groupId: string, newName: string) => void;
   onAddMembers: (groupId: string, newPins: string[]) => void;
@@ -62,12 +65,15 @@ export const GroupChatScreen: React.FC<Props> = ({
   group,
   contacts,
   messages,
+  onlinePeers = {},
   onBack,
   onSendMessage,
+  onEditMessage,
   onSendPing,
   onToggleStar,
   onToggleReaction,
   onDeleteMessageForMe,
+  onDeleteMessageForEveryone,
   onUpdateGroupName,
   onAddMembers,
   onRemoveMember,
@@ -82,6 +88,13 @@ export const GroupChatScreen: React.FC<Props> = ({
   const [showSearch, setShowSearch] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
   const [showPlusMenu, setShowPlusMenu] = useState(false);
+  const [clockText, setClockText] = useState(() => formatClockTime(Date.now()));
+
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null);
+  const [selectedActionTs, setSelectedActionTs] = useState<number | null>(null);
+  const [highlightedTs, setHighlightedTs] = useState<number | null>(null);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
 
   const [wallpaperId, setWallpaperId] = useState<string>(() => {
     return (
@@ -93,7 +106,6 @@ export const GroupChatScreen: React.FC<Props> = ({
   const [isWallpaperModalOpen, setIsWallpaperModalOpen] = useState(false);
   const [isGroupInfoOpen, setIsGroupInfoOpen] = useState(false);
   const [messageToDelete, setMessageToDelete] = useState<Message | null>(null);
-  const [activeReactionTimestamp, setActiveReactionTimestamp] = useState<number | null>(null);
 
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -106,20 +118,27 @@ export const GroupChatScreen: React.FC<Props> = ({
   const activeAudioInstanceRef = useRef<HTMLAudioElement | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const plusMenuRef = useRef<HTMLDivElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
+  const messageRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   const activeWallpaper =
     WALLPAPER_PRESETS.find((wp) => wp.id === wallpaperId) || WALLPAPER_PRESETS[0];
 
-  const handleSelectWallpaper = (newWpId: string) => {
-    setWallpaperId(newWpId);
-    localStorage.setItem(`chatzz_wallpaper_${group.id}`, newWpId);
-    onShowToast('Latar Diperbarui', 'Latar belakang grup berhasil diubah.');
-  };
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setClockText(formatClockTime(Date.now()));
+    }, 15000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (!showScrollBottom) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages.length, showScrollBottom]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -143,16 +162,89 @@ export const GroupChatScreen: React.FC<Props> = ({
     };
   }, []);
 
+  const handleScroll = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollBottom(distanceFromBottom > 180);
+  };
+
+  const scrollToMessage = (ts?: number) => {
+    if (!ts) return;
+    const node = messageRefs.current[ts];
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHighlightedTs(ts);
+      setTimeout(() => setHighlightedTs(null), 1500);
+    }
+  };
+
+  const handleSelectWallpaper = (newWpId: string) => {
+    setWallpaperId(newWpId);
+    localStorage.setItem(`chatzz_wallpaper_${group.id}`, newWpId);
+    onShowToast('Latar Diperbarui', 'Latar belakang grup berhasil diubah.');
+  };
+
+  const getMemberDisplayName = (pin: string, senderName?: string) => {
+    if (pin === myPin) return 'Kamu';
+    const c = contacts.find((contact) => contact.pin === pin);
+    if (c) return c.customNickname || c.name;
+    if (senderName) return senderName;
+    return `User ${pin.substring(2, 6)}`;
+  };
+
+  const startReply = (msg: Message) => {
+    setEditingMessage(null);
+    setReplyingTo(msg);
+    setSelectedActionTs(null);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
+  const handleCopyText = (text: string) => {
+    navigator.clipboard?.writeText(text).then(() => {
+      onShowToast('Disalin', 'Teks pesan disalin.');
+    });
+  };
+
   const handleSend = () => {
     const trimmed = inputText.trim();
     if (!trimmed) return;
-    onSendMessage(trimmed);
+
+    if (editingMessage && onEditMessage) {
+      onEditMessage(editingMessage.timestamp, trimmed);
+      setEditingMessage(null);
+      setInputText('');
+      return;
+    }
+
+    const replyPayload: MessageReply | undefined = replyingTo
+      ? {
+          text: replyingTo.text.startsWith('[AUDIO]:') ? 'Pesan Suara' : replyingTo.text,
+          sender: replyingTo.sender,
+          senderName: getMemberDisplayName(replyingTo.sender, replyingTo.senderName),
+          timestamp: replyingTo.timestamp,
+        }
+      : undefined;
+
+    onSendMessage(trimmed, undefined, replyPayload);
     setInputText('');
+    setReplyingTo(null);
     setIsEmoticonOpen(false);
+    setSelectedActionTs(null);
   };
 
   const handleSendSticker = (emoji: string) => {
-    onSendMessage(emoji);
+    const replyPayload: MessageReply | undefined = replyingTo
+      ? {
+          text: replyingTo.text.startsWith('[AUDIO]:') ? 'Pesan Suara' : replyingTo.text,
+          sender: replyingTo.sender,
+          senderName: getMemberDisplayName(replyingTo.sender, replyingTo.senderName),
+          timestamp: replyingTo.timestamp,
+        }
+      : undefined;
+
+    onSendMessage(emoji, undefined, replyPayload);
+    setReplyingTo(null);
     setIsEmoticonOpen(false);
   };
 
@@ -267,22 +359,25 @@ export const GroupChatScreen: React.FC<Props> = ({
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  const getMemberDisplayName = (pin: string, senderName?: string) => {
-    if (pin === myPin) return 'Kamu';
-    const c = contacts.find((contact) => contact.pin === pin);
-    if (c) return c.customNickname || c.name;
-    if (senderName) return senderName;
-    return `User ${pin.substring(2, 6)}`;
-  };
+  const onlineMembersCount = group.members.filter((pin) => {
+    if (pin === myPin) return true;
+    const peer = onlinePeers[pin];
+    if (peer) return peer.status === 'online';
+    const c = contacts.find((ct) => ct.pin === pin);
+    return !!c?.isOnline;
+  }).length;
 
   return (
-    <div className="absolute inset-0 bg-white flex flex-col z-20 select-none">
+    <div
+      className="absolute inset-0 bg-white flex flex-col z-20 select-none"
+      onClick={() => selectedActionTs && setSelectedActionTs(null)}
+    >
       {/* Frosted iMessage Group Header */}
       <div className="h-14 bg-white/90 backdrop-blur-xl border-b border-black/[0.08] px-2.5 sm:px-3.5 flex items-center justify-between z-20 shrink-0">
         <div className="flex items-center gap-2 overflow-hidden">
           <button
             onClick={onBack}
-            className="min-h-[40px] px-2 rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center gap-1 transition shrink-0 cursor-pointer"
+            className="min-h-[44px] px-2 rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center gap-1 transition shrink-0 cursor-pointer"
             title="Kembali"
           >
             <i className="fa-solid fa-chevron-left text-sm"></i>
@@ -301,8 +396,14 @@ export const GroupChatScreen: React.FC<Props> = ({
               <h3 className="font-semibold text-[14px] leading-tight truncate text-[#1c1c1e]">
                 {group.name}
               </h3>
-              <p className="text-[11px] text-[#8e8e93] truncate">
-                {group.members.length} anggota
+              <p className="text-[11px] text-[#8e8e93] truncate flex items-center gap-1.5">
+                <span className="tabular-nums">{group.members.length} anggota</span>
+                <span className="text-[#c7c7cc]" aria-hidden="true">·</span>
+                <span className="text-[#34c759] font-semibold tabular-nums">
+                  {onlineMembersCount} online
+                </span>
+                <span className="text-[#c7c7cc] hidden sm:inline" aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums hidden sm:inline">{clockText}</span>
               </p>
             </div>
           </div>
@@ -359,7 +460,12 @@ export const GroupChatScreen: React.FC<Props> = ({
       )}
 
       {/* Messages Flow */}
-      <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2" style={activeWallpaper.style}>
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2 relative"
+        style={activeWallpaper.style}
+      >
         {filteredMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-4">
             <p className="text-xs font-medium text-[#8e8e93] bg-[#f2f2f7]/90 px-4 py-2 rounded-full">
@@ -374,176 +480,361 @@ export const GroupChatScreen: React.FC<Props> = ({
             const audioSrc = isAudio ? msg.text.substring(8) : '';
             const memberColor = getMemberColorClass(msg.sender);
             const senderDisplayName = getMemberDisplayName(msg.sender, msg.senderName);
-            const sticker = parseEmojiSticker(msg.text);
-
-            if (sticker.isSticker) {
-              return (
-                <div
-                  key={msg.timestamp || index}
-                  className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}
-                >
-                  {!isMe && (
-                    <span className={`text-[11px] font-semibold ml-1 mb-0.5 ${memberColor}`}>
-                      {senderDisplayName}
-                    </span>
-                  )}
-                  <EmojiSticker emojis={sticker.emojis} align={isMe ? 'right' : 'left'} />
-                  <span className="text-[10px] text-[#8e8e93] px-1">
-                    {msg.time}
-                  </span>
-                </div>
-              );
-            }
+            const sticker = !msg.deletedForEveryone
+              ? parseEmojiSticker(msg.text)
+              : { isSticker: false, emojis: [], count: 0 };
+            const prevMsg = index > 0 ? filteredMessages[index - 1] : undefined;
+            const showDateDivider = shouldShowTimeSeparator(prevMsg?.timestamp, msg.timestamp);
+            const isActionOpen = selectedActionTs === msg.timestamp;
+            const isHighlighted = highlightedTs === msg.timestamp;
 
             return (
-              <div
-                key={msg.timestamp || index}
-                className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}
-              >
-                {!isMe && (
-                  <span className={`text-[11px] font-semibold ml-2 mb-0.5 ${memberColor}`}>
-                    {senderDisplayName}
-                  </span>
+              <React.Fragment key={msg.timestamp || index}>
+                {showDateDivider && (
+                  <div className="flex justify-center py-1.5">
+                    <span className="text-[11px] font-medium text-[#8e8e93] tabular-nums bg-white/75 backdrop-blur-sm px-2.5 py-0.5 rounded-full">
+                      {formatDayHeader(msg.timestamp)}
+                    </span>
+                  </div>
                 )}
 
                 <div
-                  className={`relative max-w-[80%] sm:max-w-[68%] px-3.5 py-2 ${
-                    isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
-                  }`}
+                  ref={(el) => {
+                    messageRefs.current[msg.timestamp] = el;
+                  }}
+                  onTouchStart={(e) => {
+                    touchStartXRef.current = e.touches[0].clientX;
+                  }}
+                  onTouchEnd={(e) => {
+                    if (touchStartXRef.current !== null) {
+                      const dx = e.changedTouches[0].clientX - touchStartXRef.current;
+                      if (dx > 55 && !msg.deletedForEveryone) {
+                        startReply(msg);
+                      }
+                      touchStartXRef.current = null;
+                    }
+                  }}
+                  className={`flex flex-col transition-colors rounded-2xl ${
+                    isMe ? 'items-end' : 'items-start'
+                  } group ${isHighlighted ? 'bg-[#007aff]/10 p-1 -m-1' : ''}`}
                 >
-                  {msg.isPing && (
-                    <div
-                      className={`flex items-center gap-1.5 font-extrabold text-sm tracking-wide mb-0.5 ${
-                        isMe ? 'text-white' : 'text-[#ff3b30]'
-                      }`}
-                    >
-                      <i className="fa-solid fa-bell"></i>
-                      <span>PING!</span>
-                    </div>
-                  )}
-
-                  {isLegacyImage && (
-                    <span className={`italic text-xs flex items-center gap-1.5 ${isMe ? 'text-white/80' : 'text-[#8e8e93]'}`}>
-                      <i className="fa-regular fa-image text-[11px]"></i> Media foto
+                  {!isMe && (
+                    <span className={`text-[11px] font-semibold ml-2 mb-0.5 ${memberColor}`}>
+                      {senderDisplayName}
                     </span>
                   )}
 
-                  {isAudio && (
-                    <div className="flex items-center gap-2.5 py-0.5 pr-1 min-w-[170px]">
-                      <button
-                        onClick={() => handlePlayAudio(msg.timestamp, audioSrc)}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition ${
-                          isMe ? 'bg-white text-[#007aff]' : 'bg-[#007aff] text-white'
-                        }`}
-                      >
-                        <i
-                          className={`fa-solid ${
-                            playingAudioTimestamp === msg.timestamp ? 'fa-pause' : 'fa-play'
-                          }`}
-                        ></i>
-                      </button>
-                      <span className={`text-[11px] ${isMe ? 'text-white/85' : 'text-[#8e8e93]'}`}>
-                        Pesan Suara
+                  {sticker.isSticker ? (
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedActionTs(isActionOpen ? null : msg.timestamp);
+                      }}
+                      className={`flex flex-col cursor-pointer ${
+                        isMe ? 'items-end' : 'items-start'
+                      }`}
+                    >
+                      {msg.replyTo && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            scrollToMessage(msg.replyTo?.timestamp);
+                          }}
+                          className="mb-1 px-3 py-1.5 rounded-2xl bg-[#f2f2f7] text-left text-xs max-w-[72%]"
+                        >
+                          <div className="font-semibold text-[11px] text-[#007aff]">
+                            ↩ {msg.replyTo.senderName || msg.replyTo.sender}
+                          </div>
+                          <div className="text-[11px] text-[#3c3c43] truncate">
+                            {msg.replyTo.text}
+                          </div>
+                        </button>
+                      )}
+                      <EmojiSticker emojis={sticker.emojis} align={isMe ? 'right' : 'left'} />
+                      <span className="text-[10px] text-[#8e8e93] font-mono tabular-nums px-1">
+                        {msg.time}
                       </span>
                     </div>
-                  )}
-
-                  {!isLegacyImage && !isAudio && !msg.isPing && (
-                    <p className="text-[14px] sm:text-[13.5px] break-words leading-snug">{msg.text}</p>
-                  )}
-
-                  <div
-                    className={`flex items-center justify-end gap-1.5 mt-1 text-[10px] ${
-                      isMe ? 'text-white/75' : 'text-[#8e8e93]'
-                    }`}
-                  >
-                    {msg.isStarred && (
-                      <i className={`fa-solid fa-star text-[9px] ${isMe ? 'text-white' : 'text-[#ff9500]'}`}></i>
-                    )}
-                    <span>{msg.time}</span>
-                    {isMe && (
-                      <span className="font-semibold">
-                        {msg.status === 'R' ? '✓✓' : '✓'}
-                      </span>
-                    )}
-                  </div>
-
-                  {msg.reactions && Object.keys(msg.reactions).length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {Object.entries(msg.reactions).map(([emoji, users]) => {
-                        if (users.length === 0) return null;
-                        const hasReacted = users.includes(myPin);
-                        return (
-                          <button
-                            key={emoji}
-                            onClick={() => onToggleReaction(msg.timestamp, emoji)}
-                            className={`px-2 py-0.5 rounded-full text-[10px] flex items-center gap-1 transition ${
-                              hasReacted
-                                ? 'bg-white text-[#1c1c1e] font-semibold shadow-xs'
-                                : 'bg-white/80 text-[#3c3c43]'
+                  ) : (
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!msg.deletedForEveryone) {
+                          setSelectedActionTs(isActionOpen ? null : msg.timestamp);
+                        }
+                      }}
+                      className={`relative max-w-[80%] sm:max-w-[68%] px-3.5 py-2 cursor-pointer ${
+                        isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
+                      }`}
+                    >
+                      {msg.replyTo && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            scrollToMessage(msg.replyTo?.timestamp);
+                          }}
+                          className={`w-full mb-1.5 px-2.5 py-1.5 rounded-xl text-left text-xs block transition ${
+                            isMe
+                              ? 'bg-white/15 hover:bg-white/25 text-white'
+                              : 'bg-black/[0.06] hover:bg-black/[0.1] text-[#1c1c1e]'
+                          }`}
+                        >
+                          <div
+                            className={`font-semibold text-[10px] leading-tight ${
+                              isMe ? 'text-white/95' : 'text-[#007aff]'
                             }`}
                           >
-                            <span>{emoji}</span>
-                            <span>{users.length}</span>
+                            ↩ {msg.replyTo.senderName || msg.replyTo.sender}
+                          </div>
+                          <div className="text-[11px] truncate opacity-85 mt-0.5">
+                            {msg.replyTo.text}
+                          </div>
+                        </button>
+                      )}
+
+                      {msg.deletedForEveryone ? (
+                        <span
+                          className={`italic text-xs flex items-center gap-1.5 ${
+                            isMe ? 'text-white/75' : 'text-[#8e8e93]'
+                          }`}
+                        >
+                          <i className="fa-solid fa-ban text-[11px]"></i> Pesan ditarik.
+                        </span>
+                      ) : msg.isPing ? (
+                        <div
+                          className={`flex items-center gap-1.5 font-extrabold text-sm tracking-wide mb-0.5 ${
+                            isMe ? 'text-white' : 'text-[#ff3b30]'
+                          }`}
+                        >
+                          <i className="fa-solid fa-bell"></i>
+                          <span>PING!</span>
+                        </div>
+                      ) : isLegacyImage ? (
+                        <span
+                          className={`italic text-xs flex items-center gap-1.5 ${
+                            isMe ? 'text-white/80' : 'text-[#8e8e93]'
+                          }`}
+                        >
+                          <i className="fa-regular fa-image text-[11px]"></i> Media foto
+                        </span>
+                      ) : isAudio ? (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center gap-2.5 py-0.5 pr-1 min-w-[170px]"
+                        >
+                          <button
+                            onClick={() => handlePlayAudio(msg.timestamp, audioSrc)}
+                            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition ${
+                              isMe ? 'bg-white text-[#007aff]' : 'bg-[#007aff] text-white'
+                            }`}
+                          >
+                            <i
+                              className={`fa-solid ${
+                                playingAudioTimestamp === msg.timestamp ? 'fa-pause' : 'fa-play'
+                              }`}
+                            ></i>
                           </button>
-                        );
-                      })}
+                          <span className={`text-[11px] ${isMe ? 'text-white/85' : 'text-[#8e8e93]'}`}>
+                            Pesan Suara
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="text-[14px] sm:text-[13.5px] whitespace-pre-wrap break-words leading-snug">
+                          {msg.text}
+                        </p>
+                      )}
+
+                      <div
+                        className={`flex items-center justify-end gap-1.5 mt-1 text-[10px] font-mono tabular-nums ${
+                          isMe ? 'text-white/75' : 'text-[#8e8e93]'
+                        }`}
+                      >
+                        {msg.isStarred && (
+                          <i className={`fa-solid fa-star text-[9px] ${isMe ? 'text-white' : 'text-[#ff9500]'}`}></i>
+                        )}
+                        {msg.isEdited && <span className="italic font-sans text-[9px]">diedit</span>}
+                        <span>{msg.time}</span>
+                        {isMe && (
+                          <span className="font-semibold font-sans">
+                            {msg.status === 'R' ? '✓✓' : '✓'}
+                          </span>
+                        )}
+                      </div>
+
+                      {msg.reactions && Object.keys(msg.reactions).length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {Object.entries(msg.reactions).map(([emoji, users]) => {
+                            if (users.length === 0) return null;
+                            const hasReacted = users.includes(myPin);
+                            return (
+                              <button
+                                key={emoji}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onToggleReaction(msg.timestamp, emoji);
+                                }}
+                                className={`px-2 py-0.5 rounded-full text-[10px] flex items-center gap-1 transition ${
+                                  hasReacted
+                                    ? 'bg-white text-[#1c1c1e] font-semibold shadow-xs'
+                                    : 'bg-white/80 text-[#3c3c43]'
+                                }`}
+                              >
+                                <span>{emoji}</span>
+                                <span className="tabular-nums">{users.length}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  <div
-                    className={`absolute -top-3.5 ${
-                      isMe ? 'right-1' : 'left-1'
-                    } hidden group-hover:flex items-center gap-0.5 bg-white/95 backdrop-blur-md border border-black/[0.08] rounded-full px-1.5 py-0.5 shadow-md z-10 text-[10px] text-[#3c3c43]`}
-                  >
-                    <button
-                      onClick={() =>
-                        setActiveReactionTimestamp(
-                          activeReactionTimestamp === msg.timestamp ? null : msg.timestamp
-                        )
-                      }
-                      className="p-1 hover:bg-[#f2f2f7] rounded-full"
+                  {/* Touch & Click Friendly Group Action Bar */}
+                  {isActionOpen && !msg.deletedForEveryone && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="mt-1.5 bg-white/95 backdrop-blur-2xl rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.16)] border border-black/[0.08] p-2 z-30 animate-fade-in-slide space-y-1.5 max-w-[280px]"
                     >
-                      <i className="fa-regular fa-face-smile"></i>
-                    </button>
-                    <button
-                      onClick={() => onToggleStar(msg.timestamp)}
-                      className="p-1 hover:bg-[#f2f2f7] rounded-full"
-                    >
-                      <i
-                        className={`fa-solid fa-star ${
-                          msg.isStarred ? 'text-[#ff9500]' : 'text-[#c7c7cc]'
-                        }`}
-                      ></i>
-                    </button>
-                    <button
-                      onClick={() => setMessageToDelete(msg)}
-                      className="text-[#ff3b30] p-1 hover:bg-[#f2f2f7] rounded-full"
-                    >
-                      <i className="fa-solid fa-trash text-[9px]"></i>
-                    </button>
-                  </div>
+                      {!sticker.isSticker && (
+                        <div className="flex items-center justify-between gap-1 px-1 pb-1.5 border-b border-black/[0.06]">
+                          {['❤️', '👍', '😂', '☺️', '😮', '😢', '🔥'].map((emoji) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() => {
+                                onToggleReaction(msg.timestamp, emoji);
+                                setSelectedActionTs(null);
+                              }}
+                              className="w-7 h-7 rounded-full hover:bg-[#f2f2f7] active:scale-125 flex items-center justify-center text-base transition"
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
-                  {activeReactionTimestamp === msg.timestamp && (
-                    <div className="absolute top-0 right-0 z-30">
-                      <ReactionPicker
-                        isOpen={activeReactionTimestamp === msg.timestamp}
-                        onSelect={(emoji: string) => {
-                          onToggleReaction(msg.timestamp, emoji);
-                          setActiveReactionTimestamp(null);
-                        }}
-                        onClose={() => setActiveReactionTimestamp(null)}
-                        isMe={isMe}
-                      />
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => startReply(msg)}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                        >
+                          <i className="fa-solid fa-reply text-[#007aff]"></i>
+                          <span>Balas</span>
+                        </button>
+                        {!isAudio && !isLegacyImage && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleCopyText(msg.text);
+                              setSelectedActionTs(null);
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                          >
+                            <i className="fa-regular fa-copy text-[#8e8e93]"></i>
+                            <span>Salin</span>
+                          </button>
+                        )}
+                        {isMe && !isAudio && !isLegacyImage && !sticker.isSticker && onEditMessage && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyingTo(null);
+                              setEditingMessage(msg);
+                              setInputText(msg.text);
+                              setSelectedActionTs(null);
+                              setTimeout(() => inputRef.current?.focus(), 50);
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                          >
+                            <i className="fa-solid fa-pen text-[#5856d6]"></i>
+                            <span>Edit</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onToggleStar(msg.timestamp);
+                            setSelectedActionTs(null);
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[11px] font-semibold text-[#1c1c1e] flex items-center gap-1"
+                        >
+                          <i className={`fa-solid fa-star ${msg.isStarred ? 'text-[#ff9500]' : 'text-[#8e8e93]'}`}></i>
+                          <span>Bintang</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMessageToDelete(msg);
+                            setSelectedActionTs(null);
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#ff3b30]/10 hover:bg-[#ff3b30]/20 text-[11px] font-semibold text-[#ff3b30] flex items-center gap-1"
+                        >
+                          <i className="fa-regular fa-trash-can"></i>
+                          <span>Hapus</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
-              </div>
+              </React.Fragment>
             );
           })
         )}
         <div ref={messagesEndRef} />
+
+        {showScrollBottom && (
+          <button
+            type="button"
+            onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            className="fixed bottom-20 right-4 w-10 h-10 rounded-full bg-white/95 backdrop-blur-md shadow-lg border border-black/[0.08] text-[#007aff] flex items-center justify-center z-20 cursor-pointer"
+            title="Ke pesan terbaru"
+          >
+            <i className="fa-solid fa-chevron-down text-xs"></i>
+          </button>
+        )}
       </div>
+
+      {/* Reply Banner */}
+      {replyingTo && (
+        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between shrink-0">
+          <div className="text-xs min-w-0">
+            <div className="font-semibold text-[11px] text-[#007aff]">
+              Membalas {getMemberDisplayName(replyingTo.sender, replyingTo.senderName)}
+            </div>
+            <div className="text-[#3c3c43] truncate text-[11px] mt-0.5">
+              {replyingTo.text.startsWith('[AUDIO]:') ? 'Pesan Suara' : replyingTo.text}
+            </div>
+          </div>
+          <button
+            onClick={() => setReplyingTo(null)}
+            className="w-7 h-7 rounded-full hover:bg-black/5 text-[#8e8e93] flex items-center justify-center text-sm font-bold ml-2"
+          >
+            &times;
+          </button>
+        </div>
+      )}
+
+      {/* Edit Mode Banner */}
+      {editingMessage && (
+        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between shrink-0">
+          <div className="text-xs text-[#007aff] flex items-center gap-1.5 font-semibold">
+            <i className="fa-solid fa-pen text-[10px]"></i>
+            <span>Mengedit Pesan Grup</span>
+          </div>
+          <button
+            onClick={() => {
+              setEditingMessage(null);
+              setInputText('');
+            }}
+            className="text-xs text-[#007aff] font-semibold"
+          >
+            Batal
+          </button>
+        </div>
+      )}
 
       {showQuickReplies && (
         <div className="bg-[#f2f2f7] px-3 py-2 border-t border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
@@ -575,7 +866,7 @@ export const GroupChatScreen: React.FC<Props> = ({
           <div className="flex-1 bg-[#f2f2f7] rounded-full px-4 py-1.5 flex items-center justify-between text-[#ff3b30]">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold">Merekam...</span>
-              <span className="font-mono text-xs font-bold">{formatRecordTime(recordSeconds)}</span>
+              <span className="font-mono text-xs font-bold tabular-nums">{formatRecordTime(recordSeconds)}</span>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -650,11 +941,12 @@ export const GroupChatScreen: React.FC<Props> = ({
 
             <div className="flex-1 min-w-0 flex items-center bg-white border border-[#d1d1d6] focus-within:border-[#007aff] rounded-full pl-3.5 pr-1.5 py-1 transition">
               <input
+                ref={inputRef}
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="iMessage Grup"
+                placeholder={replyingTo ? 'Tulis balasan grup...' : 'iMessage Grup'}
                 className="flex-1 min-w-0 bg-transparent text-[14px] sm:text-xs text-[#1c1c1e] outline-none placeholder:text-[#8e8e93] py-1"
               />
 
@@ -722,7 +1014,11 @@ export const GroupChatScreen: React.FC<Props> = ({
         }}
         onDeleteForEveryone={() => {
           if (messageToDelete) {
-            onDeleteMessageForMe(messageToDelete.timestamp);
+            if (onDeleteMessageForEveryone) {
+              onDeleteMessageForEveryone(messageToDelete.timestamp);
+            } else {
+              onDeleteMessageForMe(messageToDelete.timestamp);
+            }
             setMessageToDelete(null);
           }
         }}

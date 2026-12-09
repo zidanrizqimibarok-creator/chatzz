@@ -43,6 +43,7 @@ export interface MessageReply {
   sender: string;
   senderName?: string;
   timestamp?: number;
+  id?: string;
 }
 
 export interface Message {
@@ -64,6 +65,19 @@ export interface Message {
   deletedForEveryone?: boolean;
   reactions?: Record<string, string[]>; // emoji -> array of user PINs
   status: 'S' | 'R' | 'NS'; // S = Sent, R = Read, NS = Not Sent
+}
+
+export interface GlobalMessage {
+  id: string;
+  senderPin: string;
+  senderName: string;
+  text: string;
+  time: string;
+  timestamp: number;
+  replyTo?: MessageReply;
+  reactions?: Record<string, string[]>;
+  isEdited?: boolean;
+  editedAt?: number;
 }
 
 export interface GroupRoom {
@@ -89,16 +103,6 @@ export interface Story {
   expiresAt: number;
   views?: number;
   excludedPins?: string[]; // Contacts who cannot view this story
-}
-
-export interface RandomChatMessage {
-  id: string;
-  senderPin: string;
-  senderAlias: string;
-  text: string;
-  time: string;
-  timestamp: number;
-  isSystem?: boolean;
 }
 
 export interface ScheduledMessage {
