@@ -1,4 +1,4 @@
-name: Build Chatzz Web and APK
+name: Build Lumo Web and APK
 
 on:
   push:
@@ -45,5 +45,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Chatzz-APK
+          name: Lumo-APK
           path: android/app/build/outputs/apk/debug/*.apk
