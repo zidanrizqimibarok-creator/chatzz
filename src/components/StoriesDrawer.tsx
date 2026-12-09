@@ -61,8 +61,8 @@ export const StoriesDrawer: React.FC<Props> = ({
           className="flex flex-col items-center cursor-pointer py-1 mb-3"
           title="Geser atau klik untuk kembali ke obrolan"
         >
-          <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mb-2"></div>
-          <span className="text-[11px] text-[#8e8e93] font-medium flex items-center gap-1.5">
+          <div className="w-10 h-1.5 bg-slate-400/30 rounded-full mb-2"></div>
+          <span className="text-[11px] opacity-65 font-medium flex items-center gap-1.5">
             <i className="fa-solid fa-chevron-down text-[10px]"></i>
             <span>Geser ke bawah untuk kembali</span>
           </span>
@@ -71,12 +71,12 @@ export const StoriesDrawer: React.FC<Props> = ({
         {/* Header */}
         <div className="flex items-center justify-between mb-4 px-1">
           <div>
-            <h2 className="text-base font-bold text-[#1c1c1e]">Status Cerita</h2>
-            <p className="text-[11px] text-[#8e8e93]">Ketuk gelembung untuk melihat status 24 jam</p>
+            <h2 className="text-base font-bold">Status Cerita</h2>
+            <p className="text-[11px] opacity-65">Ketuk gelembung untuk melihat status 24 jam</p>
           </div>
           <button
             onClick={onOpenAddStory}
-            className="min-h-[36px] px-3.5 bg-[#007aff] hover:bg-[#0066d6] text-white rounded-full text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-4 bg-gradient-to-br from-sky-400 to-blue-600 text-white rounded-full text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm jelly-press"
           >
             <i className="fa-solid fa-plus text-[10px]"></i>
             <span>Buat Status</span>
@@ -95,21 +95,21 @@ export const StoriesDrawer: React.FC<Props> = ({
                   onOpenAddStory();
                 }
               }}
-              className="flex flex-col items-center gap-1.5 cursor-pointer group"
+              className="flex flex-col items-center gap-1.5 cursor-pointer group jelly-press"
             >
               <div className="relative">
                 <div
                   className={`w-16 h-16 sm:w-18 sm:h-18 rounded-full p-[2.5px] transition ${
                     myStories.length > 0
-                      ? 'ring-2 ring-[#007aff] bg-white'
-                      : 'border-2 border-dashed border-[#c7c7cc] bg-[#f2f2f7]'
+                      ? 'ring-2 ring-sky-500 bg-white/60'
+                      : 'border-2 border-dashed border-slate-400/40 jelly-glass'
                   }`}
                 >
-                  <div className="w-full h-full rounded-full bg-[#f2f2f7] flex items-center justify-center font-bold text-lg text-[#1c1c1e]">
+                  <div className="w-full h-full rounded-full jelly-glass flex items-center justify-center font-bold text-lg">
                     {myName ? myName.charAt(0).toUpperCase() : 'A'}
                   </div>
                 </div>
-                <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#007aff] border-2 border-white text-white flex items-center justify-center text-xs font-bold">
+                <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-sky-500 border-2 border-white text-white flex items-center justify-center text-xs font-bold">
                   {myStories.length > 0 ? (
                     <i className="fa-solid fa-eye text-[10px]"></i>
                   ) : (
@@ -117,10 +117,10 @@ export const StoriesDrawer: React.FC<Props> = ({
                   )}
                 </div>
               </div>
-              <span className="text-xs font-semibold text-[#1c1c1e] text-center">
+              <span className="text-xs font-semibold text-center">
                 Status Saya
               </span>
-              <span className="text-[10px] text-[#8e8e93] text-center leading-none">
+              <span className="text-[10px] opacity-65 text-center leading-none">
                 {myStories.length > 0 ? `${myStories.length} aktif` : 'Tambah cerita'}
               </span>
             </div>
@@ -130,20 +130,20 @@ export const StoriesDrawer: React.FC<Props> = ({
               <div
                 key={story.timestamp}
                 onClick={() => onViewStory(story)}
-                className="flex flex-col items-center gap-1.5 cursor-pointer group"
+                className="flex flex-col items-center gap-1.5 cursor-pointer group jelly-press"
               >
                 <div className="relative">
-                  <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full p-[2.5px] ring-2 ring-[#007aff] bg-white">
-                    <div className="w-full h-full rounded-full bg-[#007aff]/10 flex items-center justify-center font-bold text-base text-[#007aff]">
+                  <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full p-[2.5px] ring-2 ring-sky-500 bg-white/60">
+                    <div className="w-full h-full rounded-full bg-sky-500/15 flex items-center justify-center font-bold text-base text-sky-600">
                       {story.senderName.charAt(0).toUpperCase()}
                     </div>
                   </div>
-                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#34c759] border-2 border-white"></span>
+                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white"></span>
                 </div>
-                <span className="text-xs font-semibold text-[#1c1c1e] truncate max-w-[80px] text-center">
+                <span className="text-xs font-semibold truncate max-w-[80px] text-center">
                   {story.senderName}
                 </span>
-                <span className="text-[10px] text-[#8e8e93] truncate max-w-[80px] text-center">
+                <span className="text-[10px] opacity-65 truncate max-w-[80px] text-center font-mono tabular-nums">
                   {new Date(story.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>
@@ -152,11 +152,11 @@ export const StoriesDrawer: React.FC<Props> = ({
 
           {contactStories.length === 0 && myStories.length === 0 && (
             <div className="text-center py-8 px-4">
-              <div className="w-14 h-14 rounded-full bg-[#f2f2f7] text-[#8e8e93] flex items-center justify-center mx-auto mb-3 text-xl">
+              <div className="w-14 h-14 rounded-full jelly-glass opacity-75 flex items-center justify-center mx-auto mb-3 text-xl">
                 <i className="fa-regular fa-circle-play"></i>
               </div>
-              <h4 className="text-sm font-semibold text-[#1c1c1e] mb-1">Belum Ada Status Cerita</h4>
-              <p className="text-xs text-[#8e8e93] max-w-xs mx-auto mb-4">
+              <h4 className="text-sm font-semibold mb-1">Belum Ada Status Cerita</h4>
+              <p className="text-xs opacity-65 max-w-xs mx-auto mb-4">
                 Buat status singkat yang otomatis hilang setelah 24 jam.
               </p>
               <button

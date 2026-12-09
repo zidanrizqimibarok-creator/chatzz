@@ -115,34 +115,34 @@ export const DeviceTransferModal: React.FC<Props> = ({
   return (
     <div className="ios-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="ios-sheet-wide p-5">
-        <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
+        <div className="w-10 h-1.5 bg-slate-400/30 rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
 
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+        <div className="flex items-center justify-between pb-3 border-b border-white/40">
           <div>
-            <h3 className="font-bold text-sm text-[#1c1c1e]">Pindah Akun Antar Perangkat</h3>
-            <p className="text-[11px] text-[#8e8e93]">Migrasi lokal langsung tanpa cloud</p>
+            <h3 className="font-bold text-sm">Pindah Akun Antar Perangkat</h3>
+            <p className="text-[11px] opacity-65">Migrasi lokal langsung tanpa server pusat</p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#8e8e93] flex items-center justify-center text-sm font-semibold"
+            className="w-9 h-9 rounded-full jelly-glass flex items-center justify-center text-sm font-semibold jelly-press"
           >
             &times;
           </button>
         </div>
 
         {/* Info Note */}
-        <div className="bg-[#f2f2f7] rounded-2xl p-3 my-3 text-[11px] leading-relaxed text-[#3c3c43]">
-          <div className="font-semibold text-[#1c1c1e] mb-1">
+        <div className="jelly-glass rounded-[22px] p-3 my-3 text-[11px] leading-relaxed">
+          <div className="font-semibold mb-1">
             ID Kontak ({currentAccountId || 'LV-XXXX'}) vs ID Transfer
           </div>
-          <p className="text-[#8e8e93]">
+          <p className="opacity-70">
             ID Kontak bersifat permanen untuk chat. Sesi Transfer berlaku 10 menit untuk memindahkan akun ke perangkat baru.
           </p>
         </div>
 
-        {/* iOS Segmented Control */}
-        <div className="grid grid-cols-2 bg-[#767680]/[0.12] p-0.5 rounded-[10px] mb-3 shrink-0">
+        {/* Liquid Glass Segmented Control */}
+        <div className="grid grid-cols-2 jelly-glass p-1 rounded-full mb-3 shrink-0 gap-1">
           <button
             type="button"
             onClick={() => {
@@ -150,13 +150,13 @@ export const DeviceTransferModal: React.FC<Props> = ({
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`py-1.5 rounded-[8px] text-xs font-semibold transition ${
+            className={`py-2 rounded-full text-xs font-semibold transition ${
               activeTab === 'send'
-                ? 'bg-white text-[#1c1c1e] shadow-xs'
-                : 'text-[#3c3c43]/70'
+                ? 'bg-sky-500 text-white shadow-sm'
+                : 'opacity-70 hover:opacity-100'
             }`}
           >
-            Kirim dari HP Ini
+            Kirim dari Perangkat Ini
           </button>
           <button
             type="button"
@@ -165,24 +165,24 @@ export const DeviceTransferModal: React.FC<Props> = ({
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`py-1.5 rounded-[8px] text-xs font-semibold transition ${
+            className={`py-2 rounded-full text-xs font-semibold transition ${
               activeTab === 'receive'
-                ? 'bg-white text-[#1c1c1e] shadow-xs'
-                : 'text-[#3c3c43]/70'
+                ? 'bg-sky-500 text-white shadow-sm'
+                : 'opacity-70 hover:opacity-100'
             }`}
           >
-            Terima di HP Baru
+            Terima di Perangkat Baru
           </button>
         </div>
 
         {errorMsg && (
-          <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-xs p-2.5 rounded-xl mb-3 font-medium">
+          <div className="bg-rose-500/12 border border-rose-400/25 text-rose-600 text-xs p-3 rounded-[18px] mb-3 font-medium">
             {errorMsg}
           </div>
         )}
 
         {successMsg && (
-          <div className="bg-[#34c759]/10 text-[#1d8f3c] text-xs p-2.5 rounded-xl mb-3 font-medium">
+          <div className="bg-emerald-500/12 border border-emerald-400/25 text-emerald-600 text-xs p-3 rounded-[18px] mb-3 font-medium">
             {successMsg}
           </div>
         )}
@@ -191,23 +191,23 @@ export const DeviceTransferModal: React.FC<Props> = ({
           {activeTab === 'send' ? (
             transferSessionData ? (
               <div className="space-y-3 text-center">
-                <div className="bg-white p-3 rounded-2xl border border-black/[0.08] inline-block">
+                <div className="bg-white p-3 rounded-[24px] border border-white/70 shadow-sm inline-block">
                   {qrDataUrl && (
                     <img src={qrDataUrl} alt="QR Transfer Akun" className="w-44 h-44 mx-auto" />
                   )}
                 </div>
 
-                <div className="text-xs text-[#8e8e93]">
+                <div className="text-xs opacity-75">
                   Sesi berlaku:{' '}
-                  <span className="font-mono font-bold text-[#ff9500]">
+                  <span className="font-mono font-bold text-amber-500">
                     {formatTimer(timeLeft)}
                   </span>
                 </div>
 
-                <div className="bg-[#f2f2f7] p-3 rounded-2xl text-left flex items-center justify-between gap-2">
+                <div className="jelly-glass p-3 rounded-[22px] text-left flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-[10px] text-[#8e8e93] block">ID Sesi Transfer</span>
-                    <span className="font-mono text-xs font-bold text-[#007aff]">
+                    <span className="text-[10px] opacity-65 block">ID Sesi Transfer</span>
+                    <span className="font-mono text-xs font-bold text-sky-600">
                       {transferSessionData.transferId}
                     </span>
                   </div>
@@ -217,7 +217,7 @@ export const DeviceTransferModal: React.FC<Props> = ({
                       navigator.clipboard.writeText(transferSessionData.qrPayload);
                       setSuccessMsg('Data transfer disalin!');
                     }}
-                    className="px-3 py-1.5 bg-white hover:bg-[#e5e5ea] text-[#1c1c1e] rounded-full text-xs font-semibold shrink-0"
+                    className="ios-btn-secondary min-h-[36px] px-3.5 py-1.5 text-xs shrink-0"
                   >
                     Salin Data
                   </button>
@@ -225,11 +225,11 @@ export const DeviceTransferModal: React.FC<Props> = ({
               </div>
             ) : (
               <form onSubmit={handleCreateSession} className="space-y-3">
-                <p className="text-xs text-[#8e8e93] leading-relaxed">
-                  Akun & riwayat dienkripsi lokal menggunakan AES-256-GCM sebelum dipindahkan.
+                <p className="text-xs opacity-70 leading-relaxed">
+                  Akun &amp; riwayat dienkripsi lokal menggunakan AES-256-GCM sebelum dipindahkan.
                 </p>
                 <div>
-                  <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
+                  <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
                     Kata Sandi Akun
                   </label>
                   <input
@@ -248,7 +248,7 @@ export const DeviceTransferModal: React.FC<Props> = ({
           ) : (
             <form onSubmit={handleImportSession} className="space-y-3">
               <div>
-                <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
+                <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
                   Data Transfer / Hasil Scan QR
                 </label>
                 <textarea
@@ -261,7 +261,7 @@ export const DeviceTransferModal: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
+                <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
                   Kata Sandi Akun
                 </label>
                 <input
@@ -274,7 +274,7 @@ export const DeviceTransferModal: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
+                <label className="text-[11px] font-semibold opacity-70 block mb-1 px-2">
                   Nama Perangkat Baru
                 </label>
                 <input

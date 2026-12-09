@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import mqtt, { MqttClient } from 'mqtt';
 import {
   Contact,
@@ -37,7 +37,7 @@ import {
   logout,
   LocalVaultSession,
 } from './localvault/auth';
-import { LocalVaultAccount, dbPut, dbGetAll, dbDelete } from './localvault/database';
+import { LocalVaultAccount, dbPut, dbGetAll, dbDelete, dbClear } from './localvault/database';
 import { trackVaultChange } from './localvault/backup';
 import { LumoLogo } from './components/LumoLogo';
 import { LocalVaultAuthModal } from './components/LocalVault/LocalVaultAuthModal';
@@ -79,16 +79,14 @@ export default function App() {
   const [myPin, setMyPin] = useState<string>(() => {
     const session = getCurrentSession();
     if (session) return session.accountId;
-    let pin = localStorage.getItem('chatzz_permanent_device_id');
-    if (!pin) {
-      pin = 'LV-82K9-XP41';
-      localStorage.setItem('chatzz_permanent_device_id', pin);
-    }
-    return pin;
+    return localStorage.getItem('chatzz_permanent_device_id') || '';
   });
 
   const [myName, setMyName] = useState<string>(() => {
-    return localStorage.getItem('chatzz_user_name') || `User_${myPin.substring(2, 6)}`;
+    return (
+      localStorage.getItem('chatzz_user_name') ||
+      (myPin ? `User_${myPin.substring(2, 6)}` : 'Pengguna Lumo')
+    );
   });
   const [myStatus, setMyStatus] = useState<string>(() => {
     return localStorage.getItem('chatzz_user_status') || 'Tersedia di Lumo';
@@ -211,6 +209,9 @@ export default function App() {
   const partnerTypingClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [groupTypingMap, setGroupTypingMap] = useState<
     Record<string, Record<string, { name: string; ts: number }>>
+  >({});
+  const [globalTypingMap, setGlobalTypingMap] = useState<
+    Record<string, { name: string; ts: number }>
   >({});
 
   // Pinned messages & disappearing timers per conversation
@@ -489,7 +490,7 @@ export default function App() {
 
   // Automatic Online & Last Seen Presence Tracking (No false-off on window.blur!)
   useEffect(() => {
-    if (!myPin) return;
+    if (!vaultSession || !myPin || myPin === 'LV-NEW-USER') return;
 
     const broadcastPresence = (isOnline: boolean) => {
       const reallyOnline = isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false);
@@ -578,7 +579,7 @@ export default function App() {
       window.removeEventListener('pagehide', handleUnload);
       window.removeEventListener('beforeunload', handleUnload);
     };
-  }, [myPin, myName, shareOnlineStatus, mqttStatus]);
+  }, [myPin, myName, shareOnlineStatus, mqttStatus, vaultSession]);
 
   // Explicit presence topic subscriptions per contact & group member for instant online/offline updates
   useEffect(() => {
@@ -623,6 +624,19 @@ export default function App() {
           if (Object.keys(kept).length > 0) {
             next[grpId] = kept;
           } else if (Object.keys(members).length > 0) {
+            changed = true;
+          }
+        });
+        return changed ? next : prev;
+      });
+
+      setGlobalTypingMap((prev) => {
+        let changed = false;
+        const next: Record<string, { name: string; ts: number }> = {};
+        Object.entries(prev).forEach(([pin, info]) => {
+          if (now - info.ts <= 7000) {
+            next[pin] = info;
+          } else {
             changed = true;
           }
         });
@@ -857,6 +871,15 @@ export default function App() {
           bumpChatSync();
         }
       } catch {}
+      setContacts((prev) => {
+        const hasUnread = prev.some((c) => c.pin === partnerPin && (c.unreadCount || 0) > 0);
+        if (!hasUnread) return prev;
+        const next = prev.map((c) => (c.pin === partnerPin ? { ...c, unreadCount: 0 } : c));
+        try {
+          localStorage.setItem('chatzz_user_contacts', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
       sendReadACK(partnerPin);
     },
     [myPin, sendReadACK, bumpChatSync]
@@ -960,8 +983,9 @@ export default function App() {
       ]);
 
       // Deduplicate durable messages across pipes without suppressing ephemeral/control signals
-      if (!ephemeralTypes.has(data.type) && data.sender && data.timestamp) {
-        const dedupeKey = `${data.sender}_${data.timestamp}_${data.type}_${data.text || ''}`;
+      if (!ephemeralTypes.has(data.type) && data.sender && (data.id || data.timestamp)) {
+        const msgIdKey = data.id || `${data.timestamp}_${data.text || ''}`;
+        const dedupeKey = `${data.sender}_${msgIdKey}_${data.type}`;
         if (processedMessageIdsRef.current.has(dedupeKey)) {
           return;
         }
@@ -987,7 +1011,7 @@ export default function App() {
             lastSeen: now,
           },
         }));
-        const myStatusNow: Presence = !shareOnlineStatus
+        const myStatusNow: Presence = !stateRef.current.shareOnlineStatus
           ? 'hidden'
           : document.visibilityState === 'visible'
           ? 'online'
@@ -1240,12 +1264,16 @@ export default function App() {
         const storageKey = `chatzz_msg_${[currentPin, partnerPin].sort().join('_')}`;
         let msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
 
-        if (!msgs.some((m) => m.timestamp === data.timestamp)) {
+        const isDup = msgs.some((m) =>
+          data.id && m.id ? m.id === data.id : m.timestamp === data.timestamp && m.sender === partnerPin
+        );
+        if (!isDup) {
           const isChatActiveVisible =
             currentActiveContactPin === partnerPin && document.visibilityState === 'visible';
           const initialReadStatus: 'R' | 'S' = isChatActiveVisible ? 'R' : 'S';
 
           const newMsg: Message = {
+            id: data.id || `msg_${data.timestamp || now}_${partnerPin}`,
             sender: partnerPin,
             text: data.text || '',
             caption: data.caption,
@@ -1260,7 +1288,7 @@ export default function App() {
           localStorage.setItem(storageKey, JSON.stringify(msgs));
 
           dbPut('messages', {
-            id: `msg_${newMsg.timestamp}_${partnerPin}`,
+            id: newMsg.id || `msg_${newMsg.timestamp}_${partnerPin}`,
             conversationId: [currentPin, partnerPin].sort().join('_'),
             senderId: partnerPin,
             senderName: contactObj.name,
@@ -1269,12 +1297,18 @@ export default function App() {
             status: initialReadStatus,
             payload: newMsg,
           }).catch(() => {});
-          trackVaultChange('messages', 'create', `msg_${newMsg.timestamp}_${partnerPin}`);
+          trackVaultChange('messages', 'create', newMsg.id || `msg_${newMsg.timestamp}_${partnerPin}`);
 
           if (currentActiveContactPin === partnerPin) {
             setIsPartnerTyping(false);
             setActiveMessages((prev) =>
-              prev.some((m) => m.timestamp === newMsg.timestamp) ? prev : [...prev, newMsg]
+              prev.some((m) =>
+                m.id && newMsg.id
+                  ? m.id === newMsg.id
+                  : m.timestamp === newMsg.timestamp && m.sender === newMsg.sender
+              )
+                ? prev
+                : [...prev, newMsg]
             );
             if (isChatActiveVisible) {
               sendReadACK(partnerPin);
@@ -1304,7 +1338,6 @@ export default function App() {
       }
     },
     [
-      shareOnlineStatus,
       pushLog,
       closeCallSession,
       showToast,
@@ -1326,10 +1359,31 @@ export default function App() {
       const currentActiveGroup = stateRef.current.activeGroup;
       const currentNotifSound = stateRef.current.notifSound;
 
+      if (data.type === 'GROUP_INVITE' && data.group) {
+        const members = Array.isArray(data.group.members) ? data.group.members : [];
+        if (!members.includes(currentPin)) return;
+        setGroups((prev) => {
+          if (prev.some((g) => g.id === data.group.id)) return prev;
+          const updated = [...prev, data.group];
+          localStorage.setItem('chatzz_groups', JSON.stringify(updated));
+          return updated;
+        });
+        if (mqttClientRef.current?.connected) {
+          mqttClientRef.current.subscribe(`chatzz/group/${data.group.id}/room`, { qos: 1 });
+        }
+        showToast('Grup Baru Ditambahkan', `Kamu bergabung ke grup ${data.group.name}.`);
+        return;
+      }
+
+      // Enforce membership isolation: ignore group events for rooms the user does not belong to
+      const isMemberGroup = stateRef.current.groups.some((g) => g.id === groupId);
+      if (!isMemberGroup) return;
+
       const ephemeralGroupTypes = new Set(['GROUP_TYPING', 'GROUP_ACK_READ']);
 
-      if (!ephemeralGroupTypes.has(data.type) && data.sender && data.timestamp) {
-        const dedupeKey = `group_${groupId}_${data.sender}_${data.timestamp}_${data.text || ''}_${data.type}`;
+      if (!ephemeralGroupTypes.has(data.type) && data.sender && (data.id || data.timestamp)) {
+        const msgIdKey = data.id || `${data.timestamp}_${data.text || ''}`;
+        const dedupeKey = `group_${groupId}_${data.sender}_${msgIdKey}_${data.type}`;
         if (processedMessageIdsRef.current.has(dedupeKey)) {
           return;
         }
@@ -1420,20 +1474,6 @@ export default function App() {
         return;
       }
 
-      if (data.type === 'GROUP_INVITE' && data.group) {
-        setGroups((prev) => {
-          if (prev.some((g) => g.id === data.group.id)) return prev;
-          const updated = [...prev, data.group];
-          localStorage.setItem('chatzz_groups', JSON.stringify(updated));
-          return updated;
-        });
-        if (mqttClientRef.current?.connected) {
-          mqttClientRef.current.subscribe(`chatzz/group/${data.group.id}/room`, { qos: 1 });
-        }
-        showToast('Grup Baru Ditambahkan', `Kamu bergabung ke grup ${data.group.name}.`);
-        return;
-      }
-
       if (data.type === 'GROUP_NAME_UPDATE') {
         setGroups((prev) => {
           const updated = prev.map((g) => (g.id === groupId ? { ...g, name: data.newName } : g));
@@ -1520,10 +1560,14 @@ export default function App() {
         const storageKey = `chatzz_group_msg_${groupId}`;
         const msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
 
-        if (!msgs.some((m) => m.timestamp === data.timestamp)) {
+        const isDupGrp = msgs.some((m) =>
+          data.id && m.id ? m.id === data.id : m.timestamp === data.timestamp && m.sender === data.sender
+        );
+        if (!isDupGrp) {
           const isGroupOpenVisible =
             currentActiveGroup?.id === groupId && document.visibilityState === 'visible';
           const newMsg: Message = {
+            id: data.id || `msg_grp_${groupId}_${data.timestamp || Date.now()}_${data.sender}`,
             sender: data.sender,
             senderName: data.senderName,
             groupId,
@@ -1538,7 +1582,7 @@ export default function App() {
           localStorage.setItem(storageKey, JSON.stringify(msgs));
 
           dbPut('messages', {
-            id: `msg_grp_${groupId}_${newMsg.timestamp}_${data.sender}`,
+            id: newMsg.id || `msg_grp_${groupId}_${newMsg.timestamp}_${data.sender}`,
             conversationId: `group_${groupId}`,
             senderId: data.sender,
             senderName: data.senderName || data.sender,
@@ -1547,11 +1591,17 @@ export default function App() {
             status: isGroupOpenVisible ? 'R' : 'S',
             payload: newMsg,
           }).catch(() => {});
-          trackVaultChange('messages', 'create', `msg_grp_${groupId}_${newMsg.timestamp}`);
+          trackVaultChange('messages', 'create', newMsg.id || `msg_grp_${groupId}_${newMsg.timestamp}`);
 
           if (currentActiveGroup && currentActiveGroup.id === groupId) {
             setActiveGroupMessages((prev) =>
-              prev.some((m) => m.timestamp === newMsg.timestamp) ? prev : [...prev, newMsg]
+              prev.some((m) =>
+                m.id && newMsg.id
+                  ? m.id === newMsg.id
+                  : m.timestamp === newMsg.timestamp && m.sender === newMsg.sender
+              )
+                ? prev
+                : [...prev, newMsg]
             );
             if (isGroupOpenVisible) {
               sendGroupReadACK(groupId);
@@ -1609,6 +1659,23 @@ export default function App() {
         if (data.sender && data.sender !== currentPin) {
           callbacksRef.current.handleIncomingMessage(data);
         }
+        return;
+      }
+
+      if (data.type === 'GLOBAL_TYPING' && data.senderPin) {
+        if (data.senderPin === currentPin) return;
+        setGlobalTypingMap((prev) => {
+          const next = { ...prev };
+          if (data.isTyping) {
+            next[data.senderPin] = {
+              name: data.senderName || `User_${data.senderPin.slice(2, 6)}`,
+              ts: Date.now(),
+            };
+          } else {
+            delete next[data.senderPin];
+          }
+          return next;
+        });
         return;
       }
 
@@ -1726,6 +1793,7 @@ export default function App() {
     myName,
     myPresence,
     notifSound,
+    shareOnlineStatus,
     contacts,
     groups,
     activeContactPin,
@@ -1736,6 +1804,7 @@ export default function App() {
     myName,
     myPresence,
     notifSound,
+    shareOnlineStatus,
     contacts,
     groups,
     activeContactPin,
@@ -1829,8 +1898,13 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', handleReadOnVisible);
   }, []);
 
-  // Initialize Persistent MQTT (connects once on mount and stays active)
+  // Initialize Persistent MQTT (only connects once LocalVault session is verified/unlocked)
   useEffect(() => {
+    if (!vaultSession || !myPin || myPin === 'LV-NEW-USER') {
+      setMqttStatus('connecting');
+      setMqttStatusText('Menunggu Akun Terbuka...');
+      return;
+    }
     const brokerUrl = 'wss://broker.emqx.io:8084/mqtt';
     const savedDeviceId =
       localStorage.getItem('chatzz_device_id') ||
@@ -1885,14 +1959,13 @@ export default function App() {
       peerPins.delete(myPin);
       peerPins.forEach((p) => client.subscribe(`chatzz/presence/${p}`, { qos: 1 }));
 
-      // Wildcard group room listener & specific groups
-      client.subscribe('chatzz/group/+/room', { qos: 1 });
+      // Explicit per-group subscriptions only (prevents cross-group wildcard leaks)
       stateRef.current.groups.forEach((g) => {
         client.subscribe(`chatzz/group/${g.id}/room`, { qos: 1 });
       });
 
       // Broadcast retained PRESENCE_UPDATE immediately on connect
-      const initialPresenceStatus: Presence = shareOnlineStatus
+      const initialPresenceStatus: Presence = stateRef.current.shareOnlineStatus
         ? document.visibilityState === 'visible'
           ? 'online'
           : 'offline'
@@ -2064,8 +2137,9 @@ export default function App() {
 
     return () => {
       client.end();
+      mqttClientRef.current = null;
     };
-  }, [myPin, pushLog]);
+  }, [myPin, vaultSession, pushLog]);
 
   // Periodic Check for Scheduled Messages
   useEffect(() => {
@@ -2391,9 +2465,11 @@ export default function App() {
   const handleSendGroupMessage = (text: string, caption?: string, replyTo?: MessageReply) => {
     if (!activeGroup) return;
     const now = Date.now();
+    const msgId = `msg_grp_${activeGroup.id}_${now}_${Math.random().toString(36).slice(2, 7)}`;
     const timeStr = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const newMsg: Message = {
+      id: msgId,
       sender: myPin,
       senderName: myName,
       groupId: activeGroup.id,
@@ -2412,6 +2488,7 @@ export default function App() {
     setActiveGroupMessages((prev) => [...prev, newMsg]);
 
     const payload = {
+      id: msgId,
       type: 'GROUP_CHAT',
       groupId: activeGroup.id,
       groupName: activeGroup.name,
@@ -2448,7 +2525,7 @@ export default function App() {
 
     // Persist to LocalVault IndexedDB
     dbPut('messages', {
-      id: `msg_grp_${activeGroup.id}_${now}`,
+      id: msgId,
       conversationId: `group_${activeGroup.id}`,
       senderId: myPin,
       senderName: myName,
@@ -2457,7 +2534,7 @@ export default function App() {
       status: 'S',
       payload: newMsg,
     }).catch(() => {});
-    trackVaultChange('messages', 'create', `msg_grp_${activeGroup.id}_${now}`);
+    trackVaultChange('messages', 'create', msgId);
   };
 
   const handleSendGroupTypingStatus = (isTyping: boolean) => {
@@ -2653,18 +2730,49 @@ export default function App() {
 
   const handleGroupDeleteMessageForMe = (timestamp: number) => {
     if (!activeGroup) return;
-    const storageKey = `chatzz_group_msg_${activeGroup.id}`;
+    const grpId = activeGroup.id;
+    const convId = `group_${grpId}`;
+    const storageKey = `chatzz_group_msg_${grpId}`;
     let msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
     msgs = msgs.filter((m) => m.timestamp !== timestamp);
     localStorage.setItem(storageKey, JSON.stringify(msgs));
     setActiveGroupMessages(msgs);
+    dbGetAll<any>('messages')
+      .then((all) =>
+        Promise.all(
+          all
+            .filter((vm) => vm.conversationId === convId && vm.timestamp === timestamp)
+            .map((vm) => dbDelete('messages', vm.id))
+        )
+      )
+      .catch(() => {});
+    bumpChatSync();
     showToast('Pesan Dihapus', 'Pesan grup dihapus dari riwayat lokal.');
   };
 
   const handleClearGroupHistory = () => {
     if (!activeGroup) return;
-    localStorage.removeItem(`chatzz_group_msg_${activeGroup.id}`);
+    const grpId = activeGroup.id;
+    const convId = `group_${grpId}`;
+    localStorage.removeItem(`chatzz_group_msg_${grpId}`);
     setActiveGroupMessages([]);
+    setPinnedMap((prev) => {
+      if (!prev[`grp_${grpId}`]) return prev;
+      const next = { ...prev };
+      delete next[`grp_${grpId}`];
+      try {
+        localStorage.setItem('lumo_pinned_map', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    dbGetAll<any>('messages')
+      .then((all) =>
+        Promise.all(
+          all.filter((vm) => vm.conversationId === convId).map((vm) => dbDelete('messages', vm.id))
+        )
+      )
+      .catch(() => {});
+    bumpChatSync();
     showToast('Riwayat Grup Dikosongkan', 'Semua pesan di grup ini telah dibersihkan.');
   };
 
@@ -2850,6 +2958,7 @@ export default function App() {
   ) => {
     if (!activeContactPin) return;
     const now = Date.now();
+    const msgId = `msg_${now}_${Math.random().toString(36).slice(2, 7)}`;
     const timeStr = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const convKey = [myPin, activeContactPin].sort().join('_');
     const disTimer = disappearingMap[convKey] || 0;
@@ -2860,6 +2969,7 @@ export default function App() {
     const messageStatus: 'S' | 'NS' = isBlocked ? 'NS' : 'S';
 
     const payload = {
+      id: msgId,
       type: 'CHAT',
       sender: myPin,
       senderName: myName,
@@ -2875,6 +2985,7 @@ export default function App() {
     const storageKey = `chatzz_msg_${convKey}`;
     const msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
     const newMsg: Message = {
+      id: msgId,
       sender: myPin,
       text,
       caption,
@@ -2924,7 +3035,7 @@ export default function App() {
 
     // Persist to LocalVault IndexedDB
     dbPut('messages', {
-      id: `msg_${now}_${myPin}`,
+      id: msgId,
       conversationId: convKey,
       senderId: myPin,
       senderName: myName,
@@ -2933,7 +3044,7 @@ export default function App() {
       status: messageStatus,
       payload: newMsg,
     }).catch(() => {});
-    trackVaultChange('messages', 'create', `msg_${now}_${myPin}`);
+    trackVaultChange('messages', 'create', msgId);
 
     if (targetContact) {
       const updated = contacts.map((c) =>
@@ -2998,11 +3109,21 @@ export default function App() {
   // Delete message for me only
   const handleDeleteMessageForMe = (timestamp: number) => {
     if (!activeContactPin) return;
-    const storageKey = `chatzz_msg_${[myPin, activeContactPin].sort().join('_')}`;
+    const convKey = [myPin, activeContactPin].sort().join('_');
+    const storageKey = `chatzz_msg_${convKey}`;
     let msgs: Message[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
     msgs = msgs.filter((m) => m.timestamp !== timestamp);
     localStorage.setItem(storageKey, JSON.stringify(msgs));
     setActiveMessages(msgs);
+    dbGetAll<any>('messages')
+      .then((all) =>
+        Promise.all(
+          all
+            .filter((vm) => vm.conversationId === convKey && vm.timestamp === timestamp)
+            .map((vm) => dbDelete('messages', vm.id))
+        )
+      )
+      .catch(() => {});
     bumpChatSync();
     showToast('Pesan Dihapus', 'Pesan dihapus dari riwayat lokal.');
   };
@@ -3010,9 +3131,26 @@ export default function App() {
   // Clear 1-on-1 chat history
   const handleClearChatHistory = () => {
     if (!activeContactPin) return;
-    const storageKey = `chatzz_msg_${[myPin, activeContactPin].sort().join('_')}`;
+    const convKey = [myPin, activeContactPin].sort().join('_');
+    const storageKey = `chatzz_msg_${convKey}`;
     localStorage.removeItem(storageKey);
     setActiveMessages([]);
+    setPinnedMap((prev) => {
+      if (!prev[convKey]) return prev;
+      const next = { ...prev };
+      delete next[convKey];
+      try {
+        localStorage.setItem('lumo_pinned_map', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    dbGetAll<any>('messages')
+      .then((all) =>
+        Promise.all(
+          all.filter((vm) => vm.conversationId === convKey).map((vm) => dbDelete('messages', vm.id))
+        )
+      )
+      .catch(() => {});
     bumpChatSync();
     showToast('Riwayat Chat Dikosongkan', 'Semua pesan dengan kontak ini telah dibersihkan.');
   };
@@ -3181,6 +3319,25 @@ export default function App() {
     }
     try {
       globalBcRef.current?.postMessage({ topic: 'inbox', targetPin: activeContactPin, data: payload });
+    } catch {}
+  };
+
+  const handleSendGlobalTyping = (isTyping: boolean) => {
+    if (!myPin) return;
+    const payload = {
+      type: 'GLOBAL_TYPING',
+      senderPin: myPin,
+      senderName: myName,
+      isTyping,
+      timestamp: Date.now(),
+    };
+    if (mqttClientRef.current?.connected) {
+      mqttClientRef.current.publish('chatzz/public/global_lounge', JSON.stringify(payload), {
+        qos: 0,
+      });
+    }
+    try {
+      globalBcRef.current?.postMessage({ topic: 'global', data: payload });
     } catch {}
   };
 
@@ -3397,8 +3554,12 @@ export default function App() {
         localStorage.removeItem(k);
       }
     }
+    localStorage.removeItem('lumo_pinned_map');
+    setPinnedMap({});
     setActiveMessages([]);
     setActiveGroupMessages([]);
+    dbClear('messages').catch(() => {});
+    bumpChatSync();
     showToast('Cache Dibersihkan', 'Riwayat chat dan grup dikosongkan.');
     setIsClearCacheConfirmOpen(false);
   };
@@ -3528,11 +3689,43 @@ export default function App() {
         name: info.name,
       }))
     : [];
+  const activeGlobalTypingPeers = Object.entries(globalTypingMap).map(([pin, info]) => ({
+    pin,
+    name: info.name,
+  }));
 
-  // Compute stats
-  const totalMessagesCount = activeMessages.length;
-  const totalStickersCount = activeMessages.filter((m) => parseEmojiSticker(m.text).isSticker).length;
-  const totalVoiceNotesCount = activeMessages.filter((m) => m.text.startsWith('[AUDIO]:')).length;
+  // Compute aggregate stats across ALL 1:1 conversations, groups, and public messages
+  const { totalMessagesCount, totalStickersCount, totalVoiceNotesCount } = useMemo(() => {
+    void chatSyncTick;
+    let msgsTotal = 0;
+    let stickersTotal = 0;
+    let voiceTotal = 0;
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || (!key.startsWith('chatzz_msg_') && !key.startsWith('chatzz_group_msg_'))) continue;
+      try {
+        const list: Message[] = JSON.parse(localStorage.getItem(key) || '[]');
+        list.forEach((m) => {
+          if (m.deletedForEveryone) return;
+          msgsTotal += 1;
+          if (m.text?.startsWith('[AUDIO]:')) voiceTotal += 1;
+          else if (m.text && parseEmojiSticker(m.text).isSticker) stickersTotal += 1;
+        });
+      } catch {}
+    }
+
+    globalMessages.forEach((gm) => {
+      msgsTotal += 1;
+      if (gm.text && parseEmojiSticker(gm.text).isSticker) stickersTotal += 1;
+    });
+
+    return {
+      totalMessagesCount: msgsTotal,
+      totalStickersCount: stickersTotal,
+      totalVoiceNotesCount: voiceTotal,
+    };
+  }, [chatSyncTick, globalMessages, isStatsModalOpen]);
 
   const onlinePeersCount = Object.entries(onlinePeers).filter(
     ([pin, p]) => pin !== myPin && p.status === 'online'
@@ -3620,7 +3813,7 @@ export default function App() {
           <div
             className={`${
               activeContact || activeGroup ? 'hidden md:flex' : 'flex'
-            } w-full md:w-80 lg:w-[360px] flex-col bg-white/45 backdrop-blur-2xl md:rounded-[30px] md:border md:border-white/60 md:shadow-[0_12px_36px_rgba(15,23,42,0.08)] shrink-0 h-full relative overflow-hidden`}
+            } w-full md:w-80 lg:w-[360px] flex-col md:jelly-glass md:rounded-[30px] shrink-0 h-full relative overflow-hidden`}
           >
             <ContactsScreen
               myPin={myPin}
@@ -3658,11 +3851,12 @@ export default function App() {
           <div
             className={`${
               !activeContact && !activeGroup ? 'hidden md:flex' : 'flex'
-            } flex-1 flex-col h-full relative overflow-hidden bg-white/35 backdrop-blur-2xl md:rounded-[30px] md:border md:border-white/60 md:shadow-[0_12px_36px_rgba(15,23,42,0.08)]`}
+            } flex-1 flex-col h-full relative overflow-hidden md:jelly-glass md:rounded-[30px]`}
           >
             {/* Screen: Private Chat */}
             {activeContact && !activeGroup && (
               <ChatScreen
+                key={activeContact.pin}
                 myPin={myPin}
                 contact={activeContact}
                 contacts={contacts}
@@ -3696,6 +3890,7 @@ export default function App() {
             {/* Screen: Group Chat */}
             {activeGroup && (
               <GroupChatScreen
+                key={activeGroup.id}
                 myPin={myPin}
                 myName={myName}
                 group={activeGroup}
@@ -3742,10 +3937,10 @@ export default function App() {
               <div className="hidden md:flex flex-1 flex-col items-center justify-center p-8 text-center select-none">
                 <div className="jelly-glass rounded-[36px] p-8 max-w-sm flex flex-col items-center">
                   <LumoLogo size="xl" className="mb-4" />
-                  <h3 className="font-bold text-slate-900 text-xl tracking-tight mb-1.5">
+                  <h3 className="font-bold text-xl tracking-tight mb-1.5">
                     Lumo by Lynq
                   </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mb-6">
+                  <p className="text-xs opacity-70 leading-relaxed mb-6">
                     Pilih obrolan di samping, ketik emoji di keyboard untuk memunculkan efek animasi jeli, atau gabung di Ruang Publik.
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -3758,7 +3953,7 @@ export default function App() {
                     </button>
                     <button
                       onClick={() => setIsGlobalOpen(true)}
-                      className="min-h-[44px] px-5 py-2.5 jelly-glass text-slate-800 rounded-full text-xs font-semibold transition jelly-press flex items-center gap-2 cursor-pointer"
+                      className="min-h-[44px] px-5 py-2.5 jelly-glass rounded-full text-xs font-semibold transition jelly-press flex items-center gap-2 cursor-pointer"
                     >
                       <i className="fa-solid fa-globe text-emerald-500 text-xs"></i>
                       <span>Ruang Publik ({totalOnlineCount} online)</span>
@@ -3779,12 +3974,14 @@ export default function App() {
               isConnected={mqttStatus === 'connected'}
               onlineCount={totalOnlineCount}
               onlinePeers={onlinePeers}
+              typingPeers={activeGlobalTypingPeers}
               onClose={() => setIsGlobalOpen(false)}
               onSelectDirectPin={(pin) => {
                 setIsGlobalOpen(false);
                 handleOpenOrAddPin(pin);
               }}
               onSendGlobalMessage={handleSendGlobalMessage}
+              onSendGlobalTyping={handleSendGlobalTyping}
               onEditGlobalMessage={handleEditGlobalMessage}
               onVoteGlobalPoll={handleVoteGlobalPoll}
               onToggleGlobalReaction={handleToggleGlobalReaction}

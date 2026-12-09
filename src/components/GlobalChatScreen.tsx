@@ -21,9 +21,11 @@ interface Props {
   isConnected?: boolean;
   onlineCount?: number;
   onlinePeers?: Record<string, { name?: string; status: string; lastSeen: number }>;
+  typingPeers?: { pin: string; name: string }[];
   onClose: () => void;
   onSelectDirectPin?: (pin: string) => void;
   onSendGlobalMessage: (text: string, replyTo?: MessageReply) => void;
+  onSendGlobalTyping?: (isTyping: boolean) => void;
   onEditGlobalMessage?: (messageId: string, newText: string) => void;
   onVoteGlobalPoll?: (messageId: string, pollId: string, optionId: string) => void;
   onToggleGlobalReaction?: (messageId: string, emoji: string) => void;
@@ -47,9 +49,11 @@ export const GlobalChatScreen: React.FC<Props> = ({
   isConnected = false,
   onlineCount = 1,
   onlinePeers = {},
+  typingPeers = [],
   onClose,
   onSelectDirectPin,
   onSendGlobalMessage,
+  onSendGlobalTyping,
   onEditGlobalMessage,
   onVoteGlobalPoll,
   onToggleGlobalReaction,
@@ -73,12 +77,13 @@ export const GlobalChatScreen: React.FC<Props> = ({
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [clockText, setClockText] = useState(() => formatClockTime(Date.now()));
   const [canvasEffect, setCanvasEffect] = useState<CanvasEmojiEffectSpec | null>(null);
-  const [isComposingFocus, setIsComposingFocus] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const plusMenuRef = useRef<HTMLDivElement>(null);
+  const focusKeepaliveRef = useRef<NodeJS.Timeout | null>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const touchStartXRef = useRef<number | null>(null);
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const lastSeenTsRef = useRef<number>(
@@ -134,13 +139,44 @@ export const GlobalChatScreen: React.FC<Props> = ({
     if (!showScrollBottom) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages.length, showScrollBottom]);
+  }, [messages.length, typingPeers.length, showScrollBottom]);
 
   useEffect(() => {
     return () => {
       if (effectTimerRef.current) clearTimeout(effectTimerRef.current);
+      if (focusKeepaliveRef.current) clearInterval(focusKeepaliveRef.current);
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      onSendGlobalTyping?.(false);
     };
   }, []);
+
+  const handleInputFocus = () => {
+    onSendGlobalTyping?.(true);
+    if (focusKeepaliveRef.current) clearInterval(focusKeepaliveRef.current);
+    focusKeepaliveRef.current = setInterval(() => {
+      onSendGlobalTyping?.(true);
+    }, 3500);
+  };
+
+  const handleInputBlur = () => {
+    if (focusKeepaliveRef.current) {
+      clearInterval(focusKeepaliveRef.current);
+      focusKeepaliveRef.current = null;
+    }
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    onSendGlobalTyping?.(false);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputText(e.target.value);
+    onSendGlobalTyping?.(true);
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(() => {
+      if (document.activeElement !== inputRef.current) {
+        onSendGlobalTyping?.(false);
+      }
+    }, 2200);
+  };
 
   const handleScroll = () => {
     const el = scrollContainerRef.current;
@@ -348,12 +384,13 @@ export const GlobalChatScreen: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Messages Feed */}
-      <div
-        ref={scrollContainerRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5 relative mx-1.5 rounded-[28px]"
-      >
+      {/* Messages Feed Wrapper */}
+      <div className="relative flex-1 flex flex-col overflow-hidden mx-1.5 rounded-[28px]">
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleScroll}
+          className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5 relative"
+        >
         <EmojiEffectOverlay effect={canvasEffect} />
 
         {displayedMessages.length === 0 ? (
@@ -473,7 +510,7 @@ export const GlobalChatScreen: React.FC<Props> = ({
                               className="mb-1 px-3 py-1.5 rounded-[20px] jelly-glass text-left text-xs max-w-full"
                             >
                               <div className="font-semibold text-[10px] text-sky-600">
-                                {m.replyTo.senderName || m.replyTo.sender}
+                                ↩ {m.replyTo.senderName || m.replyTo.sender}
                               </div>
                               <div className="text-[11px] opacity-80 truncate">{m.replyTo.text}</div>
                             </button>
@@ -674,17 +711,29 @@ export const GlobalChatScreen: React.FC<Props> = ({
           })
         )}
 
-        {isComposingFocus && (
-          <div className="text-[11px] font-semibold text-sky-600 px-3 pt-1">typing...</div>
+        {typingPeers.length > 0 && (
+          <div className="flex items-start pt-1 animate-fade-in-slide">
+            <div className="modern-bubble-received px-4 py-2.5 inline-flex items-center gap-2">
+              <div className="inline-flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-bounce [animation-delay:0ms]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-bounce [animation-delay:150ms]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-bounce [animation-delay:300ms]" />
+              </div>
+              <span className="text-[11px] font-semibold opacity-70">
+                {typingPeers.map((t) => t.name).join(', ')} typing...
+              </span>
+            </div>
+          </div>
         )}
 
         <div ref={messagesEndRef} />
+        </div>
 
         {showScrollBottom && (
           <button
             type="button"
             onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })}
-            className="fixed bottom-24 right-4 w-10 h-10 rounded-full jelly-glass text-sky-600 flex items-center justify-center z-20 cursor-pointer jelly-press"
+            className="absolute bottom-3.5 right-3.5 w-10 h-10 rounded-full jelly-glass text-sky-600 flex items-center justify-center z-20 cursor-pointer jelly-press shadow-lg"
             title="Ke pesan terbaru"
           >
             <i className="fa-solid fa-chevron-down text-xs"></i>
@@ -805,9 +854,9 @@ export const GlobalChatScreen: React.FC<Props> = ({
             ref={inputRef}
             type="text"
             value={inputText}
-            onFocus={() => setIsComposingFocus(true)}
-            onBlur={() => setIsComposingFocus(false)}
-            onChange={(e) => setInputText(e.target.value)}
+            onFocus={handleInputFocus}
+            onBlur={handleInputBlur}
+            onChange={handleInputChange}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             placeholder={replyingTo ? 'Tulis balasan...' : 'Tulis pesan publik...'}
             className="flex-1 min-w-0 bg-transparent text-[14px] sm:text-xs outline-none placeholder:opacity-55 py-1.5"

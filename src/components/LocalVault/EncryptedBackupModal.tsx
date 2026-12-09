@@ -101,29 +101,29 @@ export const EncryptedBackupModal: React.FC<Props> = ({
   return (
     <div className="ios-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="ios-sheet-wide p-5">
-        <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
+        <div className="w-10 h-1.5 bg-slate-400/30 rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
 
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+        <div className="flex items-center justify-between pb-3 border-b border-white/40">
           <div>
-            <h2 className="text-sm font-bold text-[#1c1c1e] flex items-center gap-2">
+            <h2 className="text-sm font-bold flex items-center gap-2">
               <span>Cadangan Lokal (.vault)</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#34c759]/15 text-[#1d8f3c] font-semibold">
+              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold">
                 AES-256
               </span>
             </h2>
-            <p className="text-[11px] text-[#8e8e93]">Simpan & pulihkan data secara offline</p>
+            <p className="text-[11px] opacity-65">Simpan &amp; pulihkan data secara offline</p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#8e8e93] flex items-center justify-center text-sm font-semibold"
+            className="w-9 h-9 rounded-full jelly-glass flex items-center justify-center text-sm font-semibold jelly-press"
           >
             &times;
           </button>
         </div>
 
-        {/* iOS Segmented Control */}
-        <div className="grid grid-cols-2 bg-[#767680]/[0.12] p-0.5 rounded-[10px] my-3 shrink-0">
+        {/* Liquid Glass Segmented Control */}
+        <div className="grid grid-cols-2 jelly-glass p-1 rounded-full my-3 shrink-0 gap-1">
           <button
             type="button"
             onClick={() => {
@@ -131,10 +131,10 @@ export const EncryptedBackupModal: React.FC<Props> = ({
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`py-1.5 rounded-[8px] text-xs font-semibold transition ${
+            className={`py-2 rounded-full text-xs font-semibold transition ${
               activeTab === 'export'
-                ? 'bg-white text-[#1c1c1e] shadow-xs'
-                : 'text-[#3c3c43]/70'
+                ? 'bg-sky-500 text-white shadow-sm'
+                : 'opacity-70 hover:opacity-100'
             }`}
           >
             Ekspor (.vault)
@@ -146,10 +146,10 @@ export const EncryptedBackupModal: React.FC<Props> = ({
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`py-1.5 rounded-[8px] text-xs font-semibold transition ${
+            className={`py-2 rounded-full text-xs font-semibold transition ${
               activeTab === 'import'
-                ? 'bg-white text-[#1c1c1e] shadow-xs'
-                : 'text-[#3c3c43]/70'
+                ? 'bg-sky-500 text-white shadow-sm'
+                : 'opacity-70 hover:opacity-100'
             }`}
           >
             Pulihkan (.vault)
@@ -158,33 +158,33 @@ export const EncryptedBackupModal: React.FC<Props> = ({
 
         <div className="overflow-y-auto space-y-3">
           {errorMsg && (
-            <div className="p-2.5 bg-[#ff3b30]/10 rounded-xl text-xs text-[#ff3b30] font-medium">
+            <div className="p-3 bg-rose-500/12 border border-rose-400/25 rounded-[18px] text-xs text-rose-600 font-medium">
               {errorMsg}
             </div>
           )}
 
           {successMsg && (
-            <div className="p-2.5 bg-[#34c759]/10 rounded-xl text-xs text-[#1d8f3c] font-medium">
+            <div className="p-3 bg-emerald-500/12 border border-emerald-400/25 rounded-[18px] text-xs text-emerald-600 font-medium">
               {successMsg}
             </div>
           )}
 
           {activeTab === 'export' ? (
             <form onSubmit={handleExport} className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-[#f2f2f7] space-y-1.5">
+              <div className="p-3.5 rounded-[22px] jelly-glass space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-[#8e8e93]">Akun Aktif</span>
-                  <span className="font-mono text-xs font-bold text-[#007aff]">
+                  <span className="text-[11px] opacity-65">Akun Aktif</span>
+                  <span className="font-mono text-xs font-bold text-sky-600">
                     {currentAccountId || 'LV-DEFAULT'}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#3c3c43] leading-relaxed">
+                <p className="text-[11px] opacity-75 leading-relaxed">
                   Riwayat chat, kontak, dan pengaturan dienkripsi lokal menggunakan kata sandi Anda.
                 </p>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#8e8e93] mb-1 px-1">
+                <label className="block text-[11px] font-semibold opacity-70 mb-1 px-2">
                   Kata Sandi Enkripsi (Min. 6 karakter)
                 </label>
                 <input
@@ -204,24 +204,24 @@ export const EncryptedBackupModal: React.FC<Props> = ({
           ) : (
             <form onSubmit={handleImport} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#8e8e93] mb-1 px-1">
+                <label className="block text-[11px] font-semibold opacity-70 mb-1 px-2">
                   Pilih Berkas (.vault / .json)
                 </label>
                 <input
                   type="file"
                   accept=".vault,.json"
                   onChange={handleFileChange}
-                  className="w-full bg-[#f2f2f7] rounded-xl px-3 py-2 text-xs text-[#3c3c43] file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#007aff] file:text-white cursor-pointer"
+                  className="w-full jelly-glass rounded-[20px] px-3 py-2 text-xs file:mr-3 file:py-1.5 file:px-3.5 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-sky-500 file:text-white cursor-pointer"
                 />
                 {selectedFile && (
-                  <p className="text-[11px] text-[#34c759] mt-1 font-mono px-1">
+                  <p className="text-[11px] text-emerald-600 mt-1.5 font-mono px-2">
                     ✓ {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#8e8e93] mb-1 px-1">
+                <label className="block text-[11px] font-semibold opacity-70 mb-1 px-2">
                   Kata Sandi Dekripsi
                 </label>
                 <input

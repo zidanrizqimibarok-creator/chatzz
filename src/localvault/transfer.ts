@@ -143,23 +143,34 @@ export async function importTransferSession(
   };
   await dbPut('devices', newDevice);
 
-  // 3. Impor kontak
+  // 3. Impor kontak (selalu bersihkan sisa data lama)
+  await dbClear('contacts');
   if (snapshot.contacts && snapshot.contacts.length > 0) {
-    await dbClear('contacts');
     for (const c of snapshot.contacts) {
       await dbPut('contacts', c);
     }
   }
 
-  // 4. Impor pesan & percakapan
+  // 4. Impor pesan & percakapan (selalu bersihkan sisa data lama)
+  await dbClear('messages');
   if (snapshot.messages && snapshot.messages.length > 0) {
-    await dbClear('messages');
     for (const m of snapshot.messages) {
       await dbPut('messages', m);
     }
   }
 
-  // 5. Impor pengaturan
+  // 5. Bersihkan cache pesan lokal lama agar sinkron dengan data transfer
+  try {
+    localStorage.removeItem('chatzz_user_contacts');
+    const staleKeys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('chatzz_msg_')) staleKeys.push(k);
+    }
+    staleKeys.forEach((k) => localStorage.removeItem(k));
+  } catch {}
+
+  // 6. Impor pengaturan
   if (snapshot.settings && snapshot.settings.length > 0) {
     for (const s of snapshot.settings) {
       await dbPut('settings', s);

@@ -75,6 +75,7 @@ export const ContactsScreen: React.FC<Props> = ({
   const [filterType, setFilterType] = useState<'all' | 'unread' | 'groups' | 'archived'>('all');
   const [isStoriesDrawerOpen, setIsStoriesDrawerOpen] = useState(false);
   const [touchStartY, setTouchStartY] = useState<number | null>(null);
+  const [openActionPin, setOpenActionPin] = useState<string | null>(null);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStartY(e.touches[0].clientY);
@@ -174,11 +175,29 @@ export const ContactsScreen: React.FC<Props> = ({
     return (b.lastActivity || 0) - (a.lastActivity || 0);
   });
 
+  const visibleContacts = sortedContacts.filter((c) => {
+    if (filterType === 'unread') {
+      const prev = getContactPreview(c.pin);
+      return prev.unreadCount > 0 || (c.unreadCount || 0) > 0;
+    }
+    if (filterType === 'groups') return false;
+    return true;
+  });
+
+  const showEmptyState =
+    (filterType === 'groups' && filteredGroups.length === 0) ||
+    (filterType !== 'groups' &&
+      visibleContacts.length === 0 &&
+      (filterType !== 'all' || filteredGroups.length === 0));
+
   const archivedCount = contacts.filter((c) => c.isArchived).length;
   const activeContactCount = contacts.filter((c) => !c.isArchived).length;
 
   return (
-    <div className="flex-1 flex flex-col bg-transparent overflow-hidden select-none">
+    <div
+      className="flex-1 flex flex-col bg-transparent overflow-hidden select-none"
+      onClick={() => openActionPin && setOpenActionPin(null)}
+    >
       {/* Liquid Glass Jelly Search & Segmented Pill Strip */}
       <div className="px-3 pt-2 pb-2.5 space-y-2.5">
         <div className="relative">
@@ -206,14 +225,14 @@ export const ContactsScreen: React.FC<Props> = ({
         <div className="grid grid-cols-4 jelly-glass p-1 rounded-full gap-1">
           {[
             { id: 'all', label: `Semua (${activeContactCount})` },
-            { id: 'unread', label: 'Belum Dibaca' },
+            { id: 'unread', label: 'Belum' },
             { id: 'groups', label: `Grup (${groups.length})` },
             { id: 'archived', label: `Arsip${archivedCount > 0 ? ` (${archivedCount})` : ''}` },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setFilterType(tab.id as any)}
-              className={`py-1.5 px-2 rounded-full text-[11px] font-semibold transition whitespace-nowrap ${
+              className={`py-1.5 px-1.5 rounded-full text-[11px] font-semibold transition truncate min-w-0 ${
                 filterType === tab.id
                   ? 'bg-sky-500 text-white shadow-sm'
                   : 'opacity-70 hover:opacity-100'
@@ -308,22 +327,32 @@ export const ContactsScreen: React.FC<Props> = ({
           </div>
         )}
 
-        {sortedContacts.length === 0 && (filterType !== 'all' || filteredGroups.length === 0) ? (
+        {showEmptyState ? (
           <div className="py-12 flex flex-col items-center justify-center text-center p-4">
             <div className="jelly-glass rounded-[32px] p-7 flex flex-col items-center max-w-xs w-full">
               <div className="w-14 h-14 rounded-full bg-sky-500/12 flex items-center justify-center text-sky-600 mb-3">
-                <i className="fa-regular fa-comment-dots text-2xl"></i>
+                <i
+                  className={`fa-regular ${
+                    filterType === 'groups' ? 'fa-folder-open' : 'fa-comment-dots'
+                  } text-2xl`}
+                ></i>
               </div>
               <h4 className="font-semibold text-sm">
                 {filterType === 'archived'
                   ? 'Tidak Ada Arsip'
                   : filterType === 'unread'
                   ? 'Semua Pesan Sudah Dibaca'
+                  : filterType === 'groups'
+                  ? 'Belum Ada Grup'
                   : 'Belum Ada Percakapan'}
               </h4>
               <p className="text-xs opacity-65 mt-1 leading-relaxed">
                 {filterType === 'archived'
                   ? 'Obrolan yang Anda arsipkan akan muncul di sini.'
+                  : filterType === 'groups'
+                  ? 'Buat ruang grup untuk mengobrol bersama beberapa kontak sekaligus.'
+                  : filterType === 'unread'
+                  ? 'Tidak ada pesan belum dibaca saat ini.'
                   : 'Tambahkan kontak dengan ID Lumo atau buka Ruang Publik untuk mengobrol bersama.'}
               </p>
               {filterType === 'all' && (
@@ -344,19 +373,18 @@ export const ContactsScreen: React.FC<Props> = ({
                   )}
                 </div>
               )}
+              {filterType === 'groups' && (
+                <button
+                  onClick={onOpenCreateGroup}
+                  className="ios-btn-primary mt-4"
+                >
+                  + Buat Grup
+                </button>
+              )}
             </div>
           </div>
         ) : (
-          sortedContacts
-            .filter((c) => {
-              if (filterType === 'unread') {
-                const prev = getContactPreview(c.pin);
-                return prev.unreadCount > 0 || (c.unreadCount || 0) > 0;
-              }
-              if (filterType === 'groups') return false;
-              return true;
-            })
-            .map((contact) => {
+          visibleContacts.map((contact) => {
               const displayName = contact.customNickname || contact.name;
               const preview = getContactPreview(contact.pin);
               const avatarTone = getAvatarTone(contact.pin);
@@ -368,8 +396,11 @@ export const ContactsScreen: React.FC<Props> = ({
               return (
                 <div
                   key={contact.pin}
-                  onClick={() => onSelectContact(contact)}
-                  className="flex items-center gap-3 px-4 py-3 jelly-glass rounded-[26px] hover:brightness-105 transition cursor-pointer group jelly-press"
+                  onClick={() => {
+                    setOpenActionPin(null);
+                    onSelectContact(contact);
+                  }}
+                  className="relative flex items-center gap-3 px-4 py-3 jelly-glass rounded-[26px] hover:brightness-105 transition cursor-pointer group"
                 >
                   <div className="relative shrink-0">
                     <div
@@ -390,7 +421,7 @@ export const ContactsScreen: React.FC<Props> = ({
                     <div className="flex items-center justify-between mb-0.5">
                       <div className="flex items-center gap-1.5 min-w-0">
                         {contact.isPinned && (
-                          <i className="fa-solid fa-thumbtack text-[10px] text-sky-500"></i>
+                          <i className="fa-solid fa-thumbtack text-[10px] text-sky-500 shrink-0"></i>
                         )}
                         <h4 className="font-semibold text-[14px] truncate">{displayName}</h4>
                         <span
@@ -407,7 +438,6 @@ export const ContactsScreen: React.FC<Props> = ({
                             {preview.lastMessage.time}
                           </span>
                         )}
-                        <i className="fa-solid fa-chevron-right text-[10px] opacity-30"></i>
                       </div>
                     </div>
 
@@ -445,51 +475,87 @@ export const ContactsScreen: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  <div
-                    className="opacity-0 group-hover:opacity-100 transition flex items-center gap-0.5"
-                    onClick={(e) => e.stopPropagation()}
-                  >
+                  {/* Touch & Desktop Contact Options Trigger */}
+                  <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
                     <button
-                      onClick={() => onTogglePinContact(contact.pin)}
-                      className="p-1.5 rounded-full opacity-60 hover:opacity-100 hover:text-sky-500 text-[11px]"
-                      title={contact.isPinned ? 'Lepas Sematan' : 'Sematkan'}
-                    >
-                      <i className="fa-solid fa-thumbtack"></i>
-                    </button>
-                    {onMarkUnreadContact && badgeUnread === 0 && (
-                      <button
-                        onClick={() => onMarkUnreadContact(contact.pin)}
-                        className="p-1.5 rounded-full opacity-60 hover:opacity-100 hover:text-sky-500 text-[11px]"
-                        title="Tandai Belum Dibaca"
-                      >
-                        <i className="fa-solid fa-envelope-open-text"></i>
-                      </button>
-                    )}
-                    {onToggleArchiveContact && (
-                      <button
-                        onClick={() => onToggleArchiveContact(contact.pin)}
-                        className="p-1.5 rounded-full opacity-60 hover:opacity-100 hover:text-indigo-500 text-[11px]"
-                        title={contact.isArchived ? 'Keluarkan dari Arsip' : 'Arsipkan'}
-                      >
-                        <i className="fa-solid fa-box-archive"></i>
-                      </button>
-                    )}
-                    <button
+                      type="button"
                       onClick={() =>
-                        onEditNickname(contact.pin, contact.customNickname || contact.name)
+                        setOpenActionPin((prev) => (prev === contact.pin ? null : contact.pin))
                       }
-                      className="p-1.5 rounded-full opacity-60 hover:opacity-100 text-[11px]"
-                      title="Edit Nama"
+                      className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
+                        openActionPin === contact.pin
+                          ? 'bg-sky-500 text-white'
+                          : 'opacity-55 hover:opacity-100 hover:bg-white/40'
+                      }`}
+                      title="Opsi Kontak"
                     >
-                      <i className="fa-solid fa-pen"></i>
+                      <i className="fa-solid fa-ellipsis-vertical text-xs"></i>
                     </button>
-                    <button
-                      onClick={() => onDeleteContact(contact.pin)}
-                      className="p-1.5 rounded-full opacity-60 hover:opacity-100 hover:text-rose-500 text-[11px]"
-                      title="Hapus Kontak"
-                    >
-                      <i className="fa-solid fa-trash-can"></i>
-                    </button>
+
+                    {openActionPin === contact.pin && (
+                      <div className="absolute right-0 top-10 w-48 jelly-glass rounded-[22px] py-1.5 z-40 shadow-2xl animate-fade-in-slide">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onTogglePinContact(contact.pin);
+                            setOpenActionPin(null);
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                        >
+                          <i className="fa-solid fa-thumbtack text-sky-500 w-3.5"></i>
+                          <span>{contact.isPinned ? 'Lepas Sematan' : 'Sematkan'}</span>
+                        </button>
+                        {onMarkUnreadContact && badgeUnread === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onMarkUnreadContact(contact.pin);
+                              setOpenActionPin(null);
+                            }}
+                            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                          >
+                            <i className="fa-solid fa-envelope-open-text text-sky-500 w-3.5"></i>
+                            <span>Tandai Belum Dibaca</span>
+                          </button>
+                        )}
+                        {onToggleArchiveContact && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onToggleArchiveContact(contact.pin);
+                              setOpenActionPin(null);
+                            }}
+                            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                          >
+                            <i className="fa-solid fa-box-archive text-indigo-500 w-3.5"></i>
+                            <span>{contact.isArchived ? 'Keluarkan Arsip' : 'Arsipkan'}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onEditNickname(contact.pin, contact.customNickname || contact.name);
+                            setOpenActionPin(null);
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-white/35 flex items-center gap-2.5"
+                        >
+                          <i className="fa-solid fa-pen opacity-65 w-3.5"></i>
+                          <span>Edit Nama</span>
+                        </button>
+                        <div className="my-1 border-t border-slate-400/15"></div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteContact(contact.pin);
+                            setOpenActionPin(null);
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-rose-500/15 text-rose-600 flex items-center gap-2.5"
+                        >
+                          <i className="fa-solid fa-trash-can w-3.5"></i>
+                          <span>Hapus Kontak</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );

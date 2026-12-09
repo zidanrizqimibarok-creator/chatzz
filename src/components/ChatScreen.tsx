@@ -127,6 +127,7 @@ export const ChatScreen: React.FC<Props> = ({
   const audioChunksRef = useRef<Blob[]>([]);
   const recordTimerRef = useRef<NodeJS.Timeout | null>(null);
   const recordStreamRef = useRef<MediaStream | null>(null);
+  const isRecordCancelledRef = useRef<boolean>(false);
 
   // Audio Playback Tracking
   const [playingAudioTimestamp, setPlayingAudioTimestamp] = useState<number | null>(null);
@@ -360,22 +361,29 @@ export const ChatScreen: React.FC<Props> = ({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       recordStreamRef.current = stream;
       audioChunksRef.current = [];
+      isRecordCancelledRef.current = false;
 
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
 
       mediaRecorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
+        if (!isRecordCancelledRef.current && event.data && event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
 
       mediaRecorder.onstop = () => {
+        if (isRecordCancelledRef.current || audioChunksRef.current.length === 0) {
+          audioChunksRef.current = [];
+          isRecordCancelledRef.current = false;
+          return;
+        }
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        if (audioBlob.size === 0) return;
         const reader = new FileReader();
         reader.onloadend = () => {
           const base64Audio = reader.result as string;
-          if (base64Audio) {
+          if (base64Audio && !isRecordCancelledRef.current) {
             onSendMessage(`[AUDIO]:${base64Audio}`);
           }
         };
@@ -395,9 +403,11 @@ export const ChatScreen: React.FC<Props> = ({
 
   const stopAndSendRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
+      isRecordCancelledRef.current = false;
       mediaRecorderRef.current.stop();
       if (recordStreamRef.current) {
         recordStreamRef.current.getTracks().forEach((t) => t.stop());
+        recordStreamRef.current = null;
       }
       if (recordTimerRef.current) clearInterval(recordTimerRef.current);
       setIsRecording(false);
@@ -406,16 +416,20 @@ export const ChatScreen: React.FC<Props> = ({
   };
 
   const cancelRecording = () => {
+    isRecordCancelledRef.current = true;
+    audioChunksRef.current = [];
     if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      if (recordStreamRef.current) {
-        recordStreamRef.current.getTracks().forEach((t) => t.stop());
-      }
-      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
-      audioChunksRef.current = [];
-      setIsRecording(false);
-      setRecordSeconds(0);
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {}
     }
+    if (recordStreamRef.current) {
+      recordStreamRef.current.getTracks().forEach((t) => t.stop());
+      recordStreamRef.current = null;
+    }
+    if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+    setIsRecording(false);
+    setRecordSeconds(0);
   };
 
   const cyclePlaybackSpeed = () => {
@@ -696,13 +710,16 @@ export const ChatScreen: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Messages Canvas */}
+      {/* Messages Canvas Wrapper */}
       <div
-        ref={scrollContainerRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5 relative rounded-[28px] mx-1.5"
+        className="relative flex-1 flex flex-col overflow-hidden rounded-[28px] mx-1.5"
         style={activeWallpaper.style}
       >
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleScroll}
+          className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5 relative"
+        >
         <EmojiEffectOverlay effect={canvasEffect} />
 
         {displayedMessages.length === 0 ? (
@@ -729,7 +746,7 @@ export const ChatScreen: React.FC<Props> = ({
             const isHighlighted = highlightedTs === msg.timestamp;
 
             return (
-              <React.Fragment key={msg.timestamp}>
+              <React.Fragment key={msg.id || `${msg.sender}_${msg.timestamp}_${idx}`}>
                 {showDateDivider && (
                   <div className="flex justify-center py-1.5">
                     <span className="text-[11px] font-medium opacity-75 tabular-nums jelly-glass px-3.5 py-1 rounded-full">
@@ -1083,12 +1100,13 @@ export const ChatScreen: React.FC<Props> = ({
         )}
 
         <div ref={messagesEndRef} />
+        </div>
 
         {showScrollBottom && (
           <button
             type="button"
             onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })}
-            className="fixed bottom-24 right-4 w-10 h-10 rounded-full jelly-glass text-sky-600 flex items-center justify-center z-20 cursor-pointer jelly-press"
+            className="absolute bottom-3.5 right-3.5 w-10 h-10 rounded-full jelly-glass text-sky-600 flex items-center justify-center z-20 cursor-pointer jelly-press shadow-lg"
             title="Ke pesan terbaru"
           >
             <i className="fa-solid fa-chevron-down text-xs"></i>

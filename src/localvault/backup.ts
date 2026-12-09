@@ -11,7 +11,7 @@ import {
   LocalVaultAccount,
   LocalVaultDevice,
 } from './database';
-import { encryptData, decryptData, EncryptedDataPackage } from './crypto';
+import { encryptData, decryptData, generateDeviceId, EncryptedDataPackage } from './crypto';
 
 export interface VaultBackupSnapshot {
   version: number;
@@ -145,19 +145,28 @@ export async function restoreEncryptedBackup(fileContent: string, password: stri
   await dbClear('devices');
   await dbPut('accounts', snapshot.account);
 
-  if (snapshot.devices && snapshot.devices.length > 0) {
-    await dbPut('devices', snapshot.devices[0]);
-  }
+  const now = Date.now();
+  const deviceRecord: LocalVaultDevice =
+    snapshot.devices && snapshot.devices.length > 0
+      ? { ...snapshot.devices[0], accountId: snapshot.account.accountId, lastActive: now }
+      : {
+          deviceId: generateDeviceId(),
+          accountId: snapshot.account.accountId,
+          deviceName: typeof navigator !== 'undefined' && navigator.userAgent.includes('Mobile') ? 'Smartphone' : 'PC Browser',
+          registeredAt: now,
+          lastActive: now,
+        };
+  await dbPut('devices', deviceRecord);
 
+  await dbClear('contacts');
   if (snapshot.contacts && snapshot.contacts.length > 0) {
-    await dbClear('contacts');
     for (const c of snapshot.contacts) {
       await dbPut('contacts', c);
     }
   }
 
+  await dbClear('messages');
   if (snapshot.messages && snapshot.messages.length > 0) {
-    await dbClear('messages');
     for (const m of snapshot.messages) {
       await dbPut('messages', m);
     }
@@ -168,6 +177,27 @@ export async function restoreEncryptedBackup(fileContent: string, password: stri
       await dbPut('settings', s);
     }
   }
+
+  try {
+    localStorage.removeItem('chatzz_user_contacts');
+    const staleKeys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('chatzz_msg_')) staleKeys.push(k);
+    }
+    staleKeys.forEach((k) => localStorage.removeItem(k));
+  } catch {}
+
+  sessionStorage.setItem(
+    'localvault_active_session',
+    JSON.stringify({
+      accountId: snapshot.account.accountId,
+      username: snapshot.account.username,
+      deviceId: deviceRecord.deviceId,
+      deviceName: deviceRecord.deviceName,
+      unlockedAt: now,
+    })
+  );
 
   return snapshot;
 }
