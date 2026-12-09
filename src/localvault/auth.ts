@@ -14,6 +14,7 @@ import {
   dbGet,
   dbPut,
   dbGetAll,
+  dbClear,
 } from './database';
 import {
   generateAccountId,
@@ -380,4 +381,66 @@ export function logout(): void {
 export async function getRecoveryKey(): Promise<string | null> {
   const sec = await dbGet<LocalVaultSecurity>('security', 'primary');
   return sec?.recoveryKey || null;
+}
+
+const VAULT_STORES = [
+  'accounts',
+  'devices',
+  'contacts',
+  'conversations',
+  'messages',
+  'media',
+  'settings',
+  'security',
+  'backups',
+  'sync_queue',
+] as const;
+
+const ACCOUNT_LOCAL_KEYS = [
+  FAIL_COUNT_KEY,
+  LOCK_UNTIL_KEY,
+  'chatzz_permanent_device_id',
+  'chatzz_device_id',
+  'chatzz_user_name',
+  'chatzz_user_status',
+  'chatzz_user_presence',
+  'chatzz_user_contacts',
+  'chatzz_groups',
+  'chatzz_passcode',
+  'chatzz_pending_outbox',
+  'chatzz_scheduled_msgs',
+  'chatzz_my_stories',
+  'chatzz_received_stories',
+  'lumo_pinned_map',
+  'lumo_disappearing_map',
+  'chatzz_server_shutdown',
+  'lumo_autolock',
+];
+
+/**
+ * Wipe bound single-account data cleanly so a user who forgot both password
+ * and recovery key can start fresh with a brand-new bound account.
+ */
+export async function resetLocalVaultForNewAccount(): Promise<void> {
+  await Promise.all(VAULT_STORES.map((storeName) => dbClear(storeName)));
+  logout();
+
+  try {
+    ACCOUNT_LOCAL_KEYS.forEach((k) => localStorage.removeItem(k));
+    const dynamicKeys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (
+        k &&
+        (k.startsWith('chatzz_msg_') ||
+          k.startsWith('chatzz_group_msg_') ||
+          k.startsWith('lumo_draft_'))
+      ) {
+        dynamicKeys.push(k);
+      }
+    }
+    dynamicKeys.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // Ignore storage access errors in restricted modes
+  }
 }

@@ -341,9 +341,14 @@ export default function App() {
       if (sess) {
         setVaultSession(sess);
         setMyPin(sess.accountId);
+        localStorage.setItem('chatzz_permanent_device_id', sess.accountId);
         setMyName((prev) => {
           const savedName = localStorage.getItem('chatzz_user_name');
-          return savedName || sess.username || prev;
+          const resolved = savedName || sess.username || prev;
+          if (!savedName && sess.username) {
+            localStorage.setItem('chatzz_user_name', sess.username);
+          }
+          return resolved;
         });
         setIsVaultAuthOpen(false);
       }
@@ -3958,6 +3963,29 @@ export default function App() {
         onAuthSuccess={async (session) => {
           await syncFromLocalVaultDB(session);
           showToast('Akun Terbuka', `Selamat datang di Lumo, ${session.username}`);
+        }}
+        onAccountReset={() => {
+          setExistingAccount(null);
+          setVaultSession(null);
+          setMyPin('LV-NEW-USER');
+          setMyName('Pengguna Baru');
+          setMyStatus('Tersedia di Lumo');
+          setContacts([]);
+          setGroups([]);
+          setActiveContactPin(null);
+          setActiveGroup(null);
+          setActiveMessages([]);
+          setActiveGroupMessages([]);
+          setIsGlobalOpen(false);
+          setPinnedMap({});
+          setDisappearingMap({});
+          setStories([]);
+          setPasscode('');
+          setIsAppLocked(false);
+          setAutoLockOption(0);
+          setRecoveryKeyDisplay(null);
+          bumpChatSync();
+          showToast('Akun Direset', 'Silakan buat akun Lumo baru.');
         }}
         onOpenTransferModal={() => setIsDeviceTransferOpen(true)}
         onOpenBackupModal={() => setIsEncryptedBackupOpen(true)}

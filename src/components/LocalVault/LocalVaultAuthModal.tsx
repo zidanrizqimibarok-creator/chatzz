@@ -3,6 +3,7 @@ import {
   signUp,
   login,
   resetPasswordWithRecoveryKey,
+  resetLocalVaultForNewAccount,
   LocalVaultSession,
   getLoginLockRemainingSeconds,
   validateStrictPassword,
@@ -17,6 +18,7 @@ interface Props {
   onAuthSuccess: (session: LocalVaultSession) => void;
   onOpenTransferModal: () => void;
   onOpenBackupModal: () => void;
+  onAccountReset?: () => void;
 }
 
 type AuthView = 'login' | 'signup' | 'recover';
@@ -27,6 +29,7 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
   onAuthSuccess,
   onOpenTransferModal,
   onOpenBackupModal,
+  onAccountReset,
 }) => {
   const [view, setView] = useState<AuthView>(existingAccount ? 'login' : 'signup');
   const [username, setUsername] = useState('');
@@ -34,6 +37,8 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [recoveryKeyInput, setRecoveryKeyInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [confirmResetAccount, setConfirmResetAccount] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const [deviceName, setDeviceName] = useState(() => {
     if (typeof navigator !== 'undefined' && navigator.userAgent.includes('Mobile')) {
       return 'Smartphone';
@@ -54,8 +59,10 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
   useEffect(() => {
     if (existingAccount && view === 'signup') {
       setView('login');
+    } else if (!existingAccount && view !== 'signup' && !createdInfo) {
+      setView('signup');
     }
-  }, [existingAccount, view]);
+  }, [existingAccount, view, createdInfo]);
 
   useEffect(() => {
     if (lockSeconds <= 0) return;
@@ -179,6 +186,27 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
     }
   };
 
+  const handleResetAndCreateNew = async () => {
+    setErrorMsg('');
+    try {
+      setIsResetting(true);
+      await resetLocalVaultForNewAccount();
+      setUsername('');
+      setPassword('');
+      setConfirmPassword('');
+      setRecoveryKeyInput('');
+      setLockSeconds(0);
+      setCreatedInfo(null);
+      setConfirmResetAccount(false);
+      onAccountReset?.();
+      setView('signup');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal mereset akun lama.');
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   return (
     <div className="ios-backdrop z-50">
       <div className="ios-sheet p-6 overflow-y-auto">
@@ -249,6 +277,44 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
             >
               Masuk ke Lumo
             </button>
+          </div>
+        ) : confirmResetAccount ? (
+          <div className="space-y-4">
+            <div className="bg-rose-500/12 border border-rose-400/30 p-4 rounded-[26px] space-y-2 text-center">
+              <div className="w-11 h-11 rounded-full bg-rose-500 text-white flex items-center justify-center mx-auto text-base shadow-md">
+                <i className="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <h3 className="font-bold text-sm pt-1">Lupa Sandi &amp; Buat Akun Baru?</h3>
+              <p className="text-xs opacity-80 leading-relaxed">
+                Akun lama{' '}
+                <span className="font-mono font-semibold text-rose-600">
+                  {existingAccount?.accountId || 'lokal'}
+                </span>{' '}
+                beserta kontak dan riwayat chat di perangkat ini akan dihapus agar kamu bisa membuat akun Lumo baru.
+              </p>
+            </div>
+
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                disabled={isResetting}
+                onClick={() => {
+                  setErrorMsg('');
+                  setConfirmResetAccount(false);
+                }}
+                className="ios-btn-secondary min-h-[44px] flex-1"
+              >
+                Kembali
+              </button>
+              <button
+                type="button"
+                disabled={isResetting}
+                onClick={handleResetAndCreateNew}
+                className="min-h-[44px] flex-1 px-4 py-2.5 rounded-[22px] bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-md transition-all active:scale-[0.98] disabled:opacity-50"
+              >
+                {isResetting ? 'Menghapus...' : 'Hapus & Buat Baru'}
+              </button>
+            </div>
           </div>
         ) : view === 'recover' ? (
           <form onSubmit={handleRecover} className="space-y-3">
@@ -328,6 +394,17 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
             >
               Kembali ke Masuk Akun
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg('');
+                setConfirmResetAccount(true);
+              }}
+              className="min-h-[44px] text-xs text-rose-600 font-semibold block w-full py-2 text-center hover:underline"
+            >
+              Lupa Sandi &amp; Kunci? Buat Akun Baru
+            </button>
           </form>
         ) : view === 'login' || existingAccount ? (
           <form onSubmit={handleLogin} className="space-y-3">
@@ -389,18 +466,32 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
             </button>
 
             {existingAccount && (
-              <button
-                type="button"
-                onClick={() => {
-                  setErrorMsg('');
-                  setPassword('');
-                  setConfirmPassword('');
-                  setView('recover');
-                }}
-                className="text-xs text-sky-600 font-semibold block w-full py-2 text-center hover:underline"
-              >
-                Lupa Sandi? Pulihkan dengan Kunci Darurat
-              </button>
+              <div className="pt-1 space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg('');
+                    setPassword('');
+                    setConfirmPassword('');
+                    setView('recover');
+                  }}
+                  className="min-h-[44px] text-xs text-sky-600 font-semibold block w-full py-2 text-center hover:underline"
+                >
+                  Lupa Sandi? Pulihkan dengan Kunci Darurat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg('');
+                    setPassword('');
+                    setConfirmPassword('');
+                    setConfirmResetAccount(true);
+                  }}
+                  className="min-h-[44px] text-xs text-rose-600 font-semibold block w-full py-2 text-center hover:underline"
+                >
+                  Lupa Sandi &amp; Kunci? Buat Akun Baru
+                </button>
+              </div>
             )}
 
             {!existingAccount && (
