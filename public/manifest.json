@@ -7,14 +7,9 @@
   "theme_color": "#0ea5e9",
   "icons": [
     {
-      "src": "/assets/aistudio/Screenshot_20261209-214521_3670584f.jpg",
-      "sizes": "192x192",
-      "type": "image/jpeg"
-    },
-    {
-      "src": "/assets/aistudio/Screenshot_20261209-214521_3670584f.jpg",
-      "sizes": "512x512",
-      "type": "image/jpeg"
+      "src": "/logo.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png"
     }
   ]
 }

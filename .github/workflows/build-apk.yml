@@ -10,59 +10,44 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
 
-      - name: Install project dependencies
+      - name: Install Project Dependencies
         run: npm install
 
-      - name: Build website
+      - name: Build Web Application
         run: npm run build
 
-      - name: Create Android project
+      - name: Create Android Project
         run: npx cap add android
 
-      - name: Configure Android Permissions
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ]; then
-            python3 -c "
-            path = '$MANIFEST'
-            with open(path, 'r') as f:
-                content = f.read()
-            perms = '''
-    <uses-permission android:name=\"android.permission.INTERNET\" />
-    <uses-permission android:name=\"android.permission.CAMERA\" />
-    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />
-    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />
-    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />
-    <uses-permission android:name=\"android.permission.VIBRATE\" />
-    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />
-            '''
-            if '</manifest>' in content and 'android.permission.CAMERA' not in content:
-                content = content.replace('</manifest>', perms + '\n</manifest>')
-                with open(path, 'w') as f:
-                    f.write(content)
-                print('Android Manifest updated with permissions successfully.')
-            "
-          fi
+      - name: Configure Android Permissions & Lumo Icons
+        run: node scripts/configure-android.js
 
-      - name: Copy website to Android
+      - name: Sync Web Assets to Android
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Build Android Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload Lumo APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Lumo-APK
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
