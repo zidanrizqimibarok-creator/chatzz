@@ -64,7 +64,7 @@ export const Header: React.FC<Props> = ({
     };
   }, [isMenuOpen]);
 
-  const effectiveOnline = isOnline && isConnected;
+  const effectiveOnline = isConnected;
 
   return (
     <header className="mx-2 mt-2 mb-1 h-14 jelly-bar rounded-[28px] px-3 sm:px-4 flex items-center justify-between relative z-30 select-none shrink-0">
