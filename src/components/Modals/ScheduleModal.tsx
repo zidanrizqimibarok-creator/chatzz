@@ -17,12 +17,12 @@ export const ScheduleModal: React.FC<Props> = ({ isOpen, onClose, onSaveSchedule
     setErrorMsg('');
     const trimmedText = text.trim();
     if (!timeVal || !trimmedText) {
-      setErrorMsg('Lengkapi waktu dan isi pesan!');
+      setErrorMsg('Lengkapi waktu dan isi pesan terlebih dahulu.');
       return;
     }
     const targetTime = new Date(timeVal).getTime();
     if (targetTime <= Date.now()) {
-      setErrorMsg('Waktu pengiriman harus di masa depan!');
+      setErrorMsg('Waktu pengiriman harus berada di masa depan.');
       return;
     }
     onSaveSchedule(timeVal, trimmedText);
@@ -32,52 +32,54 @@ export const ScheduleModal: React.FC<Props> = ({ isOpen, onClose, onSaveSchedule
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-xs p-4 shadow-2xl border border-white">
-        <h3 className="font-bold text-sm text-slate-800 mb-1">Kirim Pesan Terjadwal</h3>
-        <p className="text-xs text-slate-500 mb-2">Pesan dikirim otomatis pada waktu yang diatur.</p>
-        {errorMsg && (
-          <div className="bg-red-50 border border-red-200 text-red-600 text-[10px] p-2 rounded-xl mb-2 font-medium">
-            {errorMsg}
-          </div>
-        )}
-        <div className="space-y-3 mb-3">
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+          <button onClick={onClose} className="text-[14px] text-[#007aff] font-medium">
+            Batal
+          </button>
+          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Jadwalkan Pesan</h3>
+          <button onClick={handleSave} className="text-[14px] text-[#007aff] font-semibold">
+            Atur
+          </button>
+        </div>
+
+        <div className="p-5 space-y-3.5">
+          {errorMsg && (
+            <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-[12px] px-3.5 py-2.5 rounded-xl font-medium">
+              {errorMsg}
+            </div>
+          )}
+
           <div>
-            <label className="text-[10px] font-bold text-slate-500 block mb-1">
-              WAKTU PENGIRIMAN
+            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+              Waktu Pengiriman
             </label>
             <input
               type="datetime-local"
               value={timeVal}
               onChange={(e) => setTimeVal(e.target.value)}
-              className="w-full inset-panel px-3 py-2 text-xs outline-none rounded-xl"
+              className="ios-input"
             />
           </div>
+
           <div>
-            <label className="text-[10px] font-bold text-slate-500 block mb-1">
-              ISI PESAN
+            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+              Isi Pesan
             </label>
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              rows={2}
+              rows={3}
               placeholder="Tulis pesan..."
-              className="w-full inset-panel p-2 text-xs outline-none rounded-xl resize-none"
+              className="ios-input resize-none"
             />
           </div>
-        </div>
-        <div className="flex space-x-2">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600"
-          >
-            Batal
-          </button>
-          <button
-            onClick={handleSave}
-            className="flex-1 btn-jelly py-2 rounded-xl text-xs font-bold"
-          >
-            Jadwalkan
+
+          <button onClick={handleSave} className="ios-btn-primary w-full">
+            <i className="fa-regular fa-clock text-xs"></i>
+            <span>Jadwalkan Sekarang</span>
           </button>
         </div>
       </div>

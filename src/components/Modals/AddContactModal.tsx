@@ -25,12 +25,13 @@ export const AddContactModal: React.FC<Props> = ({ isOpen, onClose, onAddContact
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-xs p-4 shadow-2xl border border-white">
-        <h3 className="font-bold text-sm text-slate-800 mb-1">Tambah Kontak Baru</h3>
-        <p className="text-xs text-slate-500 mb-2">Masukkan ID Kontak Lumo temanmu.</p>
+    <div className="ios-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="ios-sheet p-5">
+        <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
+        <h3 className="font-bold text-base text-[#1c1c1e] mb-1">Tambah Kontak</h3>
+        <p className="text-xs text-[#8e8e93] mb-3">Masukkan ID Kontak Lumo temanmu.</p>
         {errorMsg && (
-          <div className="bg-red-50 border border-red-200 text-red-600 text-[10px] p-2 rounded-xl mb-2 font-medium">
+          <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-xs p-2.5 rounded-xl mb-3 font-medium">
             {errorMsg}
           </div>
         )}
@@ -38,21 +39,17 @@ export const AddContactModal: React.FC<Props> = ({ isOpen, onClose, onAddContact
           type="text"
           value={pin}
           onChange={(e) => setPin(e.target.value.toUpperCase())}
+          onKeyDown={(e) => e.key === 'Enter' && handleSave()}
           placeholder="Contoh: LV-82K9-XP41"
           maxLength={16}
-          className="w-full inset-panel px-3 py-2 text-xs uppercase font-mono font-bold tracking-wider mb-3 outline-none text-center"
+          autoFocus
+          className="ios-input uppercase font-mono font-bold tracking-wider mb-4 text-center"
         />
-        <div className="flex space-x-2">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600"
-          >
+        <div className="flex gap-2">
+          <button onClick={onClose} className="flex-1 ios-btn-secondary">
             Batal
           </button>
-          <button
-            onClick={handleSave}
-            className="flex-1 btn-jelly py-2 rounded-xl text-xs font-bold"
-          >
+          <button onClick={handleSave} className="flex-1 ios-btn-primary">
             Simpan
           </button>
         </div>

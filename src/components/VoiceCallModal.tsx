@@ -40,36 +40,32 @@ export const VoiceCallModal: React.FC<Props> = ({
   const timerStr = `${m}:${s}`;
 
   return (
-    <div className="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xs p-6 shadow-2xl text-white text-center flex flex-col items-center justify-between h-[450px]">
-        <div className="w-full flex justify-between items-center text-slate-400 text-xs px-2">
-          <span>HD Voice P2P</span>
-          <span className="font-mono text-cyan-300">{timerStr}</span>
+    <div className="ios-backdrop">
+      <div className="ios-sheet p-6 text-center flex flex-col items-center justify-between h-[430px]">
+        <div className="w-full flex justify-between items-center text-[#8e8e93] text-xs">
+          <span className="font-medium">Audio Lumo</span>
+          <span className="font-mono font-semibold text-[#007aff]">{timerStr}</span>
         </div>
 
         <div className="flex flex-col items-center space-y-3 my-auto">
-          <div className="w-28 h-28 rounded-full bg-gradient-to-tr from-blue-600 to-cyan-500 border-4 border-white/20 flex items-center justify-center text-4xl font-black shadow-2xl animate-pulse">
-            <i className="fa-solid fa-user text-white"></i>
+          <div className="w-24 h-24 rounded-full bg-[#007aff]/12 text-[#007aff] flex items-center justify-center text-3xl">
+            <i className="fa-solid fa-user"></i>
           </div>
-          <h3 className="font-bold text-lg text-white">{callerTitle}</h3>
-          <p className="text-xs text-cyan-300 font-mono">{callerSubtitle}</p>
+          <h3 className="font-bold text-lg text-[#1c1c1e]">{callerTitle}</h3>
+          <p className="text-xs text-[#8e8e93] font-mono">{callerSubtitle}</p>
         </div>
 
-        {/* Remote audio stream */}
         <audio ref={remoteAudioRef} autoPlay />
 
         <div className="w-full">
           {isIncoming ? (
-            <div className="flex space-x-3 w-full mb-3">
-              <button
-                onClick={onReject}
-                className="flex-1 btn-danger-jelly py-3 rounded-2xl text-xs font-bold shadow-lg"
-              >
+            <div className="flex gap-3 w-full">
+              <button onClick={onReject} className="flex-1 ios-btn-danger rounded-full">
                 Tolak
               </button>
               <button
                 onClick={onAccept}
-                className="flex-1 btn-success-jelly py-3 rounded-2xl text-xs font-bold shadow-lg"
+                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-full bg-[#34c759] hover:bg-[#2eb350] text-white text-xs font-semibold transition"
               >
                 Terima
               </button>
@@ -78,25 +74,21 @@ export const VoiceCallModal: React.FC<Props> = ({
             <div className="flex items-center justify-around w-full px-4">
               <button
                 onClick={onToggleMute}
-                className={`w-11 h-11 rounded-full border flex items-center justify-center text-white text-sm shadow transition ${
+                className={`w-12 h-12 rounded-full flex items-center justify-center text-sm transition ${
                   isMuted
-                    ? 'bg-red-600 border-red-400'
-                    : 'bg-slate-800 hover:bg-slate-700 border-slate-600'
+                    ? 'bg-[#ff3b30] text-white'
+                    : 'bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e]'
                 }`}
                 title={isMuted ? 'Unmute Mic' : 'Mute Mic'}
               >
-                <i
-                  className={`fa-solid ${
-                    isMuted ? 'fa-microphone-slash' : 'fa-microphone'
-                  }`}
-                ></i>
+                <i className={`fa-solid ${isMuted ? 'fa-microphone-slash' : 'fa-microphone'}`}></i>
               </button>
               <button
                 onClick={onToggleSpeaker}
-                className={`w-11 h-11 rounded-full border flex items-center justify-center text-white text-sm shadow transition ${
+                className={`w-12 h-12 rounded-full flex items-center justify-center text-sm transition ${
                   isSpeakerOn
-                    ? 'bg-slate-800 hover:bg-slate-700 border-slate-600'
-                    : 'bg-blue-600 border-blue-400'
+                    ? 'bg-[#007aff] text-white'
+                    : 'bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e]'
                 }`}
                 title="Toggle Speaker"
               >
@@ -104,7 +96,7 @@ export const VoiceCallModal: React.FC<Props> = ({
               </button>
               <button
                 onClick={onEndCall}
-                className="w-14 h-14 rounded-full bg-red-600 hover:bg-red-500 border-2 border-red-400 flex items-center justify-center text-white text-lg shadow-xl transition"
+                className="w-14 h-14 rounded-full bg-[#ff3b30] hover:bg-[#e0352b] flex items-center justify-center text-white text-lg transition"
                 title="Matikan Telepon"
               >
                 <i className="fa-solid fa-phone-slash"></i>

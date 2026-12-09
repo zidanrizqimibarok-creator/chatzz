@@ -57,9 +57,10 @@ export const ChatScreen: React.FC<Props> = ({
 }) => {
   const [inputText, setInputText] = useState('');
   const [isEmoticonOpen, setIsEmoticonOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setShowSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
+  const [showPlusMenu, setShowPlusMenu] = useState(false);
   const [showHeaderMenu, setShowHeaderMenu] = useState(false);
 
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
@@ -69,7 +70,7 @@ export const ChatScreen: React.FC<Props> = ({
     return (
       localStorage.getItem(`chatzz_wallpaper_${contact.pin}`) ||
       localStorage.getItem('chatzz_wallpaper') ||
-      'whatsapp-doodle-light'
+      'ios-clean'
     );
   });
   const [isWallpaperModalOpen, setIsWallpaperModalOpen] = useState(false);
@@ -91,6 +92,7 @@ export const ChatScreen: React.FC<Props> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const headerMenuRef = useRef<HTMLDivElement>(null);
+  const plusMenuRef = useRef<HTMLDivElement>(null);
 
   const activeWallpaper =
     WALLPAPER_PRESETS.find((wp) => wp.id === wallpaperId) || WALLPAPER_PRESETS[0];
@@ -106,10 +108,13 @@ export const ChatScreen: React.FC<Props> = ({
       if (headerMenuRef.current && !headerMenuRef.current.contains(e.target as Node)) {
         setShowHeaderMenu(false);
       }
+      if (plusMenuRef.current && !plusMenuRef.current.contains(e.target as Node)) {
+        setShowPlusMenu(false);
+      }
     };
-    if (showHeaderMenu) document.addEventListener('mousedown', handleOutside);
+    if (showHeaderMenu || showPlusMenu) document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, [showHeaderMenu]);
+  }, [showHeaderMenu, showPlusMenu]);
 
   useEffect(() => {
     return () => {
@@ -128,7 +133,7 @@ export const ChatScreen: React.FC<Props> = ({
     setWallpaperId(newWpId);
     localStorage.setItem(`chatzz_wallpaper_${contact.pin}`, newWpId);
     localStorage.setItem('chatzz_wallpaper', newWpId);
-    onShowToast('Wallpaper Diperbarui', 'Latar belakang obrolan berhasil diubah.');
+    onShowToast('Latar Diperbarui', 'Latar belakang obrolan berhasil diubah.');
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -188,7 +193,6 @@ export const ChatScreen: React.FC<Props> = ({
     }
   };
 
-  // Voice Note Recording
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -285,31 +289,32 @@ export const ChatScreen: React.FC<Props> = ({
 
   return (
     <div className="flex-1 flex flex-col bg-white overflow-hidden relative select-none">
-      {/* Simplified Chat Header */}
-      <div className="h-14 bg-white border-b border-slate-100 px-3 flex items-center justify-between z-20 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
+      {/* Frosted iMessage Header */}
+      <div className="h-14 bg-white/90 backdrop-blur-xl border-b border-black/[0.08] px-2.5 sm:px-3.5 flex items-center justify-between z-20 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onBack}
-            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center transition shrink-0"
+            className="min-h-[40px] px-2 rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center gap-1 transition shrink-0 cursor-pointer"
             title="Kembali"
           >
-            <i className="fa-solid fa-arrow-left text-sm"></i>
+            <i className="fa-solid fa-chevron-left text-sm"></i>
+            <span className="text-xs font-medium hidden sm:inline">Obrolan</span>
           </button>
 
           <div className="relative shrink-0">
-            <div className="w-9 h-9 rounded-full bg-slate-900 flex items-center justify-center text-white font-bold text-xs">
+            <div className="w-9 h-9 rounded-full bg-[#007aff] flex items-center justify-center text-white font-semibold text-xs">
               {displayName.charAt(0).toUpperCase()}
             </div>
             {contact.isOnline && (
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#34c759] border-2 border-white"></span>
             )}
           </div>
 
           <div className="min-w-0">
-            <h3 className="font-bold text-sm text-slate-900 truncate leading-tight flex items-center gap-1.5">
+            <h3 className="font-semibold text-[14px] text-[#1c1c1e] truncate leading-tight flex items-center gap-1.5">
               <span>{displayName}</span>
               {contact.nowPlaying && (
-                <span className="text-[11px] text-slate-500 font-normal truncate">
+                <span className="text-[11px] text-[#8e8e93] font-normal truncate">
                   · {contact.nowPlaying}
                 </span>
               )}
@@ -317,61 +322,62 @@ export const ChatScreen: React.FC<Props> = ({
 
             <div className="text-[11px] leading-tight truncate">
               {isPartnerTyping ? (
-                <span className="text-sky-600 font-medium">sedang mengetik...</span>
+                <span className="text-[#007aff] font-medium">mengetik...</span>
               ) : contact.isOnline ? (
-                <span className="text-emerald-600 font-medium">Online</span>
+                <span className="text-[#34c759] font-medium">Online</span>
               ) : contact.lastSeen ? (
-                <span className="text-slate-400">
-                  Terakhir dilihat{' '}
+                <span className="text-[#8e8e93]">
+                  Dilihat{' '}
                   {new Date(contact.lastSeen).toLocaleTimeString([], {
                     hour: '2-digit',
                     minute: '2-digit',
                   })}
                 </span>
               ) : (
-                <span className="text-slate-400 font-mono">{contact.pin}</span>
+                <span className="text-[#8e8e93] font-mono">{contact.pin}</span>
               )}
             </div>
           </div>
         </div>
 
-        {/* Clean Minimal Actions */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
           <button
             onClick={onStartVoiceCall}
-            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-slate-100 text-slate-600 hover:text-sky-600 flex items-center justify-center transition"
+            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center justify-center transition cursor-pointer"
             title="Panggilan Suara"
           >
-            <i className="fa-solid fa-phone text-xs"></i>
-          </button>
-
-          <button
-            onClick={onSendPing}
-            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition active:scale-90"
-            title="Kirim PING"
-          >
-            <i className="fa-solid fa-bell text-xs"></i>
+            <i className="fa-solid fa-phone text-sm"></i>
           </button>
 
           <div className="relative" ref={headerMenuRef}>
             <button
               onClick={() => setShowHeaderMenu(!showHeaderMenu)}
-              className="min-h-[40px] min-w-[40px] rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center transition"
+              className="min-h-[40px] min-w-[40px] rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center justify-center transition cursor-pointer"
               title="Opsi Obrolan"
             >
-              <i className="fa-solid fa-ellipsis-vertical text-xs"></i>
+              <i className="fa-solid fa-ellipsis text-sm"></i>
             </button>
 
             {showHeaderMenu && (
-              <div className="absolute right-0 top-11 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl py-1.5 z-30 animate-fade-in-slide text-slate-700">
+              <div className="absolute right-0 top-11 w-48 bg-white/95 backdrop-blur-2xl border border-black/[0.08] rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,0.14)] py-1.5 z-30 animate-fade-in-slide text-[#1c1c1e]">
+                <button
+                  onClick={() => {
+                    onSendPing();
+                    setShowHeaderMenu(false);
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5"
+                >
+                  <i className="fa-solid fa-bell text-[#ff9500] w-4"></i>
+                  <span>Kirim PING</span>
+                </button>
                 <button
                   onClick={() => {
                     setShowSearch(!showSearch);
                     setShowHeaderMenu(false);
                   }}
-                  className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-slate-50 flex items-center gap-2.5"
+                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5"
                 >
-                  <i className="fa-solid fa-magnifying-glass text-slate-400 w-4"></i>
+                  <i className="fa-solid fa-magnifying-glass text-[#8e8e93] w-4"></i>
                   <span>{showSearch ? 'Tutup Pencarian' : 'Cari Pesan'}</span>
                 </button>
                 <button
@@ -379,18 +385,18 @@ export const ChatScreen: React.FC<Props> = ({
                     setIsWallpaperModalOpen(true);
                     setShowHeaderMenu(false);
                   }}
-                  className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-slate-50 flex items-center gap-2.5"
+                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5"
                 >
-                  <i className="fa-regular fa-image text-slate-400 w-4"></i>
-                  <span>Ganti Wallpaper</span>
+                  <i className="fa-regular fa-image text-[#8e8e93] w-4"></i>
+                  <span>Latar Obrolan</span>
                 </button>
-                <div className="my-1 border-t border-slate-100"></div>
+                <div className="my-1 border-t border-black/[0.06]"></div>
                 <button
                   onClick={() => {
                     onToggleBlock();
                     setShowHeaderMenu(false);
                   }}
-                  className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-rose-50 text-rose-600 flex items-center gap-2.5"
+                  className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#ff3b30]/10 text-[#ff3b30] flex items-center gap-2.5"
                 >
                   <i className="fa-solid fa-ban w-4"></i>
                   <span>{contact.isBlocked ? 'Buka Blokir' : 'Blokir Kontak'}</span>
@@ -403,19 +409,19 @@ export const ChatScreen: React.FC<Props> = ({
 
       {/* In-Chat Search Bar */}
       {showSearch && (
-        <div className="p-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+        <div className="px-3 py-2 bg-[#f2f2f7] border-b border-black/[0.06] flex items-center gap-2">
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari kata kunci dalam chat..."
-            className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-sky-500"
+            onChange={(e) => setShowSearchQuery(e.target.value)}
+            placeholder="Cari dalam percakapan..."
+            className="flex-1 bg-white rounded-xl px-3 py-1.5 text-xs text-[#1c1c1e] outline-none border border-black/[0.06] focus:border-[#007aff]"
             autoFocus
           />
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery('')}
-              className="text-xs text-slate-400 hover:text-slate-600 font-semibold px-2"
+              onClick={() => setShowSearchQuery('')}
+              className="text-xs text-[#007aff] font-semibold px-2"
             >
               Hapus
             </button>
@@ -424,17 +430,19 @@ export const ChatScreen: React.FC<Props> = ({
       )}
 
       {/* Messages Canvas */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-2.5" style={activeWallpaper.style}>
+      <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2" style={activeWallpaper.style}>
         {displayedMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-4">
-            <p className="text-xs text-slate-600 font-medium bg-white/85 px-4 py-2 rounded-full shadow-xs">
-              Mulai percakapan dengan {displayName}
+            <p className="text-xs text-[#8e8e93] font-medium bg-[#f2f2f7]/90 px-4 py-2 rounded-full">
+              Mulai iMessage dengan {displayName}
             </p>
           </div>
         ) : (
           displayedMessages.map((msg) => {
             const isMe = msg.sender === myPin;
-            const sticker = !msg.deletedForEveryone ? parseEmojiSticker(msg.text) : { isSticker: false, emojis: [], count: 0 };
+            const sticker = !msg.deletedForEveryone
+              ? parseEmojiSticker(msg.text)
+              : { isSticker: false, emojis: [], count: 0 };
             const isLegacyImage = msg.text.startsWith('[IMAGE]:') || msg.text.startsWith('[IMG]:');
 
             if (sticker.isSticker) {
@@ -444,33 +452,32 @@ export const ChatScreen: React.FC<Props> = ({
                   className={`flex flex-col group ${isMe ? 'items-end' : 'items-start'}`}
                 >
                   {msg.replyTo && (
-                    <div className="mb-1 px-3 py-1.5 rounded-xl bg-white/85 border border-slate-200 text-xs max-w-[72%]">
-                      <div className="font-semibold text-[11px] text-sky-700">
+                    <div className="mb-1 px-3 py-1.5 rounded-2xl bg-[#f2f2f7] text-xs max-w-[72%]">
+                      <div className="font-semibold text-[11px] text-[#007aff]">
                         {msg.replyTo.senderName || msg.replyTo.sender}
                       </div>
-                      <div className="text-[11px] text-slate-600 truncate">{msg.replyTo.text}</div>
+                      <div className="text-[11px] text-[#3c3c43] truncate">{msg.replyTo.text}</div>
                     </div>
                   )}
 
                   <div className="relative flex flex-col items-end">
                     <EmojiSticker emojis={sticker.emojis} align={isMe ? 'right' : 'left'} />
 
-                    {/* Hover Actions for Sticker */}
                     <div
-                      className={`opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 shadow-md border border-slate-200 rounded-lg flex items-center p-0.5 z-10 mb-1 ${
+                      className={`opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 shadow-md border border-black/[0.08] rounded-full flex items-center px-1.5 py-0.5 z-10 mb-1 ${
                         isMe ? 'self-end' : 'self-start'
                       }`}
                     >
                       <button
                         onClick={() => setReplyingTo(msg)}
-                        className="p-1.5 hover:bg-slate-100 rounded text-slate-600 text-[10px]"
+                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[#3c3c43] text-[10px]"
                         title="Balas"
                       >
                         <i className="fa-solid fa-reply"></i>
                       </button>
                       <button
                         onClick={() => setMessageToDelete(msg)}
-                        className="p-1.5 hover:bg-slate-100 rounded text-rose-600 text-[10px]"
+                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[#ff3b30] text-[10px]"
                         title="Hapus"
                       >
                         <i className="fa-solid fa-trash-can"></i>
@@ -478,13 +485,13 @@ export const ChatScreen: React.FC<Props> = ({
                     </div>
 
                     <div
-                      className={`flex items-center gap-1 text-[10px] text-slate-500 bg-white/80 backdrop-blur-xs px-2 py-0.5 rounded-full select-none ${
+                      className={`flex items-center gap-1 text-[10px] text-[#8e8e93] px-1 select-none ${
                         isMe ? 'self-end' : 'self-start'
                       }`}
                     >
                       <span>{msg.time}</span>
                       {isMe && (
-                        <span className={msg.status === 'R' ? 'text-sky-600 font-bold' : 'text-slate-400'}>
+                        <span className={msg.status === 'R' ? 'text-[#007aff] font-semibold' : ''}>
                           {msg.status === 'R' ? '✓✓' : '✓'}
                         </span>
                       )}
@@ -500,44 +507,56 @@ export const ChatScreen: React.FC<Props> = ({
                 className={`flex flex-col group ${isMe ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`relative max-w-[82%] sm:max-w-[70%] px-3.5 py-2 transition-shadow ${
+                  className={`relative max-w-[80%] sm:max-w-[68%] px-3.5 py-2 ${
                     isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
                   }`}
                 >
                   {msg.replyTo && (
                     <div
-                      className={`mb-1.5 px-2.5 py-1.5 rounded-xl text-left text-xs border ${
+                      className={`mb-1.5 px-2.5 py-1.5 rounded-xl text-left text-xs ${
                         isMe
-                          ? 'bg-emerald-950/5 border-emerald-700/15 text-emerald-950'
-                          : 'bg-slate-100 border-slate-200 text-slate-800'
+                          ? 'bg-white/15 text-white'
+                          : 'bg-black/[0.05] text-[#1c1c1e]'
                       }`}
                     >
-                      <div className="font-semibold text-[10px] text-sky-700 leading-tight">
+                      <div
+                        className={`font-semibold text-[10px] leading-tight ${
+                          isMe ? 'text-white/90' : 'text-[#007aff]'
+                        }`}
+                      >
                         {msg.replyTo.senderName || msg.replyTo.sender}
                       </div>
-                      <div className="text-[11px] truncate opacity-80 mt-0.5">
+                      <div className="text-[11px] truncate opacity-85 mt-0.5">
                         {msg.replyTo.text}
                       </div>
                     </div>
                   )}
 
                   {msg.deletedForEveryone ? (
-                    <span className="italic text-slate-400 text-xs flex items-center gap-1.5">
-                      <i className="fa-solid fa-ban text-[11px]"></i> Pesan ini telah ditarik.
+                    <span
+                      className={`italic text-xs flex items-center gap-1.5 ${
+                        isMe ? 'text-white/75' : 'text-[#8e8e93]'
+                      }`}
+                    >
+                      <i className="fa-solid fa-ban text-[11px]"></i> Pesan ditarik.
                     </span>
                   ) : msg.isPing ? (
-                    <div className="font-extrabold text-rose-600 tracking-wide text-sm animate-bounce flex items-center gap-1.5 py-0.5">
-                      <i className="fa-solid fa-bell"></i> PING!!!
+                    <div
+                      className={`font-extrabold tracking-wide text-sm flex items-center gap-1.5 py-0.5 ${
+                        isMe ? 'text-white' : 'text-[#ff3b30]'
+                      }`}
+                    >
+                      <i className="fa-solid fa-bell"></i> PING!
                     </div>
                   ) : msg.text.startsWith('[AUDIO]:') ? (
-                    <div className="flex items-center gap-3 py-1 min-w-[180px]">
+                    <div className="flex items-center gap-3 py-0.5 min-w-[175px]">
                       <button
                         type="button"
                         onClick={() => handlePlayAudio(msg.timestamp, msg.text.replace('[AUDIO]:', ''))}
-                        className={`w-9 h-9 rounded-full flex items-center justify-center text-white shadow-xs transition ${
-                          playingAudioTimestamp === msg.timestamp
-                            ? 'bg-rose-500'
-                            : 'bg-sky-600 hover:bg-sky-700'
+                        className={`w-8 h-8 rounded-full flex items-center justify-center transition ${
+                          isMe
+                            ? 'bg-white text-[#007aff]'
+                            : 'bg-[#007aff] text-white'
                         }`}
                       >
                         <i
@@ -548,41 +567,52 @@ export const ChatScreen: React.FC<Props> = ({
                       </button>
                       <div className="flex-1">
                         <div className="flex items-center gap-1 h-3">
-                          <span className="w-1 h-2 bg-slate-400 rounded-full"></span>
-                          <span className="w-1 h-3 bg-sky-500 rounded-full"></span>
-                          <span className="w-1 h-4 bg-sky-600 rounded-full"></span>
-                          <span className="w-1 h-2 bg-slate-400 rounded-full"></span>
-                          <span className="w-1 h-3 bg-sky-500 rounded-full"></span>
+                          <span className={`w-1 h-2 rounded-full ${isMe ? 'bg-white/60' : 'bg-[#8e8e93]'}`}></span>
+                          <span className={`w-1 h-3 rounded-full ${isMe ? 'bg-white' : 'bg-[#007aff]'}`}></span>
+                          <span className={`w-1 h-3.5 rounded-full ${isMe ? 'bg-white' : 'bg-[#007aff]'}`}></span>
+                          <span className={`w-1 h-2 rounded-full ${isMe ? 'bg-white/60' : 'bg-[#8e8e93]'}`}></span>
+                          <span className={`w-1 h-3 rounded-full ${isMe ? 'bg-white' : 'bg-[#007aff]'}`}></span>
                         </div>
-                        <span className="text-[10px] text-slate-500 mt-0.5 block font-mono">
+                        <span
+                          className={`text-[10px] mt-0.5 block ${
+                            isMe ? 'text-white/80' : 'text-[#8e8e93]'
+                          }`}
+                        >
                           Pesan Suara
                         </span>
                       </div>
                     </div>
                   ) : isLegacyImage ? (
-                    <span className="italic text-slate-500 text-xs flex items-center gap-1.5">
-                      <i className="fa-regular fa-image text-[11px]"></i> Media foto (mode teks aktif)
+                    <span
+                      className={`italic text-xs flex items-center gap-1.5 ${
+                        isMe ? 'text-white/80' : 'text-[#8e8e93]'
+                      }`}
+                    >
+                      <i className="fa-regular fa-image text-[11px]"></i> Media foto
                     </span>
                   ) : (
-                    <p className="text-[13px] whitespace-pre-wrap break-words leading-relaxed">
+                    <p className="text-[14px] sm:text-[13.5px] whitespace-pre-wrap break-words leading-snug">
                       {msg.text}
                     </p>
                   )}
 
-                  <div className="flex items-center justify-end gap-1.5 mt-1 text-[10px] text-slate-400 select-none">
+                  <div
+                    className={`flex items-center justify-end gap-1.5 mt-1 text-[10px] select-none ${
+                      isMe ? 'text-white/75' : 'text-[#8e8e93]'
+                    }`}
+                  >
                     {msg.isStarred && (
-                      <i className="fa-solid fa-star text-amber-500 text-[9px]"></i>
+                      <i
+                        className={`fa-solid fa-star text-[9px] ${
+                          isMe ? 'text-white' : 'text-[#ff9500]'
+                        }`}
+                      ></i>
                     )}
-                    {msg.isEdited && (
-                      <span className="italic text-[9px] text-slate-400">diedit</span>
-                    )}
+                    {msg.isEdited && <span className="italic text-[9px]">diedit</span>}
                     <span>{msg.time}</span>
-
                     {isMe && (
                       <span
-                        className={`font-semibold text-xs ${
-                          msg.status === 'R' ? 'text-sky-500' : 'text-slate-400'
-                        }`}
+                        className="font-semibold text-[11px]"
                         title={msg.status === 'R' ? 'Dibaca' : 'Terkirim'}
                       >
                         {msg.status === 'R' ? '✓✓' : '✓'}
@@ -590,13 +620,17 @@ export const ChatScreen: React.FC<Props> = ({
                     )}
                   </div>
 
-                  {/* Floating Message Actions on Hover */}
+                  {/* Hover Action Pill */}
                   {!msg.deletedForEveryone && (
-                    <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 shadow-md border border-slate-200 rounded-lg flex items-center p-0.5 z-10">
+                    <div
+                      className={`absolute -top-3.5 ${
+                        isMe ? 'right-1' : 'left-1'
+                      } opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 backdrop-blur-md shadow-md border border-black/[0.08] rounded-full flex items-center px-1 py-0.5 z-10 text-[#3c3c43]`}
+                    >
                       <button
                         onClick={() => setReplyingTo(msg)}
-                        className="p-1 hover:bg-slate-100 rounded text-slate-600 text-[10px]"
-                        title="Balas Pesan"
+                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[10px]"
+                        title="Balas"
                       >
                         <i className="fa-solid fa-reply"></i>
                       </button>
@@ -607,8 +641,8 @@ export const ChatScreen: React.FC<Props> = ({
                             activeReactionTimestamp === msg.timestamp ? null : msg.timestamp
                           )
                         }
-                        className="p-1 hover:bg-slate-100 rounded text-slate-600 text-[10px]"
-                        title="Beri Reaksi"
+                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[10px]"
+                        title="Reaksi"
                       >
                         <i className="fa-regular fa-face-smile"></i>
                       </button>
@@ -619,7 +653,7 @@ export const ChatScreen: React.FC<Props> = ({
                             setEditingMessage(msg);
                             setInputText(msg.text);
                           }}
-                          className="p-1 hover:bg-slate-100 rounded text-slate-600 text-[10px]"
+                          className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[10px]"
                           title="Edit"
                         >
                           <i className="fa-solid fa-pen"></i>
@@ -628,15 +662,15 @@ export const ChatScreen: React.FC<Props> = ({
 
                       <button
                         onClick={() => onToggleStar(msg.timestamp)}
-                        className="p-1 hover:bg-slate-100 rounded text-slate-600 text-[10px]"
-                        title={msg.isStarred ? 'Hapus Bintang' : 'Bintang'}
+                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[10px]"
+                        title="Bintang"
                       >
-                        <i className={`fa-solid fa-star ${msg.isStarred ? 'text-amber-500' : ''}`}></i>
+                        <i className={`fa-solid fa-star ${msg.isStarred ? 'text-[#ff9500]' : ''}`}></i>
                       </button>
 
                       <button
                         onClick={() => setMessageToDelete(msg)}
-                        className="p-1 hover:bg-slate-100 rounded text-rose-600 text-[10px]"
+                        className="p-1.5 hover:bg-[#f2f2f7] rounded-full text-[#ff3b30] text-[10px]"
                         title="Hapus"
                       >
                         <i className="fa-solid fa-trash-can"></i>
@@ -644,10 +678,14 @@ export const ChatScreen: React.FC<Props> = ({
                     </div>
                   )}
 
-                  {/* Reaction Drawer Popup */}
+                  {/* iMessage Tapback Popover */}
                   {activeReactionTimestamp === msg.timestamp && (
-                    <div className="absolute -top-9 left-2 bg-white rounded-full shadow-lg border border-slate-200 px-2 py-1 flex items-center gap-1.5 z-30 animate-fade-in-slide">
-                      {['👍', '❤️', '😂', '☺️', '😮', '😢', '🔥'].map((emoji) => (
+                    <div
+                      className={`absolute -top-11 ${
+                        isMe ? 'right-0' : 'left-0'
+                      } bg-white/95 backdrop-blur-xl rounded-full shadow-lg border border-black/[0.08] px-2.5 py-1.5 flex items-center gap-2 z-30 animate-fade-in-slide`}
+                    >
+                      {['❤️', '👍', '😂', '☺️', '😮', '😢', '🔥'].map((emoji) => (
                         <button
                           key={emoji}
                           onClick={() => {
@@ -663,7 +701,7 @@ export const ChatScreen: React.FC<Props> = ({
                   )}
 
                   {msg.reactions && Object.keys(msg.reactions).length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1.5">
                       {Object.entries(msg.reactions).map(([emoji, users]) => {
                         if (!users || users.length === 0) return null;
                         const isMine = users.includes(myPin);
@@ -671,14 +709,14 @@ export const ChatScreen: React.FC<Props> = ({
                           <button
                             key={emoji}
                             onClick={() => onToggleReaction(msg.timestamp, emoji)}
-                            className={`text-[10px] px-1.5 py-0.5 rounded-full border flex items-center gap-1 transition ${
+                            className={`text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1 transition ${
                               isMine
-                                ? 'bg-sky-50 border-sky-300 text-sky-700'
-                                : 'bg-white/80 border-slate-200 text-slate-700'
+                                ? 'bg-white text-[#1c1c1e] shadow-xs'
+                                : 'bg-white/80 text-[#3c3c43]'
                             }`}
                           >
                             <span>{emoji}</span>
-                            <span className="font-bold">{users.length}</span>
+                            <span className="font-semibold">{users.length}</span>
                           </button>
                         );
                       })}
@@ -692,25 +730,25 @@ export const ChatScreen: React.FC<Props> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Live Partner Typing Banner */}
+      {/* Live Partner Typing */}
       {isPartnerTyping && (
-        <div className="px-4 py-1.5 bg-slate-50 border-t border-slate-100 text-sky-700 text-xs font-medium flex items-center gap-2">
+        <div className="px-4 py-1.5 bg-white text-[#8e8e93] text-xs font-medium">
           <span>{displayName} sedang mengetik...</span>
         </div>
       )}
 
       {/* Reply Banner */}
       {replyingTo && (
-        <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between">
           <div className="text-xs min-w-0">
-            <div className="font-semibold text-[11px] text-sky-700">
+            <div className="font-semibold text-[11px] text-[#007aff]">
               Membalas {replyingTo.sender === myPin ? 'Anda' : displayName}
             </div>
-            <div className="text-slate-600 truncate text-[11px] mt-0.5">{replyingTo.text}</div>
+            <div className="text-[#3c3c43] truncate text-[11px] mt-0.5">{replyingTo.text}</div>
           </div>
           <button
             onClick={() => setReplyingTo(null)}
-            className="w-7 h-7 rounded-full hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold ml-2"
+            className="w-7 h-7 rounded-full hover:bg-black/5 text-[#8e8e93] flex items-center justify-center text-sm font-bold ml-2"
           >
             &times;
           </button>
@@ -719,24 +757,42 @@ export const ChatScreen: React.FC<Props> = ({
 
       {/* Edit Mode Banner */}
       {editingMessage && (
-        <div className="px-4 py-2 bg-amber-50 border-t border-amber-200 flex items-center justify-between">
-          <div className="text-xs text-amber-800 flex items-center gap-1.5">
+        <div className="px-4 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center justify-between">
+          <div className="text-xs text-[#007aff] flex items-center gap-1.5 font-semibold">
             <i className="fa-solid fa-pen text-[10px]"></i>
-            <span className="font-semibold">Mengedit Pesan</span>
+            <span>Mengedit Pesan</span>
           </div>
           <button
             onClick={() => {
               setEditingMessage(null);
               setInputText('');
             }}
-            className="text-xs text-amber-800 hover:underline font-semibold"
+            className="text-xs text-[#007aff] font-semibold"
           >
             Batal
           </button>
         </div>
       )}
 
-      {/* Emoji Sticker Picker Drawer */}
+      {/* Quick Replies Tray */}
+      {showQuickReplies && (
+        <div className="px-3 py-2 bg-[#f2f2f7] border-t border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {QUICK_REPLIES.map((text) => (
+            <button
+              key={text}
+              onClick={() => {
+                onSendMessage(text);
+                setShowQuickReplies(false);
+              }}
+              className="px-3 py-1.5 bg-white hover:bg-[#e5e5ea] border border-black/[0.06] rounded-full text-xs text-[#1c1c1e] whitespace-nowrap transition"
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Emoji Sticker Picker */}
       <EmoticonPicker
         isOpen={isEmoticonOpen}
         onClose={() => setIsEmoticonOpen(false)}
@@ -744,12 +800,12 @@ export const ChatScreen: React.FC<Props> = ({
         onSendSticker={handleSendSticker}
       />
 
-      {/* Simplified Input Bar (No Photo Upload) */}
-      <div className="p-2.5 bg-white border-t border-slate-100 flex items-center gap-1.5 relative select-none shrink-0">
+      {/* Authentic iMessage Composer Bar */}
+      <div className="px-3 pt-2 pb-safe bg-white/95 backdrop-blur-xl border-t border-black/[0.06] flex items-center gap-2 relative select-none shrink-0">
         {isRecording ? (
-          <div className="flex-1 bg-rose-50 border border-rose-200 rounded-2xl px-4 py-2 flex items-center justify-between text-rose-600">
+          <div className="flex-1 bg-[#f2f2f7] rounded-full px-4 py-1.5 flex items-center justify-between text-[#ff3b30]">
             <div className="flex items-center gap-2.5">
-              <span className="font-semibold text-xs">Merekam suara...</span>
+              <span className="font-semibold text-xs">Merekam...</span>
               <span className="font-mono text-xs font-bold">
                 00:{recordSeconds.toString().padStart(2, '0')}
               </span>
@@ -758,105 +814,123 @@ export const ChatScreen: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={cancelRecording}
-                className="text-slate-500 hover:text-rose-700 text-xs px-2 py-1 font-semibold"
+                className="text-[#8e8e93] hover:text-[#1c1c1e] text-xs px-2.5 py-1 font-semibold"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={stopAndSendRecording}
-                className="bg-rose-600 hover:bg-rose-700 text-white text-xs px-3.5 py-1.5 rounded-xl font-semibold"
+                className="bg-[#007aff] text-white text-xs px-3.5 py-1.5 rounded-full font-semibold"
               >
                 Kirim
               </button>
             </div>
           </div>
         ) : (
-          <div className="relative flex items-center gap-1.5 w-full">
+          <div className="relative flex items-center gap-2 w-full">
+            {/* iOS '+' Apps Button */}
+            <div className="relative" ref={plusMenuRef}>
+              <button
+                type="button"
+                onClick={() => setShowPlusMenu(!showPlusMenu)}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition shrink-0 cursor-pointer ${
+                  showPlusMenu
+                    ? 'bg-[#007aff] text-white'
+                    : 'bg-[#f2f2f7] text-[#3c3c43] hover:bg-[#e5e5ea]'
+                }`}
+                title="Lainnya"
+              >
+                <i className="fa-solid fa-plus text-sm"></i>
+              </button>
+
+              {showPlusMenu && (
+                <div className="absolute bottom-12 left-0 w-48 bg-white/95 backdrop-blur-2xl border border-black/[0.08] rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,0.14)] py-1.5 z-30 animate-fade-in-slide text-[#1c1c1e]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowQuickReplies(!showQuickReplies);
+                      setShowPlusMenu(false);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5"
+                  >
+                    <i className="fa-solid fa-bolt text-[#007aff] w-4"></i>
+                    <span>Balasan Cepat</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPlusMenu(false);
+                      onOpenSchedule();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5"
+                  >
+                    <i className="fa-regular fa-clock text-[#5856d6] w-4"></i>
+                    <span>Jadwalkan Pesan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPlusMenu(false);
+                      onSendPing();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5"
+                  >
+                    <i className="fa-solid fa-bell text-[#ff9500] w-4"></i>
+                    <span>Kirim PING</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Emoji Sticker Trigger */}
             <button
               type="button"
               onClick={() => setIsEmoticonOpen(!isEmoticonOpen)}
-              className={`min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center transition shrink-0 ${
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition shrink-0 cursor-pointer ${
                 isEmoticonOpen
-                  ? 'bg-amber-100 text-amber-600'
-                  : 'text-slate-500 hover:bg-slate-100 hover:text-amber-500'
+                  ? 'bg-[#007aff]/12 text-[#007aff]'
+                  : 'text-[#8e8e93] hover:bg-[#f2f2f7] hover:text-[#1c1c1e]'
               }`}
               title="Stiker & Emoji"
             >
-              <i className="fa-regular fa-face-smile text-base"></i>
+              <i className="fa-regular fa-face-smile text-lg"></i>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShowQuickReplies(!showQuickReplies)}
-              className={`min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center transition shrink-0 ${
-                showQuickReplies
-                  ? 'bg-sky-100 text-sky-600'
-                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-              }`}
-              title="Balasan Cepat"
-            >
-              <i className="fa-solid fa-bolt text-xs"></i>
-            </button>
+            {/* iMessage Pill Input */}
+            <div className="flex-1 min-w-0 flex items-center bg-white border border-[#d1d1d6] focus-within:border-[#007aff] rounded-full pl-3.5 pr-1.5 py-1 transition">
+              <input
+                type="text"
+                value={inputText}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                placeholder="iMessage"
+                className="flex-1 min-w-0 bg-transparent text-[14px] sm:text-xs text-[#1c1c1e] outline-none placeholder:text-[#8e8e93] py-1"
+              />
 
-            <button
-              type="button"
-              onClick={onOpenSchedule}
-              className="min-h-[40px] min-w-[40px] rounded-full text-slate-500 hover:bg-slate-100 hover:text-sky-600 flex items-center justify-center transition shrink-0"
-              title="Jadwalkan Pesan"
-            >
-              <i className="fa-regular fa-clock text-sm"></i>
-            </button>
-
-            <input
-              type="text"
-              value={inputText}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-              placeholder="Ketik pesan atau emoji..."
-              className="flex-1 min-w-0 bg-slate-100 focus:bg-white border border-transparent focus:border-sky-500 px-4 py-2.5 rounded-2xl text-xs outline-none transition placeholder:text-slate-400"
-            />
-
-            {inputText.trim() ? (
-              <button
-                type="button"
-                onClick={handleSend}
-                className="min-h-[40px] min-w-[40px] rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white flex items-center justify-center shadow-xs transition shrink-0"
-                title="Kirim"
-              >
-                <i className="fa-solid fa-paper-plane text-xs ml-0.5"></i>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={startRecording}
-                className="min-h-[40px] min-w-[40px] rounded-full text-slate-500 hover:bg-slate-100 hover:text-sky-600 flex items-center justify-center transition shrink-0"
-                title="Pesan Suara"
-              >
-                <i className="fa-solid fa-microphone text-sm"></i>
-              </button>
-            )}
+              {inputText.trim() ? (
+                <button
+                  type="button"
+                  onClick={handleSend}
+                  className="w-7 h-7 rounded-full bg-[#007aff] hover:bg-[#0066d6] active:scale-95 text-white flex items-center justify-center transition shrink-0 cursor-pointer"
+                  title="Kirim"
+                >
+                  <i className="fa-solid fa-arrow-up text-xs"></i>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startRecording}
+                  className="w-7 h-7 rounded-full text-[#8e8e93] hover:text-[#007aff] flex items-center justify-center transition shrink-0 cursor-pointer"
+                  title="Pesan Suara"
+                >
+                  <i className="fa-solid fa-microphone text-xs"></i>
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
-
-      {/* Quick Replies Tray */}
-      {showQuickReplies && (
-        <div className="p-2 bg-slate-50 border-t border-slate-100 flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {QUICK_REPLIES.map((text) => (
-            <button
-              key={text}
-              onClick={() => {
-                onSendMessage(text);
-                setShowQuickReplies(false);
-              }}
-              className="px-3 py-1.5 bg-white hover:bg-sky-50 border border-slate-200 rounded-full text-xs text-slate-700 whitespace-nowrap transition"
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-      )}
 
       <WallpaperModal
         isOpen={isWallpaperModalOpen}

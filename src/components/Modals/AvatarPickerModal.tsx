@@ -7,15 +7,15 @@ interface Props {
   onSelect: (avatarUrl: string) => void;
 }
 
-const RETRO_AVATARS = [
-  { id: 'robot', icon: 'fa-robot', bg: 'from-blue-600 to-indigo-600', label: '8-Bit Bot' },
-  { id: 'cat', icon: 'fa-cat', bg: 'from-pink-500 to-rose-600', label: 'Pixel Cat' },
-  { id: 'gamepad', icon: 'fa-gamepad', bg: 'from-purple-600 to-violet-700', label: 'Retro Gamer' },
-  { id: 'user-ninja', icon: 'fa-user-ninja', bg: 'from-slate-700 to-slate-900', label: 'Cyber Ninja' },
-  { id: 'rocket', icon: 'fa-rocket', bg: 'from-amber-500 to-orange-600', label: 'Apollo Rocket' },
-  { id: 'skull', icon: 'fa-skull', bg: 'from-emerald-600 to-teal-800', label: 'Neon Skull' },
-  { id: 'headphones', icon: 'fa-headphones', bg: 'from-cyan-500 to-blue-500', label: 'Music DJ' },
-  { id: 'ghost', icon: 'fa-ghost', bg: 'from-fuchsia-500 to-purple-600', label: 'Retro Ghost' },
+const AVATARS = [
+  { id: 'robot', icon: 'fa-robot', bg: 'bg-[#007aff]', label: 'Bot' },
+  { id: 'cat', icon: 'fa-cat', bg: 'bg-[#ff2d55]', label: 'Kucing' },
+  { id: 'gamepad', icon: 'fa-gamepad', bg: 'bg-[#5856d6]', label: 'Gamer' },
+  { id: 'user-ninja', icon: 'fa-user-ninja', bg: 'bg-[#1c1c1e]', label: 'Ninja' },
+  { id: 'rocket', icon: 'fa-rocket', bg: 'bg-[#ff9500]', label: 'Roket' },
+  { id: 'skull', icon: 'fa-skull', bg: 'bg-[#34c759]', label: 'Vibe' },
+  { id: 'headphones', icon: 'fa-headphones', bg: 'bg-[#32ade6]', label: 'Musik' },
+  { id: 'ghost', icon: 'fa-ghost', bg: 'bg-[#af52de]', label: 'Hantu' },
 ];
 
 export const AvatarPickerModal: React.FC<Props> = ({
@@ -27,55 +27,48 @@ export const AvatarPickerModal: React.FC<Props> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-xs p-4 shadow-2xl border border-white">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-200 mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shadow">
-              <i className="fa-solid fa-image-portrait"></i>
-            </div>
-            <h3 className="font-bold text-xs text-slate-800">Pilih Avatar Lumo</h3>
-          </div>
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+          <div className="w-12" />
+          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Pilih Avatar</h3>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 text-xs font-bold"
+            className="text-[14px] text-[#007aff] font-semibold w-12 text-right"
           >
-            &times;
+            Tutup
           </button>
         </div>
 
-        <div className="grid grid-cols-4 gap-2 mb-3">
-          {RETRO_AVATARS.map((av) => (
-            <button
-              key={av.id}
-              onClick={() => {
-                onSelect(av.id);
-                onClose();
-              }}
-              className={`flex flex-col items-center p-2 rounded-2xl border transition hover:scale-105 ${
-                currentAvatar === av.id
-                  ? 'border-blue-500 bg-blue-50 shadow-md ring-2 ring-blue-400'
-                  : 'border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div
-                className={`w-10 h-10 rounded-full bg-gradient-to-tr ${av.bg} flex items-center justify-center text-white text-base shadow mb-1`}
+        <div className="p-5 grid grid-cols-4 gap-3">
+          {AVATARS.map((av) => {
+            const isSelected = currentAvatar === av.id;
+            return (
+              <button
+                key={av.id}
+                onClick={() => {
+                  onSelect(av.id);
+                  onClose();
+                }}
+                className={`flex flex-col items-center p-2.5 rounded-2xl transition active:scale-95 ${
+                  isSelected
+                    ? 'bg-[#007aff]/10 ring-2 ring-[#007aff]'
+                    : 'bg-[#f2f2f7] hover:bg-[#e5e5ea]'
+                }`}
               >
-                <i className={`fa-solid ${av.icon}`}></i>
-              </div>
-              <span className="text-[8px] font-bold text-slate-600 truncate max-w-full">
-                {av.label}
-              </span>
-            </button>
-          ))}
+                <div
+                  className={`w-11 h-11 rounded-full ${av.bg} flex items-center justify-center text-white text-base mb-1.5`}
+                >
+                  <i className={`fa-solid ${av.icon}`}></i>
+                </div>
+                <span className="text-[11px] font-medium text-[#1c1c1e] truncate max-w-full">
+                  {av.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
-
-        <button
-          onClick={onClose}
-          className="w-full py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50"
-        >
-          Tutup
-        </button>
       </div>
     </div>
   );

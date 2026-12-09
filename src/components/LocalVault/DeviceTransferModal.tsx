@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { createTransferSession, importTransferSession } from '../../localvault/transfer';
 
@@ -19,7 +19,7 @@ export const DeviceTransferModal: React.FC<Props> = ({
   const [password, setPassword] = useState('');
   const [newDeviceName, setNewDeviceName] = useState('Perangkat Baru');
   const [transferPayloadInput, setTransferPayloadInput] = useState('');
-  
+
   const [transferSessionData, setTransferSessionData] = useState<{
     transferId: string;
     accountId: string;
@@ -28,12 +28,11 @@ export const DeviceTransferModal: React.FC<Props> = ({
   } | null>(null);
 
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
-  const [timeLeft, setTimeLeft] = useState<number>(600); // 10 minutes in seconds
+  const [timeLeft, setTimeLeft] = useState<number>(600);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Countdown timer for transfer session
   useEffect(() => {
     if (!transferSessionData) return;
     const interval = setInterval(() => {
@@ -42,7 +41,7 @@ export const DeviceTransferModal: React.FC<Props> = ({
       if (remaining <= 0) {
         clearInterval(interval);
         setTransferSessionData(null);
-        setErrorMsg('Sesi transfer telah kadaluarsa. Silakan buat sesi baru.');
+        setErrorMsg('Sesi transfer kadaluarsa. Silakan buat sesi baru.');
       }
     }, 1000);
     return () => clearInterval(interval);
@@ -65,14 +64,13 @@ export const DeviceTransferModal: React.FC<Props> = ({
       const session = await createTransferSession(password);
       setTransferSessionData(session);
 
-      // Generate visual QR Code
       const url = await QRCode.toDataURL(session.qrPayload, {
-        width: 250,
+        width: 240,
         margin: 2,
-        color: { dark: '#020617', light: '#ffffff' },
+        color: { dark: '#1c1c1e', light: '#ffffff' },
       });
       setQrDataUrl(url);
-      setSuccessMsg('Sesi transfer aktif! Pindai QR ini di HP baru Anda.');
+      setSuccessMsg('Sesi transfer aktif. Pindai QR ini di perangkat baru Anda.');
     } catch (err: any) {
       setErrorMsg(err.message || 'Gagal membuat sesi transfer.');
     } finally {
@@ -86,7 +84,7 @@ export const DeviceTransferModal: React.FC<Props> = ({
     setSuccessMsg('');
 
     if (!transferPayloadInput.trim()) {
-      setErrorMsg('Tempelkan teks data transfer atau hasil scan QR.');
+      setErrorMsg('Tempelkan data transfer atau hasil pindai QR.');
       return;
     }
     if (!password) {
@@ -97,10 +95,10 @@ export const DeviceTransferModal: React.FC<Props> = ({
     try {
       setIsLoading(true);
       const res = await importTransferSession(transferPayloadInput.trim(), password, newDeviceName);
-      setSuccessMsg(`Berhasil memindahkan akun ${res.account.accountId}! Device ID baru dibuat.`);
+      setSuccessMsg(`Berhasil memindahkan akun ${res.account.accountId}!`);
       setTimeout(() => {
         onTransferSuccess();
-      }, 1200);
+      }, 1000);
     } catch (err: any) {
       setErrorMsg(err.message || 'Gagal memulihkan akun dari sesi transfer.');
     } finally {
@@ -115,45 +113,36 @@ export const DeviceTransferModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 select-none animate-fade-in">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-md shadow-2xl text-white p-5 flex flex-col max-h-[90vh] overflow-hidden">
+    <div className="ios-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="ios-sheet-wide p-5">
+        <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
+
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-sm border border-purple-500/30">
-              <i className="fa-solid fa-mobile-screen-button"></i>
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-white leading-tight">Pindah Akun Antar-HP</h3>
-              <p className="text-[10px] text-slate-400">Migrasi akun & chat tanpa server cloud</p>
-            </div>
+        <div className="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+          <div>
+            <h3 className="font-bold text-sm text-[#1c1c1e]">Pindah Akun Antar Perangkat</h3>
+            <p className="text-[11px] text-[#8e8e93]">Migrasi lokal langsung tanpa cloud</p>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm"
+            className="w-8 h-8 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#8e8e93] flex items-center justify-center text-sm font-semibold"
           >
             &times;
           </button>
         </div>
 
-        {/* Vital Note Highlighting Distinction Between Account ID and Transfer ID */}
-        <div className="bg-amber-950/40 border border-amber-500/30 rounded-2xl p-2.5 my-3 text-[11px] leading-relaxed text-amber-200">
-          <div className="font-bold flex items-center gap-1.5 text-amber-300 mb-1">
-            <i className="fa-solid fa-circle-exclamation"></i>
-            <span>PENTING: Perbedaan ID Kontak vs ID Transfer</span>
+        {/* Info Note */}
+        <div className="bg-[#f2f2f7] rounded-2xl p-3 my-3 text-[11px] leading-relaxed text-[#3c3c43]">
+          <div className="font-semibold text-[#1c1c1e] mb-1">
+            ID Kontak ({currentAccountId || 'LV-XXXX'}) vs ID Transfer
           </div>
-          <ul className="space-y-1 text-[10px] text-slate-300">
-            <li>
-              • <strong className="text-sky-300">ID Nomor Kontak ({currentAccountId || 'LV-XXXX'})</strong>: Bersifat <strong>PERMANEN</strong> untuk saling berkirim pesan dengan teman.
-            </li>
-            <li>
-              • <strong className="text-purple-300">ID Sesi Transfer (TRF-XXXX)</strong>: Bersifat <strong>SEMENTARA (10 Menit)</strong> dan satu kali pakai khusus untuk memindahkan akun ke HP baru.
-            </li>
-          </ul>
+          <p className="text-[#8e8e93]">
+            ID Kontak bersifat permanen untuk chat. Sesi Transfer berlaku 10 menit untuk memindahkan akun ke perangkat baru.
+          </p>
         </div>
 
-        {/* Tab Selector */}
-        <div className="flex bg-slate-800/80 p-1 rounded-2xl mb-3 gap-1 shrink-0">
+        {/* iOS Segmented Control */}
+        <div className="grid grid-cols-2 bg-[#767680]/[0.12] p-0.5 rounded-[10px] mb-3 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -161,10 +150,10 @@ export const DeviceTransferModal: React.FC<Props> = ({
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition ${
+            className={`py-1.5 rounded-[8px] text-xs font-semibold transition ${
               activeTab === 'send'
-                ? 'bg-purple-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-white text-[#1c1c1e] shadow-xs'
+                : 'text-[#3c3c43]/70'
             }`}
           >
             Kirim dari HP Ini
@@ -176,10 +165,10 @@ export const DeviceTransferModal: React.FC<Props> = ({
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition ${
+            className={`py-1.5 rounded-[8px] text-xs font-semibold transition ${
               activeTab === 'receive'
-                ? 'bg-purple-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-white text-[#1c1c1e] shadow-xs'
+                : 'text-[#3c3c43]/70'
             }`}
           >
             Terima di HP Baru
@@ -187,144 +176,118 @@ export const DeviceTransferModal: React.FC<Props> = ({
         </div>
 
         {errorMsg && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-xs p-2.5 rounded-2xl mb-3 font-medium">
+          <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-xs p-2.5 rounded-xl mb-3 font-medium">
             {errorMsg}
           </div>
         )}
 
         {successMsg && (
-          <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs p-2.5 rounded-2xl mb-3 font-medium">
+          <div className="bg-[#34c759]/10 text-[#1d8f3c] text-xs p-2.5 rounded-xl mb-3 font-medium">
             {successMsg}
           </div>
         )}
 
-        {/* Content Body */}
-        <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+        <div className="flex-1 overflow-y-auto space-y-3">
           {activeTab === 'send' ? (
-            /* SEND TAB: EXPORT SESSION VIA QR & CODE */
             transferSessionData ? (
-              <div className="space-y-3 text-center animate-fade-in">
-                {/* QR Code Container */}
-                <div className="bg-white p-3 rounded-2xl inline-block shadow-lg mx-auto">
+              <div className="space-y-3 text-center">
+                <div className="bg-white p-3 rounded-2xl border border-black/[0.08] inline-block">
                   {qrDataUrl && (
-                    <img src={qrDataUrl} alt="QR Transfer Akun" className="w-48 h-48 mx-auto" />
+                    <img src={qrDataUrl} alt="QR Transfer Akun" className="w-44 h-44 mx-auto" />
                   )}
                 </div>
 
-                <div className="flex items-center justify-center gap-2 text-xs">
-                  <span className="text-slate-400">Sesi berlaku:</span>
-                  <span className="font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/30">
-                    ⏱️ {formatTimer(timeLeft)}
+                <div className="text-xs text-[#8e8e93]">
+                  Sesi berlaku:{' '}
+                  <span className="font-mono font-bold text-[#ff9500]">
+                    {formatTimer(timeLeft)}
                   </span>
                 </div>
 
-                {/* Transfer Session ID */}
-                <div className="bg-slate-800 p-2.5 rounded-2xl border border-slate-700 text-left space-y-1">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                    ID Sesi Transfer Sementara:
-                  </span>
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-sm font-bold text-purple-400">
+                <div className="bg-[#f2f2f7] p-3 rounded-2xl text-left flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-[#8e8e93] block">ID Sesi Transfer</span>
+                    <span className="font-mono text-xs font-bold text-[#007aff]">
                       {transferSessionData.transferId}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(transferSessionData.qrPayload);
-                        setSuccessMsg('Data transfer terenkripsi berhasil disalin!');
-                      }}
-                      className="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-semibold"
-                    >
-                      Salin Data
-                    </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(transferSessionData.qrPayload);
+                      setSuccessMsg('Data transfer disalin!');
+                    }}
+                    className="px-3 py-1.5 bg-white hover:bg-[#e5e5ea] text-[#1c1c1e] rounded-full text-xs font-semibold shrink-0"
+                  >
+                    Salin Data
+                  </button>
                 </div>
-
-                <p className="text-[11px] text-slate-400 leading-normal">
-                  Di HP baru Anda, buka <strong>&ldquo;Terima di HP Baru&rdquo;</strong> lalu pindai QR di atas atau tempelkan teks data transfer.
-                </p>
               </div>
             ) : (
               <form onSubmit={handleCreateSession} className="space-y-3">
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Sistem akan mengenkripsi akun dan riwayat chat Anda secara lokal menggunakan algoritma AES-256-GCM. Tidak ada data yang diunggah ke cloud.
+                <p className="text-xs text-[#8e8e93] leading-relaxed">
+                  Akun & riwayat dienkripsi lokal menggunakan AES-256-GCM sebelum dipindahkan.
                 </p>
-
                 <div>
-                  <label className="text-xs font-bold text-slate-300 block mb-1">
-                    Konfirmasi Kata Sandi Akun
+                  <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
+                    Kata Sandi Akun
                   </label>
                   <input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Masukkan kata sandi..."
-                    className="w-full bg-slate-800 border border-slate-700 focus:border-purple-500 px-3.5 py-2.5 rounded-2xl text-xs text-white outline-none font-sans transition"
+                    className="ios-input"
                   />
                 </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl text-xs font-bold transition shadow-md cursor-pointer disabled:opacity-50"
-                >
-                  {isLoading ? 'Membuat Paket Terenkripsi...' : 'Buat Kode & QR Transfer (10 Menit)'}
+                <button type="submit" disabled={isLoading} className="ios-btn-primary w-full">
+                  {isLoading ? 'Menyiapkan...' : 'Buat QR & Kode Transfer'}
                 </button>
               </form>
             )
           ) : (
-            /* RECEIVE TAB: IMPORT SESSION */
             <form onSubmit={handleImportSession} className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1">
-                  Data Transfer Terenkripsi / Hasil Scan QR
+                <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
+                  Data Transfer / Hasil Scan QR
                 </label>
                 <textarea
                   value={transferPayloadInput}
                   onChange={(e) => setTransferPayloadInput(e.target.value)}
-                  placeholder="Tempelkan kode sesi transfer dari HP lama di sini..."
-                  rows={4}
-                  className="w-full bg-slate-800 border border-slate-700 focus:border-purple-500 p-3 rounded-2xl text-xs text-white outline-none font-mono transition resize-none"
+                  placeholder="Tempelkan kode transfer dari perangkat lama..."
+                  rows={3}
+                  className="ios-input font-mono resize-none"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1">
+                <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
                   Kata Sandi Akun
                 </label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Kata sandi akun yang digunakan di HP lama..."
-                  className="w-full bg-slate-800 border border-slate-700 focus:border-purple-500 px-3.5 py-2.5 rounded-2xl text-xs text-white outline-none font-sans transition"
+                  placeholder="Kata sandi akun..."
+                  className="ios-input"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1">
-                  Nama Perangkat Baru Ini
+                <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
+                  Nama Perangkat Baru
                 </label>
                 <input
                   type="text"
                   value={newDeviceName}
                   onChange={(e) => setNewDeviceName(e.target.value)}
-                  placeholder="Contoh: Infinix Hot 60"
-                  className="w-full bg-slate-800 border border-slate-700 focus:border-purple-500 px-3.5 py-2.5 rounded-2xl text-xs text-white outline-none font-sans transition"
+                  placeholder="Contoh: Ponsel Baru"
+                  className="ios-input"
                 />
               </div>
 
-              <div className="p-2.5 bg-purple-950/30 border border-purple-500/20 rounded-2xl text-[11px] text-purple-300 leading-normal">
-                <i className="fa-solid fa-arrows-rotate mr-1"></i>
-                Account ID Anda tetap sama, dan perangkat ini akan diberi Device ID baru otomatis.
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl text-xs font-bold transition shadow-md cursor-pointer disabled:opacity-50"
-              >
-                {isLoading ? 'Mendekripsi & Memulihkan...' : 'Impor Akun ke Perangkat Ini'}
+              <button type="submit" disabled={isLoading} className="ios-btn-primary w-full">
+                {isLoading ? 'Memulihkan...' : 'Impor Akun ke Perangkat Ini'}
               </button>
             </form>
           )}

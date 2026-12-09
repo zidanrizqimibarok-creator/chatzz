@@ -40,13 +40,12 @@ const QUICK_GROUP_REPLIES = [
 ];
 
 const MEMBER_COLOR_CLASSES = [
-  'text-rose-600',
-  'text-emerald-600',
-  'text-indigo-600',
-  'text-amber-600',
-  'text-purple-600',
-  'text-teal-600',
-  'text-sky-600',
+  'text-[#ff2d55]',
+  'text-[#34c759]',
+  'text-[#5856d6]',
+  'text-[#ff9500]',
+  'text-[#af52de]',
+  'text-[#007aff]',
 ];
 
 function getMemberColorClass(pin: string) {
@@ -82,12 +81,13 @@ export const GroupChatScreen: React.FC<Props> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
+  const [showPlusMenu, setShowPlusMenu] = useState(false);
 
   const [wallpaperId, setWallpaperId] = useState<string>(() => {
     return (
       localStorage.getItem(`chatzz_wallpaper_${group.id}`) ||
       localStorage.getItem('chatzz_wallpaper') ||
-      'classic'
+      'ios-clean'
     );
   });
   const [isWallpaperModalOpen, setIsWallpaperModalOpen] = useState(false);
@@ -106,6 +106,7 @@ export const GroupChatScreen: React.FC<Props> = ({
   const activeAudioInstanceRef = useRef<HTMLAudioElement | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const plusMenuRef = useRef<HTMLDivElement>(null);
 
   const activeWallpaper =
     WALLPAPER_PRESETS.find((wp) => wp.id === wallpaperId) || WALLPAPER_PRESETS[0];
@@ -113,12 +114,22 @@ export const GroupChatScreen: React.FC<Props> = ({
   const handleSelectWallpaper = (newWpId: string) => {
     setWallpaperId(newWpId);
     localStorage.setItem(`chatzz_wallpaper_${group.id}`, newWpId);
-    onShowToast('Wallpaper Diperbarui', 'Latar belakang grup berhasil diubah.');
+    onShowToast('Latar Diperbarui', 'Latar belakang grup berhasil diubah.');
   };
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (plusMenuRef.current && !plusMenuRef.current.contains(e.target as Node)) {
+        setShowPlusMenu(false);
+      }
+    };
+    if (showPlusMenu) document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [showPlusMenu]);
 
   useEffect(() => {
     return () => {
@@ -266,49 +277,42 @@ export const GroupChatScreen: React.FC<Props> = ({
 
   return (
     <div className="absolute inset-0 bg-white flex flex-col z-20 select-none">
-      {/* Simplified Group Header */}
-      <div className="h-14 bg-white border-b border-slate-100 px-3 flex items-center justify-between z-20 shrink-0">
-        <div className="flex items-center gap-2.5 overflow-hidden">
+      {/* Frosted iMessage Group Header */}
+      <div className="h-14 bg-white/90 backdrop-blur-xl border-b border-black/[0.08] px-2.5 sm:px-3.5 flex items-center justify-between z-20 shrink-0">
+        <div className="flex items-center gap-2 overflow-hidden">
           <button
             onClick={onBack}
-            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center transition shrink-0"
+            className="min-h-[40px] px-2 rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center gap-1 transition shrink-0 cursor-pointer"
             title="Kembali"
           >
-            <i className="fa-solid fa-arrow-left text-sm"></i>
+            <i className="fa-solid fa-chevron-left text-sm"></i>
+            <span className="text-xs font-medium hidden sm:inline">Obrolan</span>
           </button>
 
           <div
             onClick={() => setIsGroupInfoOpen(true)}
             className="flex items-center gap-2.5 cursor-pointer truncate"
           >
-            <div className="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[#34c759] flex items-center justify-center text-white text-xs font-bold shrink-0">
               <i className="fa-solid fa-users"></i>
             </div>
 
             <div className="truncate">
-              <h3 className="font-bold text-sm leading-tight truncate text-slate-900">
+              <h3 className="font-semibold text-[14px] leading-tight truncate text-[#1c1c1e]">
                 {group.name}
               </h3>
-              <p className="text-[11px] text-slate-500 truncate">
+              <p className="text-[11px] text-[#8e8e93] truncate">
                 {group.members.length} anggota
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            onClick={onSendPing}
-            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition"
-            title="Kirim PING Grup"
-          >
-            <i className="fa-solid fa-bell text-xs"></i>
-          </button>
-
+        <div className="flex items-center gap-0.5 shrink-0">
           <button
             onClick={() => setShowSearch(!showSearch)}
-            className={`min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center transition ${
-              showSearch ? 'bg-sky-100 text-sky-600' : 'hover:bg-slate-100 text-slate-600'
+            className={`min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center transition cursor-pointer ${
+              showSearch ? 'bg-[#007aff]/12 text-[#007aff]' : 'hover:bg-[#f2f2f7] text-[#007aff]'
             }`}
             title="Cari Pesan"
           >
@@ -317,36 +321,36 @@ export const GroupChatScreen: React.FC<Props> = ({
 
           <button
             onClick={() => setIsWallpaperModalOpen(true)}
-            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center transition"
-            title="Wallpaper"
+            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center justify-center transition cursor-pointer"
+            title="Latar Obrolan"
           >
             <i className="fa-regular fa-image text-xs"></i>
           </button>
 
           <button
             onClick={() => setIsGroupInfoOpen(true)}
-            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center transition"
+            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center justify-center transition cursor-pointer"
             title="Info Grup"
           >
-            <i className="fa-solid fa-ellipsis-vertical text-xs"></i>
+            <i className="fa-solid fa-circle-info text-sm"></i>
           </button>
         </div>
       </div>
 
       {showSearch && (
-        <div className="bg-slate-50 p-2.5 border-b border-slate-200 flex items-center gap-2 text-xs shrink-0">
+        <div className="bg-[#f2f2f7] px-3 py-2 border-b border-black/[0.06] flex items-center gap-2 text-xs shrink-0">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari pesan di grup..."
-            className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-sky-500 text-slate-700"
+            className="flex-1 bg-white border border-black/[0.06] rounded-xl px-3 py-1.5 text-xs outline-none focus:border-[#007aff] text-[#1c1c1e]"
             autoFocus
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="text-slate-400 hover:text-slate-600 text-xs px-2 font-semibold"
+              className="text-[#007aff] text-xs px-2 font-semibold"
             >
               Hapus
             </button>
@@ -355,10 +359,10 @@ export const GroupChatScreen: React.FC<Props> = ({
       )}
 
       {/* Messages Flow */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-2.5" style={activeWallpaper.style}>
+      <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2" style={activeWallpaper.style}>
         {filteredMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-4">
-            <p className="text-xs font-medium text-slate-600 bg-white/85 px-4 py-2 rounded-full shadow-xs">
+            <p className="text-xs font-medium text-[#8e8e93] bg-[#f2f2f7]/90 px-4 py-2 rounded-full">
               {searchQuery ? 'Tidak ada pesan yang cocok.' : `Mulai obrolan di ${group.name}`}
             </p>
           </div>
@@ -384,7 +388,7 @@ export const GroupChatScreen: React.FC<Props> = ({
                     </span>
                   )}
                   <EmojiSticker emojis={sticker.emojis} align={isMe ? 'right' : 'left'} />
-                  <span className="text-[10px] text-slate-500 bg-white/80 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] text-[#8e8e93] px-1">
                     {msg.time}
                   </span>
                 </div>
@@ -397,37 +401,39 @@ export const GroupChatScreen: React.FC<Props> = ({
                 className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}
               >
                 {!isMe && (
-                  <span className={`text-[11px] font-semibold ml-1.5 mb-0.5 ${memberColor}`}>
+                  <span className={`text-[11px] font-semibold ml-2 mb-0.5 ${memberColor}`}>
                     {senderDisplayName}
                   </span>
                 )}
 
                 <div
-                  className={`relative max-w-[82%] sm:max-w-[70%] px-3.5 py-2 transition ${
+                  className={`relative max-w-[80%] sm:max-w-[68%] px-3.5 py-2 ${
                     isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
                   }`}
                 >
                   {msg.isPing && (
-                    <div className="flex items-center gap-1.5 text-rose-600 font-extrabold text-sm tracking-wide mb-0.5 animate-bounce">
+                    <div
+                      className={`flex items-center gap-1.5 font-extrabold text-sm tracking-wide mb-0.5 ${
+                        isMe ? 'text-white' : 'text-[#ff3b30]'
+                      }`}
+                    >
                       <i className="fa-solid fa-bell"></i>
-                      <span>PING!!!</span>
+                      <span>PING!</span>
                     </div>
                   )}
 
                   {isLegacyImage && (
-                    <span className="italic text-slate-500 text-xs flex items-center gap-1.5">
-                      <i className="fa-regular fa-image text-[11px]"></i> Media foto (mode teks aktif)
+                    <span className={`italic text-xs flex items-center gap-1.5 ${isMe ? 'text-white/80' : 'text-[#8e8e93]'}`}>
+                      <i className="fa-regular fa-image text-[11px]"></i> Media foto
                     </span>
                   )}
 
                   {isAudio && (
-                    <div className="flex items-center gap-2.5 py-1 pr-1 min-w-[170px]">
+                    <div className="flex items-center gap-2.5 py-0.5 pr-1 min-w-[170px]">
                       <button
                         onClick={() => handlePlayAudio(msg.timestamp, audioSrc)}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs shadow-xs transition ${
-                          playingAudioTimestamp === msg.timestamp
-                            ? 'bg-rose-500'
-                            : 'bg-sky-600 hover:bg-sky-700'
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition ${
+                          isMe ? 'bg-white text-[#007aff]' : 'bg-[#007aff] text-white'
                         }`}
                       >
                         <i
@@ -436,28 +442,34 @@ export const GroupChatScreen: React.FC<Props> = ({
                           }`}
                         ></i>
                       </button>
-                      <span className="text-[11px] text-slate-500 font-mono">Pesan Suara</span>
+                      <span className={`text-[11px] ${isMe ? 'text-white/85' : 'text-[#8e8e93]'}`}>
+                        Pesan Suara
+                      </span>
                     </div>
                   )}
 
                   {!isLegacyImage && !isAudio && !msg.isPing && (
-                    <p className="text-[13px] break-words leading-relaxed">{msg.text}</p>
+                    <p className="text-[14px] sm:text-[13.5px] break-words leading-snug">{msg.text}</p>
                   )}
 
-                  <div className="flex items-center justify-end gap-1.5 mt-1 text-[10px] text-slate-400">
+                  <div
+                    className={`flex items-center justify-end gap-1.5 mt-1 text-[10px] ${
+                      isMe ? 'text-white/75' : 'text-[#8e8e93]'
+                    }`}
+                  >
                     {msg.isStarred && (
-                      <i className="fa-solid fa-star text-amber-500 text-[9px]"></i>
+                      <i className={`fa-solid fa-star text-[9px] ${isMe ? 'text-white' : 'text-[#ff9500]'}`}></i>
                     )}
                     <span>{msg.time}</span>
                     {isMe && (
-                      <span className={msg.status === 'R' ? 'text-sky-500 font-semibold' : ''}>
+                      <span className="font-semibold">
                         {msg.status === 'R' ? '✓✓' : '✓'}
                       </span>
                     )}
                   </div>
 
                   {msg.reactions && Object.keys(msg.reactions).length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1 pt-1 border-t border-slate-100">
+                    <div className="flex flex-wrap gap-1 mt-1.5">
                       {Object.entries(msg.reactions).map(([emoji, users]) => {
                         if (users.length === 0) return null;
                         const hasReacted = users.includes(myPin);
@@ -465,10 +477,10 @@ export const GroupChatScreen: React.FC<Props> = ({
                           <button
                             key={emoji}
                             onClick={() => onToggleReaction(msg.timestamp, emoji)}
-                            className={`px-1.5 py-0.5 rounded-full text-[10px] flex items-center gap-1 border transition ${
+                            className={`px-2 py-0.5 rounded-full text-[10px] flex items-center gap-1 transition ${
                               hasReacted
-                                ? 'bg-sky-100 border-sky-400 text-sky-800 font-bold'
-                                : 'bg-slate-50 border-slate-200 text-slate-600'
+                                ? 'bg-white text-[#1c1c1e] font-semibold shadow-xs'
+                                : 'bg-white/80 text-[#3c3c43]'
                             }`}
                           >
                             <span>{emoji}</span>
@@ -480,9 +492,9 @@ export const GroupChatScreen: React.FC<Props> = ({
                   )}
 
                   <div
-                    className={`absolute -top-3 ${
-                      isMe ? 'right-2' : 'left-2'
-                    } hidden group-hover:flex items-center gap-1 bg-white border border-slate-200 rounded-full px-1.5 py-0.5 shadow-md z-10 text-[10px]`}
+                    className={`absolute -top-3.5 ${
+                      isMe ? 'right-1' : 'left-1'
+                    } hidden group-hover:flex items-center gap-0.5 bg-white/95 backdrop-blur-md border border-black/[0.08] rounded-full px-1.5 py-0.5 shadow-md z-10 text-[10px] text-[#3c3c43]`}
                   >
                     <button
                       onClick={() =>
@@ -490,23 +502,23 @@ export const GroupChatScreen: React.FC<Props> = ({
                           activeReactionTimestamp === msg.timestamp ? null : msg.timestamp
                         )
                       }
-                      className="text-slate-500 hover:text-amber-500 p-0.5"
+                      className="p-1 hover:bg-[#f2f2f7] rounded-full"
                     >
                       <i className="fa-regular fa-face-smile"></i>
                     </button>
                     <button
                       onClick={() => onToggleStar(msg.timestamp)}
-                      className="p-0.5 text-slate-400 hover:text-amber-500"
+                      className="p-1 hover:bg-[#f2f2f7] rounded-full"
                     >
                       <i
                         className={`fa-solid fa-star ${
-                          msg.isStarred ? 'text-amber-500' : 'text-slate-300'
+                          msg.isStarred ? 'text-[#ff9500]' : 'text-[#c7c7cc]'
                         }`}
                       ></i>
                     </button>
                     <button
                       onClick={() => setMessageToDelete(msg)}
-                      className="text-slate-400 hover:text-rose-500 p-0.5"
+                      className="text-[#ff3b30] p-1 hover:bg-[#f2f2f7] rounded-full"
                     >
                       <i className="fa-solid fa-trash text-[9px]"></i>
                     </button>
@@ -534,7 +546,7 @@ export const GroupChatScreen: React.FC<Props> = ({
       </div>
 
       {showQuickReplies && (
-        <div className="bg-slate-50 px-3 py-2 border-t border-slate-100 flex items-center gap-2 overflow-x-auto shrink-0">
+        <div className="bg-[#f2f2f7] px-3 py-2 border-t border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
           {QUICK_GROUP_REPLIES.map((reply, i) => (
             <button
               key={i}
@@ -542,7 +554,7 @@ export const GroupChatScreen: React.FC<Props> = ({
                 onSendMessage(reply);
                 setShowQuickReplies(false);
               }}
-              className="text-xs bg-white hover:bg-sky-50 text-slate-700 font-medium px-3 py-1.5 rounded-full whitespace-nowrap border border-slate-200 transition shrink-0"
+              className="text-xs bg-white hover:bg-[#e5e5ea] text-[#1c1c1e] font-medium px-3 py-1.5 rounded-full whitespace-nowrap border border-black/[0.06] transition shrink-0"
             >
               {reply}
             </button>
@@ -557,83 +569,115 @@ export const GroupChatScreen: React.FC<Props> = ({
         onSendSticker={handleSendSticker}
       />
 
-      {isRecording && (
-        <div className="bg-rose-500 text-white px-4 py-2 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold">Merekam pesan suara...</span>
-            <span className="font-mono text-xs font-bold bg-rose-700 px-2 py-0.5 rounded">
-              {formatRecordTime(recordSeconds)}
-            </span>
+      {/* iMessage Composer */}
+      <div className="px-3 pt-2 pb-safe bg-white/95 backdrop-blur-xl border-t border-black/[0.06] flex items-center gap-2 shrink-0">
+        {isRecording ? (
+          <div className="flex-1 bg-[#f2f2f7] rounded-full px-4 py-1.5 flex items-center justify-between text-[#ff3b30]">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold">Merekam...</span>
+              <span className="font-mono text-xs font-bold">{formatRecordTime(recordSeconds)}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => handleStopRecording(false)}
+                className="px-2.5 py-1 text-[#8e8e93] text-xs font-semibold"
+              >
+                Batal
+              </button>
+              <button
+                onClick={() => handleStopRecording(true)}
+                className="px-3.5 py-1 bg-[#007aff] text-white text-xs font-semibold rounded-full"
+              >
+                Kirim
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => handleStopRecording(false)}
-              className="px-2.5 py-1 bg-rose-700 text-white text-xs font-semibold rounded-lg"
-            >
-              Batal
-            </button>
-            <button
-              onClick={() => handleStopRecording(true)}
-              className="px-3 py-1 bg-white text-rose-600 text-xs font-bold rounded-lg"
-            >
-              Kirim
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Simplified Input Bar (No Photo Upload) */}
-      <div className="p-2.5 bg-white border-t border-slate-100 flex items-center gap-1.5 shrink-0">
-        <button
-          onClick={() => setIsEmoticonOpen(!isEmoticonOpen)}
-          className={`min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center transition ${
-            isEmoticonOpen
-              ? 'bg-amber-100 text-amber-600'
-              : 'text-slate-500 hover:bg-slate-100 hover:text-amber-500'
-          }`}
-          title="Stiker & Emoji"
-        >
-          <i className="fa-regular fa-face-smile text-base"></i>
-        </button>
-
-        <button
-          onClick={() => setShowQuickReplies(!showQuickReplies)}
-          className={`min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center transition ${
-            showQuickReplies
-              ? 'bg-sky-100 text-sky-600'
-              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-          }`}
-          title="Balasan Cepat"
-        >
-          <i className="fa-solid fa-bolt text-xs"></i>
-        </button>
-
-        <input
-          type="text"
-          value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Ketik pesan atau emoji..."
-          className="flex-1 min-w-0 bg-slate-100 focus:bg-white border border-transparent focus:border-sky-500 rounded-2xl px-4 py-2.5 text-xs outline-none text-slate-800 transition placeholder:text-slate-400"
-        />
-
-        {inputText.trim() ? (
-          <button
-            onClick={handleSend}
-            className="min-h-[40px] min-w-[40px] rounded-full bg-sky-600 hover:bg-sky-700 text-white flex items-center justify-center shadow-xs active:scale-95 transition shrink-0"
-            title="Kirim"
-          >
-            <i className="fa-solid fa-paper-plane text-xs ml-0.5"></i>
-          </button>
         ) : (
-          <button
-            onClick={handleStartRecording}
-            disabled={isRecording}
-            className="min-h-[40px] min-w-[40px] rounded-full text-slate-500 hover:bg-slate-100 hover:text-sky-600 flex items-center justify-center transition shrink-0"
-            title="Pesan Suara"
-          >
-            <i className="fa-solid fa-microphone text-sm"></i>
-          </button>
+          <>
+            <div className="relative" ref={plusMenuRef}>
+              <button
+                type="button"
+                onClick={() => setShowPlusMenu(!showPlusMenu)}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition shrink-0 cursor-pointer ${
+                  showPlusMenu
+                    ? 'bg-[#007aff] text-white'
+                    : 'bg-[#f2f2f7] text-[#3c3c43] hover:bg-[#e5e5ea]'
+                }`}
+                title="Lainnya"
+              >
+                <i className="fa-solid fa-plus text-sm"></i>
+              </button>
+
+              {showPlusMenu && (
+                <div className="absolute bottom-12 left-0 w-44 bg-white/95 backdrop-blur-2xl border border-black/[0.08] rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,0.14)] py-1.5 z-30 animate-fade-in-slide text-[#1c1c1e]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowQuickReplies(!showQuickReplies);
+                      setShowPlusMenu(false);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5"
+                  >
+                    <i className="fa-solid fa-bolt text-[#007aff] w-4"></i>
+                    <span>Balasan Cepat</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPlusMenu(false);
+                      onSendPing();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[#f2f2f7] flex items-center gap-2.5"
+                  >
+                    <i className="fa-solid fa-bell text-[#ff9500] w-4"></i>
+                    <span>Kirim PING Grup</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={() => setIsEmoticonOpen(!isEmoticonOpen)}
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition shrink-0 cursor-pointer ${
+                isEmoticonOpen
+                  ? 'bg-[#007aff]/12 text-[#007aff]'
+                  : 'text-[#8e8e93] hover:bg-[#f2f2f7] hover:text-[#1c1c1e]'
+              }`}
+              title="Stiker & Emoji"
+            >
+              <i className="fa-regular fa-face-smile text-lg"></i>
+            </button>
+
+            <div className="flex-1 min-w-0 flex items-center bg-white border border-[#d1d1d6] focus-within:border-[#007aff] rounded-full pl-3.5 pr-1.5 py-1 transition">
+              <input
+                type="text"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="iMessage Grup"
+                className="flex-1 min-w-0 bg-transparent text-[14px] sm:text-xs text-[#1c1c1e] outline-none placeholder:text-[#8e8e93] py-1"
+              />
+
+              {inputText.trim() ? (
+                <button
+                  onClick={handleSend}
+                  className="w-7 h-7 rounded-full bg-[#007aff] hover:bg-[#0066d6] text-white flex items-center justify-center active:scale-95 transition shrink-0 cursor-pointer"
+                  title="Kirim"
+                >
+                  <i className="fa-solid fa-arrow-up text-xs"></i>
+                </button>
+              ) : (
+                <button
+                  onClick={handleStartRecording}
+                  disabled={isRecording}
+                  className="w-7 h-7 rounded-full text-[#8e8e93] hover:text-[#007aff] flex items-center justify-center transition shrink-0 cursor-pointer"
+                  title="Pesan Suara"
+                >
+                  <i className="fa-solid fa-microphone text-xs"></i>
+                </button>
+              )}
+            </div>
+          </>
         )}
       </div>
 

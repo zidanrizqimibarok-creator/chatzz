@@ -26,7 +26,7 @@ export const BroadcastModal: React.FC<Props> = ({
       return;
     }
     if (contactCount === 0) {
-      setErrorMsg('Kamu belum memiliki kontak untuk dikirimi pesan siaran!');
+      setErrorMsg('Belum ada kontak untuk dikirimi siaran!');
       return;
     }
     onSendBroadcast(trimmed);
@@ -35,19 +35,15 @@ export const BroadcastModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-xs p-4 shadow-2xl border border-white">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-6 h-6 rounded-lg bg-purple-600 flex items-center justify-center text-white text-xs">
-            <i className="fa-solid fa-tower-broadcast"></i>
-          </div>
-          <h3 className="font-bold text-sm text-slate-800">Pesan Siaran (BC)</h3>
-        </div>
-        <p className="text-xs text-slate-500 mb-2">
-          Kirim pesan siaran massal sekaligus ke seluruh <b>{contactCount}</b> kontakmu.
+    <div className="ios-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="ios-sheet p-5">
+        <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
+        <h3 className="font-bold text-base text-[#1c1c1e] mb-1">Pesan Siaran</h3>
+        <p className="text-xs text-[#8e8e93] mb-3">
+          Kirim sekaligus ke seluruh <b>{contactCount}</b> kontak aktifmu.
         </p>
         {errorMsg && (
-          <div className="bg-red-50 border border-red-200 text-red-600 text-[10px] p-2 rounded-xl mb-2 font-medium">
+          <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-xs p-2.5 rounded-xl mb-3 font-medium">
             {errorMsg}
           </div>
         )}
@@ -56,24 +52,17 @@ export const BroadcastModal: React.FC<Props> = ({
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={3}
-          placeholder="Tulis pesan siaran (misal: Ping me! atau info penting)..."
+          placeholder="Tulis pesan siaran..."
           maxLength={160}
-          className="w-full inset-panel p-2.5 rounded-xl text-xs outline-none mb-3 resize-none font-sans"
+          className="ios-input mb-4 resize-none"
         />
 
-        <div className="flex space-x-2">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600"
-          >
+        <div className="flex gap-2">
+          <button onClick={onClose} className="flex-1 ios-btn-secondary">
             Batal
           </button>
-          <button
-            onClick={handleSend}
-            className="flex-1 btn-purple-jelly py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
-          >
-            <i className="fa-solid fa-bullhorn text-[10px]"></i>
-            <span>Kirim BC</span>
+          <button onClick={handleSend} className="flex-1 ios-btn-primary">
+            Kirim Siaran
           </button>
         </div>
       </div>

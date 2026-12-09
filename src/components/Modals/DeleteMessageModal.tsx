@@ -22,34 +22,31 @@ export const DeleteMessageModal: React.FC<Props> = ({
   const displaySnippet = messageText.startsWith('[AUDIO]:')
     ? 'Pesan Suara'
     : messageText.startsWith('[IMAGE]:')
-    ? 'Foto'
-    : messageText.length > 40
-    ? messageText.substring(0, 40) + '...'
+    ? 'Media'
+    : messageText.length > 48
+    ? messageText.substring(0, 48) + '...'
     : messageText;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-xs p-4 shadow-2xl border border-white text-center">
-        <div className="w-10 h-10 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-lg mx-auto mb-2 shadow-inner">
-          <i className="fa-solid fa-trash-can"></i>
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 pt-4 pb-3 text-center border-b border-black/[0.06]">
+          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Hapus Pesan</h3>
+          <p className="text-[12px] text-[#8e8e93] mt-1 line-clamp-2">&ldquo;{displaySnippet}&rdquo;</p>
         </div>
 
-        <h3 className="font-bold text-sm text-slate-800 mb-1">Hapus Pesan</h3>
-        <p className="text-xs text-slate-500 mb-3 font-sans">
-          &quot;{displaySnippet}&quot;
-        </p>
-
-        <div className="space-y-2 mb-3">
+        <div className="p-4 space-y-2.5">
           {isMyMessage && (
             <button
               onClick={() => {
                 onDeleteForEveryone();
                 onClose();
               }}
-              className="w-full btn-danger-jelly py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow"
+              className="ios-btn-danger w-full"
             >
-              <i className="fa-solid fa-ban text-[10px]"></i>
-              <span>Tarik untuk Semua Orang (Unsend)</span>
+              <i className="fa-solid fa-rotate-left text-xs"></i>
+              <span>Tarik untuk Semua (Unsend)</span>
             </button>
           )}
 
@@ -58,19 +55,16 @@ export const DeleteMessageModal: React.FC<Props> = ({
               onDeleteForMe();
               onClose();
             }}
-            className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-300 transition"
+            className="ios-btn-secondary w-full !text-[#ff3b30]"
           >
-            <i className="fa-solid fa-trash text-[10px]"></i>
-            <span>Hapus untuk Saya Sendiri</span>
+            <i className="fa-regular fa-trash-can text-xs"></i>
+            <span>Hapus untuk Saya</span>
+          </button>
+
+          <button onClick={onClose} className="ios-btn-secondary w-full">
+            Batal
           </button>
         </div>
-
-        <button
-          onClick={onClose}
-          className="w-full py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-600"
-        >
-          Batal
-        </button>
       </div>
     </div>
   );

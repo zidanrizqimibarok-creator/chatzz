@@ -22,63 +22,55 @@ export const StatsModal: React.FC<Props> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-xs p-4 shadow-2xl border border-white">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-200 mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shadow">
-              <i className="fa-solid fa-chart-pie"></i>
-            </div>
-            <h3 className="font-bold text-xs text-slate-800">Statistik Lumo by Lynq</h3>
-          </div>
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+          <div className="w-12" />
+          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Statistik Obrolan</h3>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 text-xs font-bold"
+            className="text-[14px] text-[#007aff] font-semibold w-12 text-right"
           >
-            &times;
+            Tutup
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 mb-3">
-          <div className="bg-blue-50 p-2.5 rounded-2xl border border-blue-100 text-center">
-            <div className="text-lg font-black text-blue-700">{totalMessages}</div>
-            <div className="text-[9px] font-bold text-blue-500 uppercase">Pesan Obrolan</div>
+        <div className="p-5 space-y-4">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="bg-[#f2f2f7] p-3.5 rounded-2xl text-center">
+              <div className="text-xl font-bold text-[#007aff] tabular-nums">{totalMessages}</div>
+              <div className="text-[11px] font-medium text-[#8e8e93] mt-0.5">Pesan</div>
+            </div>
+            <div className="bg-[#f2f2f7] p-3.5 rounded-2xl text-center">
+              <div className="text-xl font-bold text-[#ff3b30] tabular-nums">{totalPings}</div>
+              <div className="text-[11px] font-medium text-[#8e8e93] mt-0.5">Buzzer PING</div>
+            </div>
+            <div className="bg-[#f2f2f7] p-3.5 rounded-2xl text-center">
+              <div className="text-xl font-bold text-[#5856d6] tabular-nums">{totalVoiceNotes}</div>
+              <div className="text-[11px] font-medium text-[#8e8e93] mt-0.5">Pesan Suara</div>
+            </div>
+            <div className="bg-[#f2f2f7] p-3.5 rounded-2xl text-center">
+              <div className="text-xl font-bold text-[#34c759] tabular-nums">{contactCount}</div>
+              <div className="text-[11px] font-medium text-[#8e8e93] mt-0.5">Kontak</div>
+            </div>
           </div>
-          <div className="bg-red-50 p-2.5 rounded-2xl border border-red-100 text-center">
-            <div className="text-lg font-black text-red-600">{totalPings}</div>
-            <div className="text-[9px] font-bold text-red-500 uppercase">Buzzer PING</div>
-          </div>
-          <div className="bg-purple-50 p-2.5 rounded-2xl border border-purple-100 text-center">
-            <div className="text-lg font-black text-purple-700">{totalVoiceNotes}</div>
-            <div className="text-[9px] font-bold text-purple-500 uppercase">Pesan Suara</div>
-          </div>
-          <div className="bg-emerald-50 p-2.5 rounded-2xl border border-emerald-100 text-center">
-            <div className="text-lg font-black text-emerald-700">{contactCount}</div>
-            <div className="text-[9px] font-bold text-emerald-500 uppercase">Kontak Teman</div>
-          </div>
-        </div>
 
-        <div className="bg-slate-50 p-2 rounded-xl border border-slate-200 text-[10px] text-slate-600 space-y-1 mb-3">
-          <div className="flex justify-between">
-            <span>ID Kontak Lumo:</span>
-            <span className="font-mono font-bold text-blue-600">{myPin}</span>
+          <div className="bg-[#f2f2f7] rounded-2xl p-3.5 text-[12px] space-y-2">
+            <div className="flex justify-between items-center">
+              <span className="text-[#8e8e93]">ID Lumo</span>
+              <span className="font-mono font-semibold text-[#1c1c1e]">{myPin}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-[#8e8e93]">Penyimpanan</span>
+              <span className="font-medium text-[#1c1c1e]">LocalVault IndexedDB</span>
+            </div>
           </div>
-          <div className="flex justify-between">
-            <span>Jaringan Pesan:</span>
-            <span className="font-mono text-emerald-600 font-bold">Lumo Realtime</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Penyimpanan Lokal:</span>
-            <span className="text-slate-700 font-bold">LocalVault IndexedDB</span>
-          </div>
-        </div>
 
-        <button
-          onClick={onClose}
-          className="w-full btn-jelly py-2 rounded-xl text-xs font-bold"
-        >
-          Tutup Statistik
-        </button>
+          <button onClick={onClose} className="ios-btn-primary w-full">
+            Selesai
+          </button>
+        </div>
       </div>
     </div>
   );

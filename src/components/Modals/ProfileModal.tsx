@@ -47,37 +47,29 @@ export const ProfileModal: React.FC<Props> = ({
     const granted = await requestNotificationPermission();
     setNotifGranted(granted);
     if (granted) {
-      showWebNotification('Lumo by Lynq', 'Izin notifikasi chat aktif!');
+      showWebNotification('Lumo by Lynq', 'Izin notifikasi pesan aktif!');
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl border border-slate-100 flex flex-col space-y-4">
-        {/* Header */}
-        <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-semibold">
-              <i className="fa-solid fa-user-pen"></i>
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-slate-800 leading-tight">Edit Profil & Privasi</h3>
-              <p className="text-[11px] text-slate-500">Nama tampilan dan pengaturan privasi status</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold transition"
-          >
-            &times;
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+          <button onClick={onClose} className="text-[14px] text-[#007aff] font-medium">
+            Batal
+          </button>
+          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Profil &amp; Privasi</h3>
+          <button onClick={handleSave} className="text-[14px] text-[#007aff] font-semibold">
+            Simpan
           </button>
         </div>
 
-        {/* Inputs */}
-        <div className="space-y-3.5">
+        <div className="p-5 space-y-4 overflow-y-auto">
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
-              NAMA TAMPILAN
+            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+              Nama Tampilan
             </label>
             <input
               type="text"
@@ -85,83 +77,72 @@ export const ProfileModal: React.FC<Props> = ({
               onChange={(e) => setName(e.target.value)}
               maxLength={25}
               placeholder="Masukkan nama Anda..."
-              className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-sans"
+              className="ios-input"
+              autoFocus
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
-              STATUS / BIO (ABOUT)
+            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+              Bio / Status
             </label>
             <input
               type="text"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               maxLength={60}
-              placeholder="Ada apa hari ini? (contoh: Sedang bekerja)"
-              className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500 font-sans"
+              placeholder="Ada apa hari ini?"
+              className="ios-input"
             />
           </div>
 
-          {/* Privacy: Online Status Indicator Toggle */}
-          <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-bold text-slate-800 block">
-                  Indikator Status Online Otomatis
+          <div className="bg-[#f2f2f7] rounded-2xl overflow-hidden divide-y divide-black/[0.05]">
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[13px] font-semibold text-[#1c1c1e] block">
+                  Status Online Otomatis
                 </span>
-                <span className="text-[10px] text-slate-500">
+                <span className="text-[11px] text-[#8e8e93] block mt-0.5">
                   {shareOnline
-                    ? 'Aktif: Orang lain melihat tanda hijau saat Anda membuka web'
-                    : 'Mati: Status online dan waktu terakhir dilihat disembunyikan'}
+                    ? 'Terlihat online saat aplikasi dibuka'
+                    : 'Status online disembunyikan'}
                 </span>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-2">
+              <label className="relative inline-flex items-center cursor-pointer shrink-0">
                 <input
                   type="checkbox"
                   checked={shareOnline}
                   onChange={(e) => setShareOnline(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                <div className="w-11 h-6 bg-[#d1d1d6] rounded-full peer peer-checked:bg-[#34c759] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:shadow-sm after:transition-all peer-checked:after:translate-x-5"></div>
               </label>
             </div>
-          </div>
 
-          {/* Web Notification */}
-          <div className="flex items-center justify-between p-3 bg-blue-50/60 rounded-2xl border border-blue-100">
-            <div>
-              <span className="text-xs font-bold text-slate-800 block">Notifikasi Browser</span>
-              <span className="text-[10px] text-slate-500">
-                {notifGranted ? 'Peringatan aktif saat tab ditutup' : 'Izin browser belum aktif'}
-              </span>
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[13px] font-semibold text-[#1c1c1e] block">
+                  Notifikasi Browser
+                </span>
+                <span className="text-[11px] text-[#8e8e93] block mt-0.5">
+                  {notifGranted ? 'Aktif saat aplikasi di latar belakang' : 'Belum diizinkan'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleNotif}
+                className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition shrink-0 ${
+                  notifGranted
+                    ? 'bg-[#34c759]/15 text-[#248a3d]'
+                    : 'bg-[#007aff] text-white'
+                }`}
+              >
+                {notifGranted ? 'Aktif' : 'Izinkan'}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleToggleNotif}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                notifGranted
-                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                  : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'
-              }`}
-            >
-              {notifGranted ? 'Aktif ✓' : 'Izinkan'}
-            </button>
           </div>
-        </div>
 
-        {/* Footer Actions */}
-        <div className="flex space-x-2 pt-2 border-t border-slate-100">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition"
-          >
-            Batal
-          </button>
-          <button
-            onClick={handleSave}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition"
-          >
+          <button onClick={handleSave} className="ios-btn-primary w-full">
             Simpan Perubahan
           </button>
         </div>

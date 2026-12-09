@@ -107,7 +107,7 @@ export const RandomChatScreen: React.FC<Props> = ({
           id: `sys_${Date.now()}`,
           senderPin: 'SYSTEM',
           senderAlias: 'Sistem',
-          text: `Terhubung dengan ${persona.alias}. Obrolan bersifat anonim sampai kalian sepakat berteman.`,
+          text: `Terhubung dengan ${persona.alias}. Identitas Anda tersembunyi hingga saling berteman.`,
           time: timeStr,
           timestamp: Date.now(),
           isSystem: true,
@@ -128,7 +128,7 @@ export const RandomChatScreen: React.FC<Props> = ({
           },
         ]);
       }, 1000);
-    }, 2200);
+    }, 1800);
   };
 
   const handleSkip = () => {
@@ -158,8 +158,8 @@ export const RandomChatScreen: React.FC<Props> = ({
         const replies = [
           'Wah seru juga yaa! 😊',
           'Haha bener banget!',
-          'Keren sih, Lumo simpel dan enak dipake!',
-          'Asik juga ngobrol sama kamu, yuk tambah teman!',
+          'Keren sih, Lumo simpel dan nyaman dipake!',
+          'Asik ngobrol sama kamu, yuk tambah teman!',
           '👍',
         ];
         const replyText = replies[Math.floor(Math.random() * replies.length)];
@@ -180,7 +180,7 @@ export const RandomChatScreen: React.FC<Props> = ({
             setHasReceivedFriendRequest(true);
           }, 1200);
         }
-      }, 1300);
+      }, 1200);
     }
   };
 
@@ -197,7 +197,7 @@ export const RandomChatScreen: React.FC<Props> = ({
     if (currentPartner.isBot) {
       setTimeout(() => {
         establishFriendship();
-      }, 1500);
+      }, 1400);
     }
   };
 
@@ -238,61 +238,61 @@ export const RandomChatScreen: React.FC<Props> = ({
   };
 
   return (
-    <div className="absolute inset-0 bg-slate-950 z-30 flex flex-col select-none text-white animate-fade-in">
-      {/* Top Bar */}
-      <div className="h-14 bg-slate-900 border-b border-slate-800 px-3 flex items-center justify-between shrink-0">
-        <div className="flex items-center space-x-2.5 min-w-0">
+    <div className="absolute inset-0 bg-white z-30 flex flex-col select-none text-[#1c1c1e] animate-fade-in">
+      {/* Frosted iOS Top Bar */}
+      <div className="h-14 bg-white/90 backdrop-blur-xl border-b border-black/[0.08] px-2.5 sm:px-3.5 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onClose}
-            className="min-w-[40px] min-h-[40px] rounded-full hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition"
+            className="min-h-[40px] px-2 rounded-full hover:bg-[#f2f2f7] text-[#007aff] flex items-center gap-1 transition cursor-pointer"
             title="Kembali"
           >
-            <i className="fa-solid fa-arrow-left text-sm"></i>
+            <i className="fa-solid fa-chevron-left text-sm"></i>
           </button>
 
           {matchState === 'connected' && currentPartner ? (
-            <div className="flex items-center space-x-2 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-xs shrink-0">
-                <i className="fa-solid fa-user-secret text-sm text-sky-400"></i>
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-[#f2f2f7] flex items-center justify-center text-[#007aff] text-xs shrink-0">
+                <i className="fa-solid fa-user-secret text-sm"></i>
               </div>
               <div className="min-w-0">
-                <h3 className="font-bold text-xs text-white truncate leading-tight">
+                <h3 className="font-semibold text-[13px] text-[#1c1c1e] truncate leading-tight">
                   {isFriendshipEstablished
                     ? `${currentPartner.realName} (${currentPartner.pin})`
                     : currentPartner.alias}
                 </h3>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[11px] text-[#8e8e93]">
                   {isFriendshipEstablished ? 'Kontak Disimpan' : 'Obrolan Anonim'}
                 </p>
               </div>
             </div>
           ) : (
             <div>
-              <h3 className="font-bold text-xs text-white">Teman Random Lumo</h3>
-              <p className="text-[10px] text-sky-400">Mencari pasangan obrolan...</p>
+              <h3 className="font-semibold text-[13px] text-[#1c1c1e]">Teman Random</h3>
+              <p className="text-[11px] text-[#007aff]">Mencari pasangan obrolan...</p>
             </div>
           )}
         </div>
 
         {matchState === 'connected' && (
-          <div className="flex items-center space-x-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={handleSkip}
-              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="min-h-[36px] px-3 py-1.5 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <i className="fa-solid fa-forward-step text-amber-400 text-xs"></i>
+              <i className="fa-solid fa-forward-step text-[#8e8e93] text-xs"></i>
               <span>Lewati</span>
             </button>
 
             <button
               onClick={handleSendFriendRequest}
               disabled={hasSentFriendRequest || isFriendshipEstablished}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+              className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
                 isFriendshipEstablished
-                  ? 'bg-emerald-600 text-white cursor-default'
+                  ? 'bg-[#34c759] text-white cursor-default'
                   : hasSentFriendRequest
-                  ? 'bg-slate-800 text-slate-400 cursor-not-allowed'
-                  : 'bg-sky-600 hover:bg-sky-500 text-white cursor-pointer'
+                  ? 'bg-[#f2f2f7] text-[#8e8e93] cursor-not-allowed'
+                  : 'bg-[#007aff] hover:bg-[#0066d6] text-white cursor-pointer'
               }`}
             >
               <i
@@ -318,50 +318,50 @@ export const RandomChatScreen: React.FC<Props> = ({
 
       {/* Main Body */}
       {matchState === 'searching' ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center select-none bg-slate-950">
-          <div className="w-20 h-20 rounded-3xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-5 shadow-lg">
-            <i className="fa-solid fa-shuffle text-2xl text-sky-400 animate-spin"></i>
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center select-none bg-white">
+          <div className="w-16 h-16 rounded-full bg-[#007aff]/10 flex items-center justify-center mb-4">
+            <i className="fa-solid fa-shuffle text-xl text-[#007aff] animate-spin"></i>
           </div>
 
-          <h3 className="text-base font-bold text-white mb-1">Mencari Teman Random...</h3>
-          <p className="text-xs text-slate-400 max-w-xs mb-6 leading-relaxed">
-            Menghubungkan Anda dengan pengguna lain secara acak. ID Lumo Anda tetap rahasia hingga berteman.
+          <h3 className="text-base font-bold text-[#1c1c1e] mb-1">Mencari Teman Random...</h3>
+          <p className="text-xs text-[#8e8e93] max-w-xs mb-6 leading-relaxed">
+            Menghubungkan Anda dengan pengguna acak. Identitas Anda tetap anonim sampai berteman.
           </p>
 
           <button
             onClick={onClose}
-            className="min-h-[40px] px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+            className="min-h-[42px] px-6 py-2 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#1c1c1e] text-xs font-semibold transition cursor-pointer"
           >
-            Batal & Kembali
+            Batal
           </button>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col bg-slate-950 overflow-hidden">
+        <div className="flex-1 flex flex-col bg-white overflow-hidden">
           {hasReceivedFriendRequest && !isFriendshipEstablished && (
-            <div className="bg-slate-900 border-b border-slate-800 p-3 flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-full bg-sky-600 flex items-center justify-center text-white text-xs">
+            <div className="bg-[#f2f2f7] border-b border-black/[0.06] px-4 py-2.5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-[#007aff] flex items-center justify-center text-white text-xs shrink-0">
                   <i className="fa-solid fa-handshake"></i>
                 </div>
-                <div>
-                  <div className="text-xs font-bold text-white">
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[#1c1c1e] truncate">
                     {currentPartner?.alias} mengajak berteman
                   </div>
-                  <div className="text-[10px] text-slate-400">
-                    Simpan kontak ke daftar obrolan Anda?
+                  <div className="text-[11px] text-[#8e8e93] truncate">
+                    Simpan ke daftar obrolan?
                   </div>
                 </div>
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={establishFriendship}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition"
+                  className="px-3 py-1.5 bg-[#34c759] text-white rounded-full text-xs font-semibold transition"
                 >
                   Terima
                 </button>
                 <button
                   onClick={() => setHasReceivedFriendRequest(false)}
-                  className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs transition"
+                  className="px-3 py-1.5 bg-white text-[#8e8e93] rounded-full text-xs font-semibold transition"
                 >
                   Nanti
                 </button>
@@ -370,12 +370,12 @@ export const RandomChatScreen: React.FC<Props> = ({
           )}
 
           {/* Messages Feed */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2.5">
             {messages.map((m) => {
               if (m.isSystem) {
                 return (
                   <div key={m.id} className="flex justify-center my-2">
-                    <div className="bg-slate-900 border border-slate-800 text-slate-300 text-[11px] px-3.5 py-1.5 rounded-xl max-w-sm text-center leading-normal">
+                    <div className="bg-[#f2f2f7] text-[#8e8e93] text-[11px] px-3.5 py-1.5 rounded-full max-w-sm text-center">
                       {m.text}
                     </div>
                   </div>
@@ -390,27 +390,21 @@ export const RandomChatScreen: React.FC<Props> = ({
                   key={m.id}
                   className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                 >
-                  <span className="text-[10px] text-slate-400 mb-0.5 px-1">
-                    {isMe ? 'Anda' : m.senderAlias}
-                  </span>
-
                   {stickerInfo.isSticker ? (
                     <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                       <EmojiSticker emojis={stickerInfo.emojis} align={isMe ? 'right' : 'left'} />
-                      <span className="text-[10px] text-slate-500 px-1 mt-0.5">{m.time}</span>
+                      <span className="text-[10px] text-[#8e8e93] px-1 mt-0.5">{m.time}</span>
                     </div>
                   ) : (
                     <div
-                      className={`p-3 rounded-2xl text-xs max-w-[80%] break-words ${
-                        isMe
-                          ? 'bg-sky-600 text-white rounded-tr-xs'
-                          : 'bg-slate-900 text-slate-100 border border-slate-800 rounded-tl-xs'
+                      className={`px-3.5 py-2 text-[14px] sm:text-[13.5px] max-w-[80%] break-words ${
+                        isMe ? 'modern-bubble-sent' : 'modern-bubble-received'
                       }`}
                     >
-                      <p className="leading-relaxed">{m.text}</p>
+                      <p className="leading-snug">{m.text}</p>
                       <div
-                        className={`text-[10px] mt-1 text-right font-sans ${
-                          isMe ? 'text-sky-100' : 'text-slate-400'
+                        className={`text-[10px] mt-1 text-right ${
+                          isMe ? 'text-white/75' : 'text-[#8e8e93]'
                         }`}
                       >
                         {m.time}
@@ -423,8 +417,8 @@ export const RandomChatScreen: React.FC<Props> = ({
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Bar with Sticker Support */}
-          <div className="p-2.5 bg-slate-900 border-t border-slate-800 flex items-center gap-2 relative shrink-0">
+          {/* iMessage Pill Input */}
+          <div className="px-3 pt-2 pb-safe bg-white/95 backdrop-blur-xl border-t border-black/[0.06] flex items-center gap-2 relative shrink-0">
             <EmoticonPicker
               isOpen={isEmoticonOpen}
               onClose={() => setIsEmoticonOpen(false)}
@@ -435,36 +429,38 @@ export const RandomChatScreen: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setIsEmoticonOpen(!isEmoticonOpen)}
-              className={`min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center transition shrink-0 ${
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition shrink-0 cursor-pointer ${
                 isEmoticonOpen
-                  ? 'bg-slate-800 text-sky-400'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  ? 'bg-[#007aff]/12 text-[#007aff]'
+                  : 'text-[#8e8e93] hover:text-[#1c1c1e] hover:bg-[#f2f2f7]'
               }`}
               title="Stiker & Emoji Animasi"
             >
-              <i className="fa-regular fa-face-smile text-base"></i>
+              <i className="fa-regular fa-face-smile text-lg"></i>
             </button>
 
-            <input
-              type="text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-              placeholder="Ketik pesan atau emoji stiker..."
-              className="flex-1 bg-slate-800 text-white px-4 py-2.5 rounded-full text-xs outline-none border border-transparent focus:border-sky-500 font-sans transition placeholder:text-slate-500"
-            />
-            <button
-              onClick={handleSendMessage}
-              disabled={!inputText.trim()}
-              className={`min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center transition ${
-                inputText.trim()
-                  ? 'bg-sky-600 hover:bg-sky-500 text-white'
-                  : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-              }`}
-              title="Kirim Pesan"
-            >
-              <i className="fa-solid fa-paper-plane text-xs"></i>
-            </button>
+            <div className="flex-1 min-w-0 flex items-center bg-white border border-[#d1d1d6] focus-within:border-[#007aff] rounded-full pl-3.5 pr-1.5 py-1 transition">
+              <input
+                type="text"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                placeholder="iMessage Anonim..."
+                className="flex-1 min-w-0 bg-transparent text-[14px] sm:text-xs text-[#1c1c1e] outline-none placeholder:text-[#8e8e93] py-1"
+              />
+              <button
+                onClick={handleSendMessage}
+                disabled={!inputText.trim()}
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition shrink-0 ${
+                  inputText.trim()
+                    ? 'bg-[#007aff] hover:bg-[#0066d6] text-white cursor-pointer'
+                    : 'bg-[#e5e5ea] text-white cursor-not-allowed'
+                }`}
+                title="Kirim Pesan"
+              >
+                <i className="fa-solid fa-arrow-up text-xs"></i>
+              </button>
+            </div>
           </div>
         </div>
       )}

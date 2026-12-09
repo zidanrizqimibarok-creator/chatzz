@@ -24,24 +24,22 @@ export const ConfirmModal: React.FC<Props> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-white rounded-2xl w-full max-w-xs p-4 shadow-2xl border border-white">
-        <div className="flex items-center gap-2 mb-2">
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 pt-5 pb-4 text-center">
           <div
-            className={`w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs ${
-              isDanger ? 'bg-red-500' : 'bg-blue-600'
+            className={`w-11 h-11 rounded-2xl mx-auto mb-3 flex items-center justify-center text-base ${
+              isDanger ? 'bg-[#ff3b30]/12 text-[#ff3b30]' : 'bg-[#007aff]/12 text-[#007aff]'
             }`}
           >
             <i className={`fa-solid ${isDanger ? 'fa-triangle-exclamation' : 'fa-circle-question'}`}></i>
           </div>
-          <h3 className="font-bold text-sm text-slate-800">{title}</h3>
+          <h3 className="text-[16px] font-bold text-[#1c1c1e] tracking-tight mb-1.5">{title}</h3>
+          <p className="text-[13px] text-[#8e8e93] leading-relaxed">{message}</p>
         </div>
-        <p className="text-xs text-slate-600 mb-4 leading-relaxed">{message}</p>
-        <div className="flex space-x-2">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
-          >
+        <div className="px-5 pb-5 flex gap-2.5">
+          <button onClick={onClose} className="ios-btn-secondary flex-1">
             {cancelText}
           </button>
           <button
@@ -49,9 +47,7 @@ export const ConfirmModal: React.FC<Props> = ({
               onConfirm();
               onClose();
             }}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold text-white shadow transition ${
-              isDanger ? 'btn-danger-jelly' : 'btn-jelly'
-            }`}
+            className={`${isDanger ? 'ios-btn-danger' : 'ios-btn-primary'} flex-1`}
           >
             {confirmText}
           </button>

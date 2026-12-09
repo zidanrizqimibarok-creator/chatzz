@@ -31,7 +31,7 @@ export const StoryModal: React.FC<Props> = ({
     setErrorMsg('');
     const trimmed = text.trim();
     if (!trimmed) {
-      setErrorMsg('Tulis status terlebih dahulu!');
+      setErrorMsg('Tulis status cerita terlebih dahulu.');
       return;
     }
     onPublishStory(trimmed, privacyMode === 'custom' ? excludedPins : []);
@@ -42,123 +42,116 @@ export const StoryModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-none animate-fade-in">
-      <div className="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl border border-slate-100 flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between mb-2">
-          <div>
-            <h3 className="font-bold text-sm text-slate-800">Buat Status Cerita Baru</h3>
-            <p className="text-[11px] text-slate-500">Status akan aktif selama 24 jam</p>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm"
-          >
-            &times;
-          </button>
-        </div>
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
 
-        {errorMsg && (
-          <div className="bg-red-50 border border-red-200 text-red-600 text-[11px] p-2 rounded-xl mb-2 font-medium">
-            {errorMsg}
-          </div>
-        )}
-
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={3}
-          placeholder="Apa yang sedang Anda pikirkan atau lakukan?..."
-          maxLength={140}
-          className="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 p-3 rounded-2xl text-xs outline-none mb-3 resize-none font-sans transition text-slate-800"
-        />
-
-        {/* Privacy Exclusion Controls */}
-        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 mb-4 space-y-2.5">
-          <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-            <i className="fa-solid fa-user-shield text-blue-600"></i>
-            <span>Privasi Penonton Status:</span>
-          </label>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPrivacyMode('all')}
-              className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition border ${
-                privacyMode === 'all'
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              Semua Kontak
-            </button>
-            <button
-              type="button"
-              onClick={() => setPrivacyMode('custom')}
-              className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition border ${
-                privacyMode === 'custom'
-                  ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              Kecualikan Orang {excludedPins.length > 0 && `(${excludedPins.length})`}
-            </button>
-          </div>
-
-          {/* Contact Checkbox Exclusion List */}
-          {privacyMode === 'custom' && (
-            <div className="pt-2 border-t border-slate-200/60">
-              <span className="text-[10px] text-slate-500 block mb-1.5">
-                Centang kontak yang <strong className="text-red-500">TIDAK BISA</strong> melihat status ini:
-              </span>
-              {contacts.length === 0 ? (
-                <div className="text-[10px] text-slate-400 italic py-1">Belum ada kontak yang tersimpan.</div>
-              ) : (
-                <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1 no-scrollbar">
-                  {contacts.map((c) => {
-                    const isExcluded = excludedPins.includes(c.pin);
-                    const name = c.customNickname || c.name;
-                    return (
-                      <div
-                        key={c.pin}
-                        onClick={() => handleToggleExclude(c.pin)}
-                        className={`p-2 rounded-xl flex items-center justify-between text-xs cursor-pointer transition border ${
-                          isExcluded
-                            ? 'bg-red-50 border-red-200 text-red-900 font-semibold'
-                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-[10px] flex items-center justify-center font-bold">
-                            {name.charAt(0).toUpperCase()}
-                          </div>
-                          <span className="truncate max-w-[170px]">{name}</span>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={isExcluded}
-                          onChange={() => {}} // handled by parent div
-                          className="accent-red-600 w-4 h-4 rounded cursor-pointer"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="flex space-x-2 pt-1">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
-          >
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+          <button onClick={onClose} className="text-[14px] text-[#007aff] font-medium">
             Batal
           </button>
-          <button
-            onClick={handlePublish}
-            className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md transition"
-          >
+          <div className="text-center">
+            <h3 className="text-[15px] font-bold text-[#1c1c1e]">Buat Status Cerita</h3>
+            <p className="text-[10px] text-[#8e8e93]">Aktif selama 24 jam</p>
+          </div>
+          <button onClick={handlePublish} className="text-[14px] text-[#007aff] font-semibold">
+            Bagikan
+          </button>
+        </div>
+
+        <div className="p-5 flex-1 overflow-y-auto space-y-4">
+          {errorMsg && (
+            <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-[12px] px-3.5 py-2.5 rounded-xl font-medium">
+              {errorMsg}
+            </div>
+          )}
+
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={3}
+            placeholder="Bagikan cerita singkat atau emoji hari ini..."
+            maxLength={140}
+            className="ios-input resize-none"
+            autoFocus
+          />
+
+          <div className="bg-[#f2f2f7] rounded-2xl p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider">
+                Privasi Penonton
+              </span>
+            </div>
+
+            <div className="bg-black/[0.06] p-0.5 rounded-xl flex">
+              <button
+                type="button"
+                onClick={() => setPrivacyMode('all')}
+                className={`flex-1 py-1.5 rounded-[10px] text-[12px] font-semibold transition ${
+                  privacyMode === 'all'
+                    ? 'bg-white text-[#1c1c1e] shadow-sm'
+                    : 'text-[#8e8e93]'
+                }`}
+              >
+                Semua Kontak
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrivacyMode('custom')}
+                className={`flex-1 py-1.5 rounded-[10px] text-[12px] font-semibold transition ${
+                  privacyMode === 'custom'
+                    ? 'bg-white text-[#ff3b30] shadow-sm'
+                    : 'text-[#8e8e93]'
+                }`}
+              >
+                Kecualikan {excludedPins.length > 0 && `(${excludedPins.length})`}
+              </button>
+            </div>
+
+            {privacyMode === 'custom' && (
+              <div className="pt-1">
+                <p className="text-[11px] text-[#8e8e93] mb-2">
+                  Pilih kontak yang <span className="text-[#ff3b30] font-semibold">tidak dapat</span> melihat status ini:
+                </p>
+                {contacts.length === 0 ? (
+                  <div className="text-[12px] text-[#8e8e93] text-center py-2">
+                    Belum ada kontak tersimpan.
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-xl divide-y divide-black/[0.05] max-h-36 overflow-y-auto">
+                    {contacts.map((c) => {
+                      const isExcluded = excludedPins.includes(c.pin);
+                      const name = c.customNickname || c.name;
+                      return (
+                        <button
+                          key={c.pin}
+                          type="button"
+                          onClick={() => handleToggleExclude(c.pin)}
+                          className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-black/[0.02]"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-6 h-6 rounded-full bg-[#f2f2f7] text-[#1c1c1e] text-[11px] flex items-center justify-center font-semibold shrink-0">
+                              {name.charAt(0).toUpperCase()}
+                            </div>
+                            <span className="text-[13px] text-[#1c1c1e] truncate">{name}</span>
+                          </div>
+                          <div
+                            className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0 ${
+                              isExcluded ? 'bg-[#ff3b30] text-white' : 'border border-black/20'
+                            }`}
+                          >
+                            {isExcluded && <i className="fa-solid fa-xmark"></i>}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <button onClick={handlePublish} className="ios-btn-primary w-full">
             Bagikan Status
           </button>
         </div>

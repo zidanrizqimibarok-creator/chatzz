@@ -29,36 +29,36 @@ export const NicknameModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-xs p-4 shadow-2xl border border-white">
-        <h3 className="font-bold text-sm text-slate-800 mb-1">Ubah Nama Panggilan</h3>
-        <p className="text-xs text-slate-500 mb-3">
-          Nama alias khusus untuk kontak PIN <span className="font-mono font-bold text-blue-600">{pin}</span>
-        </p>
-        <input
-          type="text"
-          value={nickname}
-          onChange={(e) => setNickname(e.target.value)}
-          placeholder="Nama panggilan baru..."
-          maxLength={24}
-          className="w-full inset-panel px-3 py-2 text-xs outline-none rounded-xl mb-3 font-sans"
-          autoFocus
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSave();
-          }}
-        />
-        <div className="flex space-x-2">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600"
-          >
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 pt-4 pb-3 border-b border-black/[0.06] flex items-center justify-between">
+          <button onClick={onClose} className="text-[14px] text-[#007aff] font-medium">
             Batal
           </button>
-          <button
-            onClick={handleSave}
-            className="flex-1 btn-jelly py-2 rounded-xl text-xs font-bold"
-          >
+          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Nama Panggilan</h3>
+          <button onClick={handleSave} className="text-[14px] text-[#007aff] font-semibold">
             Simpan
+          </button>
+        </div>
+        <div className="p-5 space-y-3">
+          <p className="text-[12px] text-[#8e8e93]">
+            Nama alias khusus untuk kontak <span className="font-mono font-semibold text-[#1c1c1e]">{pin}</span>
+          </p>
+          <input
+            type="text"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder="Masukkan nama panggilan..."
+            maxLength={24}
+            className="ios-input"
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleSave();
+            }}
+          />
+          <button onClick={handleSave} className="ios-btn-primary w-full">
+            Simpan Nama
           </button>
         </div>
       </div>

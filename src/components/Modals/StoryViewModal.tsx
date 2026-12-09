@@ -18,45 +18,51 @@ export const StoryViewModal: React.FC<Props> = ({ story, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 text-white rounded-3xl w-full max-w-xs p-5 shadow-2xl border-2 border-blue-400/50 flex flex-col relative">
-        <button
-          onClick={onClose}
-          className="absolute top-3 right-3 text-slate-400 hover:text-white text-lg font-bold w-7 h-7 flex items-center justify-center rounded-full bg-white/10"
-        >
-          &times;
-        </button>
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
 
-        {/* Sender Info */}
-        <div className="flex items-center gap-2.5 mb-4">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-600 border border-white flex items-center justify-center font-black text-sm shadow">
-            {story.senderName.charAt(0).toUpperCase()}
-          </div>
-          <div>
-            <h4 className="font-bold text-xs text-white leading-tight">{story.senderName}</h4>
-            <div className="flex items-center gap-1.5 text-[10px] text-cyan-300 font-mono mt-0.5">
-              <span>PIN: {story.sender}</span>
-              <span>•</span>
-              <span className="text-slate-400">{timeAgo(story.timestamp)}</span>
+        {/* Header */}
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-black/[0.06]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-[#007aff] text-white flex items-center justify-center font-semibold text-sm shrink-0">
+              {story.senderName.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <h4 className="font-bold text-[15px] text-[#1c1c1e] truncate leading-tight">
+                {story.senderName}
+              </h4>
+              <div className="flex items-center gap-1.5 text-[11px] text-[#8e8e93] mt-0.5">
+                <span className="font-mono">{story.sender}</span>
+                <span>•</span>
+                <span>{timeAgo(story.timestamp)}</span>
+              </div>
             </div>
           </div>
-        </div>
-
-        {/* Story Text Box */}
-        <div className="bg-white/10 border border-white/20 rounded-2xl p-4 my-2 min-h-[90px] flex items-center justify-center text-center">
-          <p className="text-sm font-medium text-white italic drop-shadow-sm leading-relaxed">
-            &ldquo;{story.text}&rdquo;
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between text-[10px] text-slate-400 mt-3 pt-3 border-t border-white/10 font-mono">
-          <span>
-            <i className="fa-solid fa-clock mr-1 text-cyan-400"></i>Aktif 23 Jam
-          </span>
           <button
             onClick={onClose}
-            className="btn-jelly px-3 py-1 rounded-lg text-[10px] font-bold text-white shadow"
+            className="w-8 h-8 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#8e8e93] flex items-center justify-center transition shrink-0"
+            aria-label="Tutup"
           >
+            <i className="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        {/* Story Card Content */}
+        <div className="p-6">
+          <div className="bg-[#f2f2f7] rounded-2xl p-6 min-h-[140px] flex items-center justify-center text-center">
+            <p className="text-[17px] font-medium text-[#1c1c1e] leading-relaxed">
+              &ldquo;{story.text}&rdquo;
+            </p>
+          </div>
+        </div>
+
+        <div className="px-5 pb-5 flex items-center justify-between text-[12px] text-[#8e8e93]">
+          <span className="flex items-center gap-1.5">
+            <i className="fa-regular fa-clock text-[#007aff]"></i>
+            <span>Aktif 24 jam</span>
+          </span>
+          <button onClick={onClose} className="ios-btn-secondary !min-h-[36px] !py-1.5 !px-4">
             Tutup
           </button>
         </div>

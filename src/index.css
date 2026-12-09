@@ -5,21 +5,21 @@
 @layer base {
   * {
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
   }
-  body {
+  html,
+  body,
+  #root {
     margin: 0;
     padding: 0;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    width: 100vw;
+    height: 100dvh;
+    background-color: #ffffff;
+    color: #1c1c1e;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: #0b141a;
-    color: #111827;
     overflow: hidden;
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -27,150 +27,171 @@
   }
 }
 
-/* Custom Scrollbar */
+/* Subtle Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.35);
+  background: rgba(60, 60, 67, 0.18);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(156, 163, 175, 0.65);
+  background: rgba(60, 60, 67, 0.35);
 }
 
-/* Modern App Window Shell */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Fullscreen App Shell */
 .app-window {
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   position: relative;
   background-color: #ffffff;
+  color: #1c1c1e;
   overflow: hidden;
+  padding-top: env(safe-area-inset-top);
 }
 
-/* Modern Themes */
+.pb-safe {
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+}
+
+/* Themes (Clean iMessage First) */
+.theme-ios-slate {
+  --primary-color: #007aff;
+  --primary-hover: #0066d6;
+  --header-bg: rgba(255, 255, 255, 0.88);
+  --header-text: #1c1c1e;
+  --active-chat-bg: #ffffff;
+}
+
 .theme-telegram-blue {
-  --primary-color: #2481cc;
-  --primary-hover: #1b6cae;
-  --header-bg: #2481cc;
-  --header-text: #ffffff;
-  --active-chat-bg: #e4ecf2;
+  --primary-color: #007aff;
+  --primary-hover: #0066d6;
+  --header-bg: rgba(255, 255, 255, 0.88);
+  --header-text: #1c1c1e;
+  --active-chat-bg: #ffffff;
 }
 
 .theme-whatsapp-emerald {
   --primary-color: #008069;
   --primary-hover: #006a57;
-  --header-bg: #008069;
-  --header-text: #ffffff;
-  --active-chat-bg: #efeae2;
+  --header-bg: rgba(255, 255, 255, 0.88);
+  --header-text: #1c1c1e;
+  --active-chat-bg: #f8faf9;
 }
 
 .theme-telegram-dark {
-  --primary-color: #2b5278;
-  --primary-hover: #1f3d59;
-  --header-bg: #17212b;
-  --header-text: #f5f5f5;
-  --active-chat-bg: #0e1621;
-}
-
-.theme-ios-slate {
-  --primary-color: #007aff;
-  --primary-hover: #0062cc;
-  --header-bg: #ffffff;
-  --header-text: #1c1c1e;
-  --active-chat-bg: #f2f2f7;
+  --primary-color: #0a84ff;
+  --primary-hover: #0070e0;
+  --header-bg: rgba(28, 28, 30, 0.88);
+  --header-text: #f5f5f7;
+  --active-chat-bg: #000000;
 }
 
 .theme-sakura-blush {
-  --primary-color: #e11d48;
-  --primary-hover: #be123c;
-  --header-bg: #e11d48;
-  --header-text: #ffffff;
-  --active-chat-bg: #fff1f2;
+  --primary-color: #ff2d55;
+  --primary-hover: #e02045;
+  --header-bg: rgba(255, 255, 255, 0.88);
+  --header-text: #1c1c1e;
+  --active-chat-bg: #fff9fa;
 }
 
-.theme-aero-blue {
-  --primary-color: #2563eb;
-  --primary-hover: #1d4ed8;
-  --header-bg: #2563eb;
-  --header-text: #ffffff;
-  --active-chat-bg: #eff6ff;
-}
-.theme-blackberry-purple {
-  --primary-color: #7c3aed;
-  --primary-hover: #6d28d9;
-  --header-bg: #7c3aed;
-  --header-text: #ffffff;
-  --active-chat-bg: #f5f3ff;
-}
-.theme-matrix-emerald {
-  --primary-color: #059669;
-  --primary-hover: #047857;
-  --header-bg: #059669;
-  --header-text: #ffffff;
-  --active-chat-bg: #ecfdf5;
-}
-.theme-crimson-ruby {
-  --primary-color: #e11d48;
-  --primary-hover: #be123c;
-  --header-bg: #e11d48;
-  --header-text: #ffffff;
-  --active-chat-bg: #fff1f2;
-}
-.theme-obsidian-dark {
-  --primary-color: #3b82f6;
-  --primary-hover: #2563eb;
-  --header-bg: #0f172a;
-  --header-text: #ffffff;
-  --active-chat-bg: #1e293b;
-}
-
-/* Modern Buttons & Panels */
-.btn-modern-primary {
-  background-color: var(--primary-color, #2481cc);
-  color: #ffffff;
-  font-weight: 600;
-  border-radius: 0.75rem;
-  transition: all 0.15s ease;
-}
-.btn-modern-primary:hover {
-  filter: brightness(0.92);
-}
-.btn-modern-primary:active {
-  transform: scale(0.98);
-}
-
+/* Authentic iMessage Bubbles */
 .modern-bubble-sent {
-  background-color: #e7ffdb;
-  color: #111b21;
-  border-radius: 1.125rem 1.125rem 0.25rem 1.125rem;
-  box-shadow: 0 1px 2px rgba(11, 20, 26, 0.08);
+  background-color: #007aff;
+  color: #ffffff;
+  border-radius: 20px 20px 6px 20px;
 }
 
 .modern-bubble-received {
-  background-color: #ffffff;
-  color: #111b21;
-  border-radius: 1.125rem 1.125rem 1.125rem 0.25rem;
-  box-shadow: 0 1px 2px rgba(11, 20, 26, 0.08);
+  background-color: #e9e9eb;
+  color: #1c1c1e;
+  border-radius: 20px 20px 20px 6px;
 }
 
-/* Dark mode bubbles */
-.theme-telegram-dark .modern-bubble-sent,
-.theme-obsidian-dark .modern-bubble-sent {
-  background-color: #2b5278;
-  color: #f5f5f5;
+.theme-whatsapp-emerald .modern-bubble-sent {
+  background-color: #10b981;
+  color: #ffffff;
 }
 
-.theme-telegram-dark .modern-bubble-received,
-.theme-obsidian-dark .modern-bubble-received {
-  background-color: #182533;
-  color: #f5f5f5;
+.theme-sakura-blush .modern-bubble-sent {
+  background-color: #ff2d55;
+  color: #ffffff;
+}
+
+.theme-telegram-dark .modern-bubble-sent {
+  background-color: #0a84ff;
+  color: #ffffff;
+}
+
+.theme-telegram-dark .modern-bubble-received {
+  background-color: #262629;
+  color: #f5f5f7;
+}
+
+/* Unified iOS / iMessage Modal & Sheet System */
+@layer components {
+  .ios-backdrop {
+    @apply fixed inset-0 bg-black/35 backdrop-blur-md z-50 flex items-end sm:items-center justify-center sm:p-4 select-none;
+    animation: iosFadeIn 0.18s ease-out;
+  }
+
+  .ios-sheet {
+    @apply bg-white/95 backdrop-blur-2xl w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.18)] border border-black/[0.06] text-[#1c1c1e] overflow-hidden flex flex-col max-h-[90dvh];
+    animation: iosSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .ios-sheet-wide {
+    @apply bg-white/95 backdrop-blur-2xl w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.18)] border border-black/[0.06] text-[#1c1c1e] overflow-hidden flex flex-col max-h-[90dvh];
+    animation: iosSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .ios-input {
+    @apply w-full bg-[#f2f2f7] focus:bg-white border border-transparent focus:border-[#007aff] rounded-xl px-3.5 py-2.5 text-[14px] sm:text-xs text-[#1c1c1e] placeholder:text-[#8e8e93] outline-none transition;
+  }
+
+  .ios-btn-primary {
+    @apply min-h-[44px] px-4 py-2.5 rounded-xl bg-[#007aff] hover:bg-[#0066d6] active:scale-[0.98] text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:opacity-45 whitespace-nowrap cursor-pointer;
+  }
+
+  .ios-btn-secondary {
+    @apply min-h-[44px] px-4 py-2.5 rounded-xl bg-[#f2f2f7] hover:bg-[#e5e5ea] active:scale-[0.98] text-[#1c1c1e] text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer;
+  }
+
+  .ios-btn-danger {
+    @apply min-h-[44px] px-4 py-2.5 rounded-xl bg-[#ff3b30] hover:bg-[#e0352b] active:scale-[0.98] text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer;
+  }
+}
+
+@keyframes iosFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes iosSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes fadeInSlide {
@@ -186,6 +207,14 @@
 
 .animate-fade-in-slide {
   animation: fadeInSlide 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-in {
+  animation: iosFadeIn 0.18s ease-out forwards;
+}
+
+.animate-slide-up {
+  animation: iosSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Screen shake for PING */

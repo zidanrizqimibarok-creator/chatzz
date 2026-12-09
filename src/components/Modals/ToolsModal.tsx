@@ -73,7 +73,7 @@ export const ToolsModal: React.FC<Props> = ({
     if (granted) {
       showWebNotification(
         'Notifikasi Lumo Aktif',
-        'Anda akan menerima pemberitahuan saat ada pesan obrolan baru masuk!'
+        'Anda akan menerima pemberitahuan saat ada pesan baru masuk!'
       );
       playPingSound();
     }
@@ -81,154 +81,115 @@ export const ToolsModal: React.FC<Props> = ({
 
   const modernThemes: { id: AppTheme; label: string; desc: string; color: string }[] = [
     {
+      id: 'ios-slate',
+      label: 'Apple Messages (Bawaan)',
+      desc: 'Putih bersih & biru iOS khas iMessage',
+      color: 'bg-[#007aff]',
+    },
+    {
       id: 'telegram-blue',
-      label: 'Telegram Day Blue',
-      desc: 'Biru langit modern, bersih & minimalis',
-      color: 'bg-sky-500',
+      label: 'Biru Langit',
+      desc: 'Tampilan terang minimalis bernuansa biru',
+      color: 'bg-[#38bdf8]',
     },
     {
       id: 'whatsapp-emerald',
-      label: 'WhatsApp Emerald',
-      desc: 'Hijau emerald lembut & profesional',
-      color: 'bg-emerald-600',
+      label: 'Emerald Halus',
+      desc: 'Aksen hijau segar dan tenang',
+      color: 'bg-[#34c759]',
     },
     {
       id: 'telegram-dark',
-      label: 'Telegram Midnight',
-      desc: 'Mode gelap elegan, nyaman untuk malam hari',
-      color: 'bg-slate-900',
-    },
-    {
-      id: 'ios-slate',
-      label: 'Apple Messages Slate',
-      desc: 'Abu-abu metalik modern khas iOS',
-      color: 'bg-slate-700',
+      label: 'Mode Gelap',
+      desc: 'Nyaman untuk penggunaan malam hari',
+      color: 'bg-[#1c1c1e]',
     },
     {
       id: 'sakura-blush',
-      label: 'Lavender Rose',
-      desc: 'Aksen lavender lembut dan estetis',
-      color: 'bg-pink-500',
+      label: 'Rose Pastel',
+      desc: 'Sentuhan aksen merah muda lembut',
+      color: 'bg-[#ff2d55]',
     },
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-none animate-fade-in">
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-100 flex flex-col max-h-[85vh] overflow-hidden">
-        {/* Header */}
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-              <i className="fa-solid fa-sliders text-sm"></i>
-            </div>
+    <div className="ios-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="ios-sheet-wide bg-[#f2f2f7]">
+        <div className="bg-white/95 px-5 pt-4 pb-3 border-b border-black/[0.06]">
+          <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
+          <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-bold text-sm text-slate-800 leading-tight">Pengaturan Lumo</h3>
-              <p className="text-[10px] text-slate-500">Kelola tema, privasi, suara & akun</p>
+              <h3 className="font-bold text-base text-[#1c1c1e]">Pengaturan</h3>
+              <p className="text-[11px] text-[#8e8e93]">Tema, privasi, suara & penyimpanan</p>
             </div>
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#8e8e93] flex items-center justify-center text-sm font-semibold"
+            >
+              &times;
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            className="w-7 h-7 rounded-full bg-slate-200/60 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm transition"
-          >
-            &times;
-          </button>
+
+          {/* iOS Segmented Tab Strip */}
+          <div className="flex bg-[#767680]/[0.12] p-0.5 rounded-[10px] mt-3 gap-0.5 overflow-x-auto no-scrollbar">
+            {[
+              { id: 'theme', label: 'Tema' },
+              { id: 'privacy', label: 'Privasi' },
+              { id: 'notif', label: 'Notif' },
+              { id: 'tools', label: 'Fitur' },
+              { id: 'data', label: 'Data' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as TabType)}
+                className={`flex-1 py-1.5 px-2.5 rounded-[8px] text-xs font-semibold transition whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'bg-white text-[#1c1c1e] shadow-xs'
+                    : 'text-[#3c3c43]/70 hover:text-[#1c1c1e]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="flex border-b border-slate-200/80 bg-slate-100/70 p-1 gap-1 overflow-x-auto no-scrollbar shrink-0">
-          <button
-            onClick={() => setActiveTab('theme')}
-            className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold transition whitespace-nowrap flex items-center justify-center gap-1.5 ${
-              activeTab === 'theme' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <i className="fa-solid fa-palette text-[11px]"></i>
-            <span>Tema</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('privacy')}
-            className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold transition whitespace-nowrap flex items-center justify-center gap-1.5 ${
-              activeTab === 'privacy' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <i className="fa-solid fa-shield text-[11px]"></i>
-            <span>Privasi</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('notif')}
-            className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold transition whitespace-nowrap flex items-center justify-center gap-1.5 ${
-              activeTab === 'notif' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <i className="fa-solid fa-bell text-[11px]"></i>
-            <span>Notif</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('tools')}
-            className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold transition whitespace-nowrap flex items-center justify-center gap-1.5 ${
-              activeTab === 'tools' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <i className="fa-solid fa-screwdriver-wrench text-[11px]"></i>
-            <span>Fitur</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('data')}
-            className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold transition whitespace-nowrap flex items-center justify-center gap-1.5 ${
-              activeTab === 'data' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <i className="fa-solid fa-database text-[11px]"></i>
-            <span>Data</span>
-          </button>
-        </div>
-
-        {/* Tab Content Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {/* TAB 1: THEME */}
+        {/* Grouped iOS Settings Content */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f2f2f7]">
           {activeTab === 'theme' && (
-            <div className="space-y-2">
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                PILIH TEMA VISUAL APLIKASI
-              </label>
+            <div className="bg-white rounded-2xl divide-y divide-black/[0.06] overflow-hidden">
               {modernThemes.map((t) => (
                 <button
                   key={t.id}
                   onClick={() => onSelectTheme(t.id)}
-                  className={`w-full flex items-center justify-between p-3 rounded-2xl border text-xs font-semibold transition text-left ${
-                    currentTheme === t.id
-                      ? 'border-blue-500 bg-blue-50 text-blue-900 shadow-xs'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
+                  className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[#f2f2f7]/50 transition cursor-pointer"
                 >
-                  <div className="flex items-center space-x-3">
-                    <span className={`w-4 h-4 rounded-full ${t.color} shadow-sm shrink-0`}></span>
+                  <div className="flex items-center gap-3">
+                    <span className={`w-5 h-5 rounded-full ${t.color} shrink-0`}></span>
                     <div>
-                      <div className="text-xs font-bold leading-tight">{t.label}</div>
-                      <div className="text-[10px] text-slate-400 font-normal mt-0.5">{t.desc}</div>
+                      <div className="text-xs font-semibold text-[#1c1c1e]">{t.label}</div>
+                      <div className="text-[11px] text-[#8e8e93]">{t.desc}</div>
                     </div>
                   </div>
                   {currentTheme === t.id && (
-                    <i className="fa-solid fa-circle-check text-blue-600 text-sm"></i>
+                    <i className="fa-solid fa-check text-[#007aff] text-sm"></i>
                   )}
                 </button>
               ))}
             </div>
           )}
 
-          {/* TAB 2: PRIVACY */}
           {activeTab === 'privacy' && (
-            <div className="space-y-3">
-              {/* Online Presence Privacy */}
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center justify-between">
-                <div className="pr-2">
-                  <span className="text-xs font-bold text-slate-800 block">
-                    Indikator Status Online Otomatis
+            <div className="bg-white rounded-2xl divide-y divide-black/[0.06] overflow-hidden">
+              <div className="px-4 py-3.5 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-semibold text-[#1c1c1e] block">
+                    Tampilkan Status Online
                   </span>
-                  <span className="text-[10px] text-slate-500 leading-tight block mt-0.5">
+                  <span className="text-[11px] text-[#8e8e93]">
                     {shareOnlineStatus
-                      ? 'Menampilkan status online saat membuka web dan offline saat menutup tab'
-                      : 'Status online dan terakhir dilihat disembunyikan (Privasi)'}
+                      ? 'Kontak dapat melihat saat Anda aktif'
+                      : 'Status online disembunyikan'}
                   </span>
                 </div>
                 {onToggleShareOnlineStatus && (
@@ -239,27 +200,22 @@ export const ToolsModal: React.FC<Props> = ({
                       onChange={(e) => onToggleShareOnlineStatus(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                    <div className="w-11 h-6 bg-[#e5e5ea] rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:shadow-xs after:transition-all peer-checked:bg-[#34c759]"></div>
                   </label>
                 )}
               </div>
 
-              {/* Passcode Lock Card */}
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center justify-between">
+              <div className="px-4 py-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-bold text-slate-800">Kunci Sandi Aplikasi (PIN)</div>
-                  <div className="text-[10px] text-slate-500">
-                    {hasPasscode ? 'PIN 4-digit aktif' : 'Belum mengaktifkan PIN'}
+                  <div className="text-xs font-semibold text-[#1c1c1e]">Kunci Sandi PIN</div>
+                  <div className="text-[11px] text-[#8e8e93]">
+                    {hasPasscode ? 'PIN 4-digit aktif' : 'Belum diaktifkan'}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={onOpenPasscodeSetup}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-xs ${
-                    hasPasscode
-                      ? 'bg-amber-100 text-amber-800 hover:bg-amber-200'
-                      : 'bg-blue-600 text-white hover:bg-blue-700'
-                  }`}
+                  className="px-3.5 py-1.5 rounded-full bg-[#007aff]/10 text-[#007aff] text-xs font-semibold hover:bg-[#007aff]/20 transition"
                 >
                   {hasPasscode ? 'Ubah / Hapus' : 'Atur PIN'}
                 </button>
@@ -267,241 +223,141 @@ export const ToolsModal: React.FC<Props> = ({
             </div>
           )}
 
-          {/* TAB 3: NOTIFICATIONS & SOUND */}
           {activeTab === 'notif' && (
-            <div className="space-y-3">
-              <div className="p-3 bg-blue-50/60 rounded-2xl border border-blue-100 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-bold text-slate-800">Notifikasi Pesan Web</div>
-                    <div className="text-[10px] text-slate-500">
-                      {notifPermission === 'granted'
-                        ? 'Aktif: Muncul saat browser diminimalkan atau tab ditutup'
-                        : 'Belum diizinkan'}
-                    </div>
+            <div className="bg-white rounded-2xl divide-y divide-black/[0.06] overflow-hidden">
+              <div className="px-4 py-3.5 flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-semibold text-[#1c1c1e]">Notifikasi Browser</div>
+                  <div className="text-[11px] text-[#8e8e93]">
+                    {notifPermission === 'granted' ? 'Aktif untuk pesan masuk' : 'Belum diizinkan'}
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleRequestNotif}
-                    className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
-                  >
-                    {notifPermission === 'granted' ? 'Uji Suara' : 'Izinkan'}
-                  </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleRequestNotif}
+                  className="px-3.5 py-1.5 bg-[#007aff] text-white rounded-full text-xs font-semibold"
+                >
+                  {notifPermission === 'granted' ? 'Uji Suara' : 'Izinkan'}
+                </button>
               </div>
 
               <button
                 type="button"
                 onClick={onOpenSoundModal}
-                className="w-full flex items-center justify-between p-3 bg-slate-50 hover:bg-slate-100 rounded-2xl border border-slate-200/80 text-xs font-semibold text-slate-800 transition text-left"
+                className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[#f2f2f7]/50 text-xs font-semibold text-[#1c1c1e] transition text-left"
               >
-                <div className="flex items-center space-x-2.5">
-                  <i className="fa-solid fa-volume-high text-blue-600"></i>
-                  <span>Pilihan Nada Notifikasi Lumo</span>
+                <div className="flex items-center gap-2.5">
+                  <i className="fa-solid fa-volume-high text-[#007aff]"></i>
+                  <span>Nada Notifikasi</span>
                 </div>
-                <i className="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                <i className="fa-solid fa-chevron-right text-[10px] text-[#c7c7cc]"></i>
               </button>
             </div>
           )}
 
-          {/* TAB 4: TOOLS & SHORTCUTS */}
           {activeTab === 'tools' && (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={onOpenQr}
-                className="flex flex-col items-center p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 transition text-center"
-              >
-                <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-base mb-1.5">
-                  <i className="fa-solid fa-qrcode"></i>
-                </div>
-                <span className="text-xs font-bold text-slate-800">Kode QR Saya</span>
-                <span className="text-[10px] text-slate-400">Tautan & PIN</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenBroadcast}
-                className="flex flex-col items-center p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 transition text-center"
-              >
-                <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-base mb-1.5">
-                  <i className="fa-solid fa-tower-broadcast"></i>
-                </div>
-                <span className="text-xs font-bold text-slate-800">Kirim Siaran</span>
-                <span className="text-[10px] text-slate-400">Ke semua kontak</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenGroupChat}
-                className="flex flex-col items-center p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 transition text-center"
-              >
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-base mb-1.5">
-                  <i className="fa-solid fa-users"></i>
-                </div>
-                <span className="text-xs font-bold text-slate-800">Buat Grup</span>
-                <span className="text-[10px] text-slate-400">Ruang bersama</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenAvatarPicker}
-                className="flex flex-col items-center p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 transition text-center"
-              >
-                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base mb-1.5">
-                  <i className="fa-solid fa-face-smile"></i>
-                </div>
-                <span className="text-xs font-bold text-slate-800">Ganti Avatar</span>
-                <span className="text-[10px] text-slate-400">Ikon profil</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenNowPlaying}
-                className="flex flex-col items-center p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 transition text-center"
-              >
-                <div className="w-10 h-10 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center text-base mb-1.5">
-                  <i className="fa-solid fa-music"></i>
-                </div>
-                <span className="text-xs font-bold text-slate-800">Now Playing</span>
-                <span className="text-[10px] text-slate-400">Status musik</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenStats}
-                className="flex flex-col items-center p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 transition text-center"
-              >
-                <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-base mb-1.5">
-                  <i className="fa-solid fa-chart-pie"></i>
-                </div>
-                <span className="text-xs font-bold text-slate-800">Statistik Obrolan</span>
-                <span className="text-[10px] text-slate-400">Aktivitas chat</span>
-              </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { label: 'Kode QR Saya', desc: 'Tautan & PIN', icon: 'fa-qrcode', color: 'text-[#007aff]', onClick: onOpenQr },
+                { label: 'Kirim Siaran', desc: 'Ke semua kontak', icon: 'fa-tower-broadcast', color: 'text-[#5856d6]', onClick: onOpenBroadcast },
+                { label: 'Buat Grup', desc: 'Ruang bersama', icon: 'fa-users', color: 'text-[#34c759]', onClick: onOpenGroupChat },
+                { label: 'Ganti Avatar', desc: 'Ikon profil', icon: 'fa-face-smile', color: 'text-[#ff9500]', onClick: onOpenAvatarPicker },
+                { label: 'Now Playing', desc: 'Status musik', icon: 'fa-music', color: 'text-[#ff2d55]', onClick: onOpenNowPlaying },
+                { label: 'Statistik', desc: 'Aktivitas chat', icon: 'fa-chart-pie', color: 'text-[#007aff]', onClick: onOpenStats },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.onClick}
+                  className="flex flex-col items-center p-3.5 rounded-2xl bg-white hover:bg-[#e5e5ea]/40 transition text-center cursor-pointer"
+                >
+                  <div className={`w-10 h-10 rounded-full bg-[#f2f2f7] ${item.color} flex items-center justify-center text-base mb-2`}>
+                    <i className={`fa-solid ${item.icon}`}></i>
+                  </div>
+                  <span className="text-xs font-semibold text-[#1c1c1e]">{item.label}</span>
+                  <span className="text-[10px] text-[#8e8e93]">{item.desc}</span>
+                </button>
+              ))}
             </div>
           )}
 
-          {/* TAB 5: DATA & LOCALVAULT */}
           {activeTab === 'data' && (
             <div className="space-y-3">
-              {/* LocalVault Identity Card */}
-              <div className="p-3.5 bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl border border-slate-700/80 text-white shadow-sm space-y-2.5">
+              <div className="bg-white rounded-2xl p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span className="text-xs font-bold text-white tracking-wide">Identitas LocalVault</span>
-                  </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-500/20 text-sky-300 border border-blue-500/30">
-                    IndexedDB v1.0
+                  <span className="text-xs font-bold text-[#1c1c1e]">Identitas LocalVault</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#007aff]/10 text-[#007aff] font-semibold">
+                    IndexedDB
                   </span>
                 </div>
-
-                <div className="space-y-1.5 pt-1 text-xs">
-                  <div className="flex items-center justify-between bg-slate-950/60 p-2 rounded-xl border border-slate-800">
-                    <span className="text-slate-400 text-[11px]">Account ID (Kontak Tetap):</span>
-                    <span className="font-mono font-bold text-sky-400 text-xs">{accountId || 'LV-DEFAULT'}</span>
-                  </div>
-                  <div className="flex items-center justify-between bg-slate-950/60 p-2 rounded-xl border border-slate-800">
-                    <span className="text-slate-400 text-[11px]">Device ID (Perangkat Ini):</span>
-                    <span className="font-mono text-slate-300 text-[11px]">{deviceId || 'DEV-LOCAL'}</span>
-                  </div>
+                <div className="bg-[#f2f2f7] rounded-xl p-2.5 flex items-center justify-between text-xs">
+                  <span className="text-[#8e8e93]">Account ID</span>
+                  <span className="font-mono font-bold text-[#007aff]">{accountId || 'LV-DEFAULT'}</span>
                 </div>
-
+                <div className="bg-[#f2f2f7] rounded-xl p-2.5 flex items-center justify-between text-xs">
+                  <span className="text-[#8e8e93]">Device ID</span>
+                  <span className="font-mono text-[#3c3c43]">{deviceId || 'DEV-LOCAL'}</span>
+                </div>
                 {onViewRecoveryKey && (
                   <button
                     onClick={onViewRecoveryKey}
-                    className="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition border border-slate-600 flex items-center justify-center gap-1.5"
+                    className="ios-btn-secondary w-full"
                   >
-                    <i className="fa-solid fa-key text-amber-400"></i>
-                    <span>Tampilkan Kunci Pemulihan Darurat</span>
+                    <i className="fa-solid fa-key text-[#ff9500]"></i>
+                    <span>Kunci Pemulihan Darurat</span>
                   </button>
                 )}
               </div>
 
-              {/* Device Migration (QR Transfer) */}
-              {onOpenDeviceTransfer && (
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">Perpindahan Akun (Transfer HP)</span>
-                    <span className="text-[10px] bg-purple-100 text-purple-700 font-semibold px-2 py-0.5 rounded-full">
-                      ID Code / QR
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 leading-normal">
-                    Pindahkan akun dan obrolan ke perangkat baru secara langsung menggunakan pairing QR Code & ID Code sementara (10 menit).
-                  </p>
+              <div className="bg-white rounded-2xl divide-y divide-black/[0.06] overflow-hidden">
+                {onOpenDeviceTransfer && (
                   <button
                     onClick={onOpenDeviceTransfer}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5"
+                    className="w-full px-4 py-3.5 text-left text-xs font-semibold text-[#1c1c1e] hover:bg-[#f2f2f7]/50 flex items-center justify-between"
                   >
-                    <i className="fa-solid fa-qrcode"></i>
-                    <span>Buka Manajer Perpindahan Akun</span>
+                    <span>Pindah Akun Antar Perangkat (QR)</span>
+                    <i className="fa-solid fa-chevron-right text-[10px] text-[#c7c7cc]"></i>
                   </button>
-                </div>
-              )}
-
-              {/* Encrypted .vault Backup */}
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">Cadangan Terenkripsi (.vault)</span>
-                  <span className="text-[10px] bg-emerald-100 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">
-                    AES-256-GCM
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 leading-normal">
-                  Simpan & pulihkan seluruh obrolan dan kontak ke berkas .vault terenkripsi tanpa server ataupun cloud.
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {onOpenEncryptedBackup && (
-                    <button
-                      onClick={onOpenEncryptedBackup}
-                      className="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-xs flex items-center justify-center gap-1"
-                    >
-                      <i className="fa-solid fa-shield-halved"></i>
-                      <span>Ekspor / Impor .vault</span>
-                    </button>
-                  )}
+                )}
+                {onOpenEncryptedBackup && (
                   <button
-                    onClick={onExportBackup}
-                    className="py-2 px-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold transition shadow-xs flex items-center justify-center gap-1"
+                    onClick={onOpenEncryptedBackup}
+                    className="w-full px-4 py-3.5 text-left text-xs font-semibold text-[#1c1c1e] hover:bg-[#f2f2f7]/50 flex items-center justify-between"
                   >
-                    <i className="fa-solid fa-file-code"></i>
-                    <span>Ekspor JSON Biasa</span>
+                    <span>Ekspor / Pulihkan Cadangan .vault</span>
+                    <i className="fa-solid fa-chevron-right text-[10px] text-[#c7c7cc]"></i>
                   </button>
-                </div>
-              </div>
-
-              {onOpenDebug && (
+                )}
                 <button
-                  onClick={onOpenDebug}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center justify-between"
+                  onClick={onExportBackup}
+                  className="w-full px-4 py-3.5 text-left text-xs font-semibold text-[#1c1c1e] hover:bg-[#f2f2f7]/50 flex items-center justify-between"
                 >
-                  <div className="flex items-center gap-2">
-                    <i className="fa-solid fa-list-check text-slate-500"></i>
+                  <span>Ekspor JSON</span>
+                  <i className="fa-solid fa-chevron-right text-[10px] text-[#c7c7cc]"></i>
+                </button>
+                {onOpenDebug && (
+                  <button
+                    onClick={onOpenDebug}
+                    className="w-full px-4 py-3.5 text-left text-xs font-semibold text-[#1c1c1e] hover:bg-[#f2f2f7]/50 flex items-center justify-between"
+                  >
                     <span>Log Aktivitas Koneksi</span>
-                  </div>
-                  <i className="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
-                </button>
-              )}
-
-              <div className="pt-1">
-                <button
-                  onClick={onClearCache}
-                  className="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition border border-red-200"
-                >
-                  Bersihkan Cache & Riwayat Lokal
-                </button>
+                    <i className="fa-solid fa-chevron-right text-[10px] text-[#c7c7cc]"></i>
+                  </button>
+                )}
               </div>
+
+              <button
+                onClick={onClearCache}
+                className="w-full py-3 rounded-2xl bg-white hover:bg-[#ff3b30]/10 text-[#ff3b30] text-xs font-semibold transition"
+              >
+                Bersihkan Cache & Riwayat Lokal
+              </button>
             </div>
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-3 border-t border-slate-100 bg-slate-50/50 flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shadow-xs"
-          >
+        <div className="p-3.5 bg-white/95 border-t border-black/[0.06]">
+          <button onClick={onClose} className="ios-btn-primary w-full">
             Selesai
           </button>
         </div>

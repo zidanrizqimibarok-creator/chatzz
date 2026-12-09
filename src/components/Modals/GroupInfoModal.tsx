@@ -43,7 +43,6 @@ export const GroupInfoModal: React.FC<Props> = ({
     setIsEditingName(false);
   };
 
-  // Contacts not yet in the group
   const availableContacts = contacts.filter((c) => !group.members.includes(c.pin));
 
   const toggleSelectAdd = (pin: string) => {
@@ -65,233 +64,215 @@ export const GroupInfoModal: React.FC<Props> = ({
   const isCreator = group.creatorPin === myPin || group.members[0] === myPin;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-sm p-4 shadow-2xl border border-white flex flex-col max-h-[85vh]">
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center text-white text-base shadow-md">
-              <i className="fa-solid fa-users"></i>
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-slate-800">Info Grup</h3>
-              <p className="text-[10px] text-slate-400">
-                Dibuat {new Date(group.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-              </p>
-            </div>
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+          <div className="w-12" />
+          <div className="text-center">
+            <h3 className="text-[15px] font-bold text-[#1c1c1e]">Info Grup</h3>
+            <p className="text-[11px] text-[#8e8e93]">
+              Dibuat {new Date(group.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+            </p>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold"
+            className="text-[14px] text-[#007aff] font-semibold w-12 text-right hover:opacity-75 transition"
           >
-            &times;
+            Selesai
           </button>
         </div>
 
-        {/* Group Name Editing */}
-        <div className="my-3 p-3 bg-slate-50 rounded-2xl border border-slate-200">
-          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center justify-between">
-            <span>NAMA GRUP</span>
-            {!isEditingName && (
-              <button
-                onClick={() => {
-                  setEditNameText(group.name);
-                  setIsEditingName(true);
-                }}
-                className="text-blue-600 hover:text-blue-700 text-[10px] font-bold flex items-center gap-1"
-              >
-                <i className="fa-solid fa-pen text-[9px]"></i> Ubah
-              </button>
+        <div className="p-5 flex-1 overflow-y-auto space-y-4">
+          {/* Group Avatar & Name */}
+          <div className="bg-[#f2f2f7] rounded-2xl p-4">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider">
+                Nama Grup
+              </span>
+              {!isEditingName && (
+                <button
+                  onClick={() => {
+                    setEditNameText(group.name);
+                    setIsEditingName(true);
+                  }}
+                  className="text-[12px] font-semibold text-[#007aff] hover:opacity-75"
+                >
+                  Ubah
+                </button>
+              )}
+            </div>
+
+            {isEditingName ? (
+              <div className="flex items-center gap-2 mt-2">
+                <input
+                  type="text"
+                  value={editNameText}
+                  onChange={(e) => setEditNameText(e.target.value)}
+                  maxLength={30}
+                  className="ios-input flex-1 !bg-white"
+                  autoFocus
+                />
+                <button onClick={handleSaveName} className="ios-btn-primary !px-3.5">
+                  Simpan
+                </button>
+                <button onClick={() => setIsEditingName(false)} className="ios-btn-secondary !px-3 !bg-black/5">
+                  Batal
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 mt-1">
+                <div className="w-10 h-10 rounded-full bg-[#007aff]/12 text-[#007aff] flex items-center justify-center text-sm shrink-0">
+                  <i className="fa-solid fa-users"></i>
+                </div>
+                <h4 className="text-[16px] font-bold text-[#1c1c1e] truncate">{group.name}</h4>
+              </div>
             )}
           </div>
-          {isEditingName ? (
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={editNameText}
-                onChange={(e) => setEditNameText(e.target.value)}
-                maxLength={30}
-                className="flex-1 px-3 py-1 text-xs font-bold text-slate-800 bg-white border border-blue-400 rounded-xl outline-none"
-              />
+
+          {/* Members Section */}
+          <div>
+            <div className="flex items-center justify-between mb-2 px-1">
+              <span className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider">
+                {group.members.length} Anggota
+              </span>
               <button
-                onClick={handleSaveName}
-                className="px-3 py-1 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 shadow"
+                onClick={() => setIsAddingMember(!isAddingMember)}
+                className="text-[12px] font-semibold text-[#007aff] hover:opacity-75 flex items-center gap-1"
               >
-                Simpan
-              </button>
-              <button
-                onClick={() => setIsEditingName(false)}
-                className="px-2 py-1 bg-slate-200 text-slate-600 rounded-xl text-xs font-bold"
-              >
-                Batal
+                <i className={`fa-solid ${isAddingMember ? 'fa-xmark' : 'fa-plus'} text-[11px]`}></i>
+                <span>{isAddingMember ? 'Tutup' : 'Tambah'}</span>
               </button>
             </div>
-          ) : (
-            <h4 className="text-sm font-bold text-slate-800">{group.name}</h4>
-          )}
-        </div>
 
-        {/* Members Header */}
-        <div className="flex items-center justify-between mb-2 px-1">
-          <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <i className="fa-solid fa-user-group text-slate-400 text-xs"></i>
-            <span>Anggota ({group.members.length})</span>
-          </div>
-          <button
-            onClick={() => setIsAddingMember(!isAddingMember)}
-            className="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-xl flex items-center gap-1 shadow-sm transition"
-          >
-            <i className="fa-solid fa-user-plus text-[10px]"></i>
-            <span>{isAddingMember ? 'Tutup Pilihan' : 'Tambah Kontak'}</span>
-          </button>
-        </div>
+            {isAddingMember && (
+              <div className="mb-3 p-3 bg-[#f2f2f7] rounded-2xl space-y-2">
+                {availableContacts.length === 0 ? (
+                  <p className="text-[12px] text-[#8e8e93] text-center py-2">
+                    Semua kontak sudah ada di grup ini.
+                  </p>
+                ) : (
+                  <>
+                    <div className="max-h-36 overflow-y-auto space-y-1">
+                      {availableContacts.map((c) => {
+                        const isSelected = selectedToAdd.includes(c.pin);
+                        return (
+                          <button
+                            key={c.pin}
+                            type="button"
+                            onClick={() => toggleSelectAdd(c.pin)}
+                            className="w-full px-3 py-2 rounded-xl bg-white flex items-center justify-between text-left"
+                          >
+                            <div className="truncate pr-2">
+                              <span className="text-[13px] font-medium text-[#1c1c1e]">
+                                {c.customNickname || c.name}
+                              </span>
+                              <span className="text-[11px] text-[#8e8e93] ml-1.5 font-mono">
+                                {c.pin}
+                              </span>
+                            </div>
+                            <div
+                              className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0 ${
+                                isSelected ? 'bg-[#007aff] text-white' : 'border border-black/20'
+                              }`}
+                            >
+                              {isSelected && <i className="fa-solid fa-check"></i>}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {selectedToAdd.length > 0 && (
+                      <button onClick={handleConfirmAddMembers} className="ios-btn-primary w-full">
+                        Tambahkan ({selectedToAdd.length}) Anggota
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
 
-        {/* Add Member inline selector */}
-        {isAddingMember && (
-          <div className="mb-3 p-2.5 bg-emerald-50/60 rounded-2xl border border-emerald-200">
-            <div className="text-[10px] font-bold text-emerald-800 mb-1">
-              Pilih kontak untuk ditambahkan:
-            </div>
-            {availableContacts.length === 0 ? (
-              <p className="text-[10px] text-slate-400 italic py-1">
-                Semua kontak kamu sudah ada di grup ini.
-              </p>
-            ) : (
-              <div className="max-h-28 overflow-y-auto space-y-1 mb-2 pr-0.5">
-                {availableContacts.map((c) => {
-                  const isSelected = selectedToAdd.includes(c.pin);
-                  return (
-                    <div
-                      key={c.pin}
-                      onClick={() => toggleSelectAdd(c.pin)}
-                      className={`p-1.5 rounded-xl border flex items-center justify-between cursor-pointer text-xs transition ${
-                        isSelected
-                          ? 'bg-emerald-100 border-emerald-400 font-bold text-emerald-900'
-                          : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-300'
-                      }`}
-                    >
-                      <div className="truncate">
-                        <span>{c.customNickname || c.name}</span>
-                        <span className="text-[9px] text-slate-400 ml-1.5 font-mono">
-                          ({c.pin})
-                        </span>
-                      </div>
+            <div className="bg-[#f2f2f7] rounded-2xl overflow-hidden divide-y divide-black/[0.05] max-h-56 overflow-y-auto">
+              {group.members.map((pin, idx) => {
+                const isMe = pin === myPin;
+                const contact = contacts.find((c) => c.pin === pin);
+                const displayName = isMe
+                  ? 'Kamu (Saya)'
+                  : contact
+                  ? contact.customNickname || contact.name
+                  : `Member ${pin.substring(2, 6)}`;
+                const isMemberCreator = idx === 0 || pin === group.creatorPin;
+
+                return (
+                  <div key={pin} className="px-3.5 py-2.5 flex items-center justify-between">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`w-4 h-4 rounded-md border flex items-center justify-center text-[10px] ${
-                          isSelected
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : 'border-slate-300'
+                        className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs text-white shrink-0 ${
+                          isMe ? 'bg-[#007aff]' : isMemberCreator ? 'bg-[#ff9500]' : 'bg-[#8e8e93]'
                         }`}
                       >
-                        {isSelected && <i className="fa-solid fa-check"></i>}
+                        {displayName.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[13px] font-medium text-[#1c1c1e] truncate">
+                            {displayName}
+                          </span>
+                          {isMemberCreator && (
+                            <span className="text-[10px] bg-black/[0.06] text-[#8e8e93] font-semibold px-1.5 py-0.5 rounded-md">
+                              Admin
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => onCopyPin(pin)}
+                          className="text-[11px] text-[#8e8e93] hover:text-[#007aff] font-mono flex items-center gap-1 transition"
+                        >
+                          <span>{pin}</span>
+                          <i className="fa-regular fa-copy text-[9px]"></i>
+                        </button>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-            {selectedToAdd.length > 0 && (
-              <button
-                onClick={handleConfirmAddMembers}
-                className="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow transition"
-              >
-                Tambahkan ({selectedToAdd.length}) Anggota
-              </button>
-            )}
-          </div>
-        )}
 
-        {/* Members List */}
-        <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5 mb-3 max-h-56">
-          {group.members.map((pin, idx) => {
-            const isMe = pin === myPin;
-            const contact = contacts.find((c) => c.pin === pin);
-            const displayName = isMe
-              ? 'Kamu (Saya)'
-              : contact
-              ? contact.customNickname || contact.name
-              : `Member ${pin.substring(2, 6)}`;
-            const isMemberCreator = idx === 0 || pin === group.creatorPin;
-
-            return (
-              <div
-                key={pin}
-                className="p-2 bg-white rounded-2xl border border-slate-200 flex items-center justify-between hover:border-slate-300 shadow-sm"
-              >
-                <div className="flex items-center space-x-2.5 truncate">
-                  <div
-                    className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-sm ${
-                      isMe
-                        ? 'bg-gradient-to-tr from-blue-500 to-indigo-600'
-                        : isMemberCreator
-                        ? 'bg-gradient-to-tr from-amber-500 to-orange-600'
-                        : 'bg-gradient-to-tr from-slate-400 to-slate-600'
-                    }`}
-                  >
-                    {displayName.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="truncate">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-slate-800 truncate">
-                        {displayName}
-                      </span>
-                      {isMemberCreator && (
-                        <span className="text-[8px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.2 rounded border border-amber-200">
-                          Admin
-                        </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {!isMe && (
+                        <button
+                          onClick={() => {
+                            onClose();
+                            onSelectDirectChat(pin);
+                          }}
+                          className="px-2.5 py-1.5 rounded-full bg-white text-[#007aff] text-[11px] font-semibold shadow-sm hover:opacity-80 transition"
+                        >
+                          Chat
+                        </button>
+                      )}
+                      {isCreator && !isMe && (
+                        <button
+                          onClick={() => onRemoveMember(group.id, pin)}
+                          className="w-8 h-8 rounded-full text-[#ff3b30] hover:bg-[#ff3b30]/10 flex items-center justify-center transition"
+                          title="Keluarkan dari grup"
+                        >
+                          <i className="fa-solid fa-user-minus text-xs"></i>
+                        </button>
                       )}
                     </div>
-                    <div className="flex items-center gap-1 text-[9px] text-slate-400 font-mono">
-                      <span>PIN: {pin}</span>
-                      <button
-                        onClick={() => onCopyPin(pin)}
-                        className="hover:text-blue-600 text-[9px]"
-                        title="Salin PIN"
-                      >
-                        <i className="fa-regular fa-copy"></i>
-                      </button>
-                    </div>
                   </div>
-                </div>
-
-                <div className="flex items-center space-x-1 shrink-0">
-                  {!isMe && (
-                    <button
-                      onClick={() => {
-                        onClose();
-                        onSelectDirectChat(pin);
-                      }}
-                      className="text-[10px] bg-blue-50 hover:bg-blue-100 text-blue-700 px-2 py-1 rounded-lg font-bold border border-blue-200 flex items-center gap-1"
-                      title="Kirim pesan pribadi (1-on-1)"
-                    >
-                      <i className="fa-solid fa-comment-dots text-[9px]"></i>
-                      <span>Chat</span>
-                    </button>
-                  )}
-                  {/* Kick member if creator and not kicking self */}
-                  {isCreator && !isMe && (
-                    <button
-                      onClick={() => onRemoveMember(group.id, pin)}
-                      className="text-[10px] text-slate-400 hover:text-red-600 p-1 rounded-lg"
-                      title="Keluarkan dari grup"
-                    >
-                      <i className="fa-solid fa-user-minus"></i>
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="pt-2 border-t border-slate-200 flex gap-2">
+        {/* Footer */}
+        <div className="px-5 pb-5 pt-3 border-t border-black/[0.06]">
           <button
             onClick={() => {
               onClose();
               onLeaveGroup(group.id);
             }}
-            className="flex-1 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5"
+            className="ios-btn-secondary w-full !text-[#ff3b30]"
           >
             <i className="fa-solid fa-arrow-right-from-bracket text-xs"></i>
             <span>Keluar dari Grup</span>

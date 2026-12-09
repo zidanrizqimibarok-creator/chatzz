@@ -10,7 +10,7 @@ const BOOT_STEPS = [
   'Menyiapkan ruang obrolan...',
   'Memuat brankas lokal...',
   'Menyinkronkan kontak...',
-  'Siap terhubung',
+  'Siap digunakan',
 ];
 
 export const BootScreen: React.FC<Props> = ({ onComplete }) => {
@@ -27,8 +27,8 @@ export const BootScreen: React.FC<Props> = ({ onComplete }) => {
           setStepIndex(BOOT_STEPS.length - 1);
           setTimeout(() => {
             setIsFading(true);
-            setTimeout(onComplete, 380);
-          }, 160);
+            setTimeout(onComplete, 340);
+          }, 140);
           return 100;
         }
 
@@ -39,30 +39,30 @@ export const BootScreen: React.FC<Props> = ({ onComplete }) => {
         setStepIndex(calculatedIndex);
         return next;
       });
-    }, 110);
+    }, 100);
 
     return () => clearInterval(interval);
   }, [onComplete]);
 
   return (
     <div
-      className={`absolute inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center p-8 text-white transition-opacity duration-300 select-none ${
+      className={`absolute inset-0 bg-white z-50 flex flex-col items-center justify-center p-8 text-[#1c1c1e] transition-opacity duration-300 select-none ${
         isFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      <LumoLogo size="xl" className="mb-5 shadow-2xl ring-1 ring-white/15" />
+      <LumoLogo size="xl" className="mb-5 shadow-sm" />
 
-      <h1 className="text-2xl font-extrabold tracking-tight text-white">Lumo</h1>
-      <p className="text-xs text-slate-400 mt-0.5 mb-7 font-medium">by Lynq</p>
+      <h1 className="text-2xl font-extrabold tracking-tight text-[#1c1c1e]">Lumo</h1>
+      <p className="text-xs text-[#8e8e93] mt-0.5 mb-8 font-medium">by Lynq</p>
 
-      <div className="w-48 h-1 bg-slate-800 rounded-full overflow-hidden mb-3">
+      <div className="w-44 h-1 bg-[#f2f2f7] rounded-full overflow-hidden mb-3">
         <div
-          className="h-full bg-sky-400 rounded-full transition-all duration-200"
+          className="h-full bg-[#007aff] rounded-full transition-all duration-200"
           style={{ width: `${progress}%` }}
         />
       </div>
 
-      <span className="text-xs text-slate-400 font-medium">{BOOT_STEPS[stepIndex]}</span>
+      <span className="text-xs text-[#8e8e93] font-medium">{BOOT_STEPS[stepIndex]}</span>
     </div>
   );
 };

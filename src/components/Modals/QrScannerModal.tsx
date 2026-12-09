@@ -16,7 +16,6 @@ export const QrScannerModal: React.FC<Props> = ({
   myName,
   onClose,
   onAddContact,
-  onCopyPin,
 }) => {
   const [activeTab, setActiveTab] = useState<'my_qr' | 'scan_camera' | 'paste_link'>('my_qr');
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
@@ -30,11 +29,11 @@ export const QrScannerModal: React.FC<Props> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
 
-  const inviteLink = typeof window !== 'undefined'
-    ? `${window.location.origin}/?addPin=${myPin}`
-    : `lumo://add/${myPin}`;
+  const inviteLink =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/?addPin=${myPin}`
+      : `lumo://add/${myPin}`;
 
-  // Generate real standard QR Code for inviteLink & PIN
   useEffect(() => {
     if (!isOpen || !myPin) return;
 
@@ -44,7 +43,7 @@ export const QrScannerModal: React.FC<Props> = ({
         width: 320,
         margin: 2,
         color: {
-          dark: '#0f172a',
+          dark: '#1c1c1e',
           light: '#ffffff',
         },
         errorCorrectionLevel: 'H',
@@ -57,7 +56,6 @@ export const QrScannerModal: React.FC<Props> = ({
     );
   }, [isOpen, myPin, inviteLink]);
 
-  // Camera Management
   const stopCamera = () => {
     if (cameraStreamRef.current) {
       cameraStreamRef.current.getTracks().forEach((track) => track.stop());
@@ -79,7 +77,7 @@ export const QrScannerModal: React.FC<Props> = ({
       }
       setCameraActive(true);
     } catch {
-      setCameraError('Kamera tidak dapat diakses atau izin ditolak oleh browser.');
+      setCameraError('Kamera tidak dapat diakses atau izin ditolak.');
       setCameraActive(false);
     }
   };
@@ -129,7 +127,7 @@ export const QrScannerModal: React.FC<Props> = ({
     if (found) {
       setScannedPin(found);
     } else {
-      setPasteError('Tautan atau ID tidak valid. Contoh format ID: LV-82K9-XP41');
+      setPasteError('Tautan atau ID tidak valid. Contoh: LV-82K9-XP41');
     }
   };
 
@@ -140,169 +138,138 @@ export const QrScannerModal: React.FC<Props> = ({
     onClose();
   };
 
+  const handleClose = () => {
+    stopCamera();
+    onClose();
+  };
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl border border-slate-100 flex flex-col max-h-[90vh] overflow-y-auto">
-        {/* Header Navigation Tabs */}
-        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-          <div className="flex bg-slate-100 p-1 rounded-xl">
+    <div className="ios-backdrop" onClick={handleClose}>
+      <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+
+        {/* Header */}
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+          <div className="w-12" />
+          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Kode QR Kontak</h3>
+          <button
+            onClick={handleClose}
+            className="text-[14px] text-[#007aff] font-semibold w-12 text-right"
+          >
+            Tutup
+          </button>
+        </div>
+
+        <div className="p-5 overflow-y-auto space-y-4">
+          {/* Segmented Control */}
+          <div className="bg-[#f2f2f7] p-0.5 rounded-xl flex">
             <button
               onClick={() => {
                 setActiveTab('my_qr');
                 stopCamera();
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'my_qr'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+              className={`flex-1 py-1.5 rounded-[10px] text-[12px] font-semibold transition ${
+                activeTab === 'my_qr' ? 'bg-white text-[#1c1c1e] shadow-sm' : 'text-[#8e8e93]'
               }`}
             >
-              QR Profil Saya
+              QR Saya
             </button>
             <button
               onClick={() => {
                 setActiveTab('scan_camera');
                 startCamera();
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'scan_camera'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+              className={`flex-1 py-1.5 rounded-[10px] text-[12px] font-semibold transition ${
+                activeTab === 'scan_camera' ? 'bg-white text-[#1c1c1e] shadow-sm' : 'text-[#8e8e93]'
               }`}
             >
-              Pindai Kamera
+              Kamera
             </button>
             <button
               onClick={() => {
                 setActiveTab('paste_link');
                 stopCamera();
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'paste_link'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+              className={`flex-1 py-1.5 rounded-[10px] text-[12px] font-semibold transition ${
+                activeTab === 'paste_link' ? 'bg-white text-[#1c1c1e] shadow-sm' : 'text-[#8e8e93]'
               }`}
             >
               Tempel Link
             </button>
           </div>
-          <button
-            onClick={() => {
-              stopCamera();
-              onClose();
-            }}
-            className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center text-sm font-bold transition ml-2"
-          >
-            &times;
-          </button>
-        </div>
 
-        {/* Tab 1: My QR Profile */}
-        {activeTab === 'my_qr' && (
-          <div className="py-4 flex flex-col items-center text-center">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-sky-500 to-blue-600 text-white font-bold text-base shadow flex items-center justify-center mb-2">
-              {myName.charAt(0).toUpperCase()}
-            </div>
-            <h3 className="font-bold text-sm text-slate-900 leading-tight">{myName}</h3>
-            <p className="text-xs font-mono text-blue-600 font-semibold bg-blue-50 px-2.5 py-0.5 rounded-full mt-1">
-              ID PIN: {myPin}
-            </p>
+          {activeTab === 'my_qr' && (
+            <div className="flex flex-col items-center text-center pt-1">
+              <div className="w-12 h-12 rounded-full bg-[#007aff] text-white font-bold text-base flex items-center justify-center mb-2">
+                {myName.charAt(0).toUpperCase()}
+              </div>
+              <h4 className="font-bold text-[15px] text-[#1c1c1e]">{myName}</h4>
+              <span className="text-[12px] font-mono text-[#007aff] bg-[#007aff]/10 px-3 py-0.5 rounded-full mt-1">
+                {myPin}
+              </span>
 
-            {/* Real Rendered High-Resolution QR Code */}
-            <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-sm my-4">
-              {qrDataUrl ? (
-                <img
-                  src={qrDataUrl}
-                  alt={`QR Code PIN ${myPin}`}
-                  className="w-48 h-48 rounded-xl object-contain"
-                />
-              ) : (
-                <div className="w-48 h-48 bg-slate-100 rounded-xl flex items-center justify-center text-xs text-slate-400">
-                  Membuat QR Code...
-                </div>
-              )}
-            </div>
-
-            <p className="text-xs text-slate-500 max-w-[260px] leading-relaxed mb-4">
-              Pindai QR ini dengan kamera HP atau bagikan tautan profil untuk menambah teman langsung tanpa mengetik PIN.
-            </p>
-
-            {/* Quick Action Buttons */}
-            <div className="w-full grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={handleCopyInviteLink}
-                className="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"
-              >
-                <i className={`fa-solid ${copiedLink ? 'fa-check' : 'fa-link'}`}></i>
-                <span>{copiedLink ? 'Tautan Disalin!' : 'Salin Tautan'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadQr}
-                className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-slate-200"
-              >
-                <i className="fa-solid fa-download"></i>
-                <span>Unduh Gambar QR</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 2: Scan Camera */}
-        {activeTab === 'scan_camera' && (
-          <div className="py-4 flex flex-col items-center text-center">
-            <div className="relative w-64 h-64 bg-slate-900 rounded-2xl overflow-hidden border border-slate-300 shadow-sm flex items-center justify-center">
-              <video
-                ref={videoRef}
-                playsInline
-                muted
-                className="w-full h-full object-cover"
-              />
-
-              {/* Viewfinder Target */}
-              <div className="absolute inset-8 border-2 border-dashed border-sky-400 rounded-xl pointer-events-none flex flex-col justify-between p-2">
-                <span className="text-[10px] text-sky-300 bg-black/60 px-2 py-0.5 rounded self-center font-medium">
-                  Arahkan ke QR Code Teman
-                </span>
+              <div className="p-3 bg-[#f2f2f7] rounded-2xl my-4">
+                {qrDataUrl ? (
+                  <img
+                    src={qrDataUrl}
+                    alt={`QR Code ${myPin}`}
+                    className="w-44 h-44 rounded-xl bg-white p-1.5 object-contain"
+                  />
+                ) : (
+                  <div className="w-44 h-44 bg-white rounded-xl flex items-center justify-center text-xs text-[#8e8e93]">
+                    Membuat QR...
+                  </div>
+                )}
               </div>
 
-              {!cameraActive && (
-                <div className="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center p-4 text-white">
-                  <i className="fa-solid fa-camera text-2xl text-slate-400 mb-2"></i>
-                  <p className="text-xs text-slate-300 mb-3 text-center">
-                    {cameraError || 'Aktifkan kamera untuk memindai QR Code.'}
-                  </p>
-                  <button
-                    onClick={startCamera}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow"
-                  >
-                    Buka Kamera
-                  </button>
-                </div>
-              )}
+              <div className="w-full grid grid-cols-2 gap-2.5">
+                <button type="button" onClick={handleCopyInviteLink} className="ios-btn-primary">
+                  <i className={`fa-solid ${copiedLink ? 'fa-check' : 'fa-link'} text-xs`}></i>
+                  <span>{copiedLink ? 'Disalin' : 'Salin Tautan'}</span>
+                </button>
+                <button type="button" onClick={handleDownloadQr} className="ios-btn-secondary">
+                  <i className="fa-solid fa-download text-xs"></i>
+                  <span>Unduh QR</span>
+                </button>
+              </div>
             </div>
+          )}
 
-            <p className="text-xs text-slate-500 mt-3 max-w-[240px]">
-              Kamera akan mendeteksi QR Lumo dan otomatis membuka percakapan.
-            </p>
-          </div>
-        )}
+          {activeTab === 'scan_camera' && (
+            <div className="flex flex-col items-center text-center">
+              <div className="relative w-64 h-64 bg-[#1c1c1e] rounded-2xl overflow-hidden flex items-center justify-center">
+                <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
+                <div className="absolute inset-8 border-2 border-dashed border-white/60 rounded-xl pointer-events-none" />
+                {!cameraActive && (
+                  <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center p-4 text-white">
+                    <i className="fa-solid fa-camera text-2xl text-white/60 mb-2"></i>
+                    <p className="text-[12px] text-white/75 mb-3">
+                      {cameraError || 'Aktifkan kamera untuk memindai QR Code.'}
+                    </p>
+                    <button onClick={startCamera} className="ios-btn-primary !min-h-[38px]">
+                      Buka Kamera
+                    </button>
+                  </div>
+                )}
+              </div>
+              <p className="text-[12px] text-[#8e8e93] mt-3 max-w-[240px]">
+                Arahkan kamera ke kode QR teman untuk membuka obrolan.
+              </p>
+            </div>
+          )}
 
-        {/* Tab 3: Paste Link or PIN */}
-        {activeTab === 'paste_link' && (
-          <div className="py-4 flex flex-col items-center text-left">
-            <div className="w-full space-y-3">
+          {activeTab === 'paste_link' && (
+            <div className="space-y-3">
               {pasteError && (
-                <div className="bg-red-50 border border-red-200 text-red-600 text-[11px] p-2.5 rounded-xl font-medium">
+                <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-[12px] px-3.5 py-2.5 rounded-xl font-medium">
                   {pasteError}
                 </div>
               )}
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  TEMPEL TAUTAN UNDANGAN ATAU ID TEMAN
+                <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+                  Tautan Undangan atau ID
                 </label>
                 <textarea
                   rows={3}
@@ -311,40 +278,30 @@ export const QrScannerModal: React.FC<Props> = ({
                     setInputCodeOrUrl(e.target.value);
                     setPasteError('');
                   }}
-                  placeholder="Contoh: https://.../?addPin=LV-82K9-XP41 atau LV-82K9-XP41"
-                  className="w-full border border-slate-300 rounded-xl p-2.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-sans"
+                  placeholder="Contoh: LV-82K9-XP41 atau tautan undangan"
+                  className="ios-input resize-none"
                 />
               </div>
-
-              <button
-                type="button"
-                onClick={handleProcessInput}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5"
-              >
-                <i className="fa-solid fa-user-plus"></i>
-                <span>Deteksi & Tambah Kontak</span>
+              <button type="button" onClick={handleProcessInput} className="ios-btn-primary w-full">
+                Deteksi &amp; Tambah
               </button>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Result & Confirmation Banner */}
-        {scannedPin && (
-          <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex flex-col items-center text-center animate-fade-in-slide">
-            <span className="text-xs font-bold text-emerald-800">
-              PIN Teman Ditemukan!
-            </span>
-            <span className="font-mono text-sm font-bold text-emerald-700 bg-white px-3 py-1 rounded-lg border border-emerald-300 my-1.5">
-              {scannedPin}
-            </span>
-            <button
-              onClick={handleConfirmAdd}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-bold shadow-sm transition"
-            >
-              Mulai Obrolan Sekarang
-            </button>
-          </div>
-        )}
+          {scannedPin && (
+            <div className="p-3.5 bg-[#34c759]/10 rounded-2xl flex flex-col items-center text-center gap-2">
+              <span className="text-[12px] font-semibold text-[#248a3d]">
+                ID Teman Ditemukan
+              </span>
+              <span className="font-mono text-[14px] font-bold text-[#1c1c1e] bg-white px-3 py-1 rounded-lg">
+                {scannedPin}
+              </span>
+              <button onClick={handleConfirmAdd} className="ios-btn-primary w-full">
+                Mulai Obrolan
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

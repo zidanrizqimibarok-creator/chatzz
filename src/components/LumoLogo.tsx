@@ -22,24 +22,18 @@ export const LumoLogo: React.FC<Props> = ({ size = 'sm', className = '' }) => {
   if (imgError) {
     return (
       <div
-        className={`${SIZE_CLASSES[size]} bg-gradient-to-br from-slate-900 via-sky-900 to-indigo-900 flex items-center justify-center text-white font-extrabold shadow-sm ring-1 ring-white/15 shrink-0 ${className}`}
+        className={`${SIZE_CLASSES[size]} bg-[#007AFF] flex items-center justify-center text-white font-extrabold shadow-xs ring-1 ring-black/[0.06] shrink-0 ${className}`}
         aria-label="Lumo by Lynq"
       >
         <svg viewBox="0 0 36 36" className="w-3/5 h-3/5" fill="none">
           <path
             d="M11 8v15.5c0 1.4 1.1 2.5 2.5 2.5H25"
-            stroke="url(#lumoGrad)"
+            stroke="#ffffff"
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="24.5" cy="11.5" r="3" fill="#38bdf8" />
-          <defs>
-            <linearGradient id="lumoGrad" x1="11" y1="8" x2="25" y2="26" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#ffffff" />
-              <stop offset="1" stopColor="#38bdf8" />
-            </linearGradient>
-          </defs>
+          <circle cx="24.5" cy="11.5" r="3" fill="#ffffff" />
         </svg>
       </div>
     );
@@ -51,7 +45,7 @@ export const LumoLogo: React.FC<Props> = ({ size = 'sm', className = '' }) => {
       alt="Lumo by Lynq"
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}
-      className={`${SIZE_CLASSES[size]} object-cover bg-slate-900 shadow-sm ring-1 ring-black/10 shrink-0 ${className}`}
+      className={`${SIZE_CLASSES[size]} object-cover bg-[#f2f2f7] shadow-xs ring-1 ring-black/[0.08] shrink-0 ${className}`}
     />
   );
 };

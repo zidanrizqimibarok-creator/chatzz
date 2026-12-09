@@ -10,84 +10,58 @@ export interface WallpaperOption {
 
 export const WALLPAPER_PRESETS: WallpaperOption[] = [
   {
-    id: 'whatsapp-doodle-light',
-    name: 'WhatsApp Light Doodle',
-    category: 'WhatsApp',
+    id: 'ios-clean',
+    name: 'iMessage Putih Bersih',
+    category: 'iMessage',
     style: {
-      backgroundColor: '#efeae2',
-      backgroundImage:
-        'radial-gradient(#d3cbbe 10%, transparent 11%), radial-gradient(#d3cbbe 10%, transparent 11%)',
-      backgroundSize: '24px 24px',
-      backgroundPosition: '0 0, 12px 12px',
+      backgroundColor: '#ffffff',
     },
-    description: 'Latar pola hangat klasik khas WhatsApp Light',
-  },
-  {
-    id: 'whatsapp-doodle-dark',
-    name: 'WhatsApp Dark Mode',
-    category: 'WhatsApp',
-    style: {
-      backgroundColor: '#0b141a',
-      backgroundImage:
-        'radial-gradient(#1f2c34 10%, transparent 11%), radial-gradient(#1f2c34 10%, transparent 11%)',
-      backgroundSize: '24px 24px',
-      backgroundPosition: '0 0, 12px 12px',
-    },
-    description: 'Latar gelap elegan khas WhatsApp Dark Mode',
-  },
-  {
-    id: 'telegram-day',
-    name: 'Telegram Cloud Blue',
-    category: 'Telegram',
-    style: {
-      background: 'linear-gradient(180deg, #9bbad0 0%, #8ca9be 100%)',
-    },
-    description: 'Gradien langit lembut khas obrolan Telegram',
-  },
-  {
-    id: 'telegram-night',
-    name: 'Telegram Midnight',
-    category: 'Telegram',
-    style: {
-      background: 'linear-gradient(180deg, #17212b 0%, #0e1621 100%)',
-    },
-    description: 'Mode malam mewah tema Telegram Desktop & Mobile',
+    description: 'Latar putih bersih khas Apple Messages',
   },
   {
     id: 'ios-minimal',
-    name: 'Apple iMessage Clean',
-    category: 'Modern',
+    name: 'iOS Abu Lembut',
+    category: 'iMessage',
     style: {
       backgroundColor: '#f2f2f7',
     },
-    description: 'Minimalis abu-abu terang modern khas iOS Messages',
+    description: 'Minimalis abu-abu terang khas iOS',
+  },
+  {
+    id: 'ios-sky',
+    name: 'Biru Awan Halus',
+    category: 'Modern',
+    style: {
+      background: 'linear-gradient(180deg, #f4f9ff 0%, #eaf3ff 100%)',
+    },
+    description: 'Gradien biru lembut dan bersih',
   },
   {
     id: 'emerald-serene',
-    name: 'Emerald Forest',
+    name: 'Sage Pastel',
     category: 'Modern',
     style: {
-      background: 'linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%)',
+      background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
     },
-    description: 'Nuansa hijau sage sejuk dan menenangkan mata',
+    description: 'Nuansa hijau sage sejuk dan nyaman',
   },
   {
     id: 'sakura-blush',
     name: 'Lavender Pastel',
     category: 'Modern',
     style: {
-      background: 'linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%)',
+      background: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)',
     },
-    description: 'Sentuhan pastel modern elegan dan bersih',
+    description: 'Sentuhan pastel elegan dan tenang',
   },
   {
-    id: 'classic',
-    name: 'Clean Slate Neutral',
-    category: 'Modern',
+    id: 'telegram-night',
+    name: 'Mode Malam Gelap',
+    category: 'Gelap',
     style: {
-      backgroundColor: '#f8fafc',
+      backgroundColor: '#000000',
     },
-    description: 'Latar putih netral kontemporer',
+    description: 'Hitam pekat OLED untuk malam hari',
   },
 ];
 
@@ -109,36 +83,29 @@ export const WallpaperModal: React.FC<Props> = ({
   const categories = Array.from(new Set(WALLPAPER_PRESETS.map((w) => w.category)));
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-md p-5 shadow-2xl border border-slate-100 flex flex-col max-h-[88vh] overflow-hidden">
+    <div className="ios-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="ios-sheet-wide p-5">
+        <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-2 mb-3"></div>
+
         {/* Header */}
-        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-semibold">
-              <i className="fa-solid fa-image"></i>
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-slate-800 leading-tight">
-                Wallpaper Obrolan
-              </h3>
-              <p className="text-[11px] text-slate-500">
-                Gaya tema WhatsApp, Telegram, dan modern
-              </p>
-            </div>
+        <div className="flex justify-between items-center pb-3 border-b border-black/[0.06]">
+          <div>
+            <h3 className="font-bold text-sm text-[#1c1c1e]">Latar Obrolan</h3>
+            <p className="text-[11px] text-[#8e8e93]">Pilih tampilan latar percakapan</p>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center text-sm font-bold transition"
+            className="w-8 h-8 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#8e8e93] flex items-center justify-center text-sm font-semibold transition"
           >
             &times;
           </button>
         </div>
 
         {/* Wallpaper Grid */}
-        <div className="flex-1 overflow-y-auto py-3 space-y-4 pr-1">
+        <div className="flex-1 overflow-y-auto py-3 space-y-4">
           {categories.map((cat) => (
             <div key={cat} className="space-y-2">
-              <span className="text-[11px] font-bold text-slate-400 tracking-wider uppercase">
+              <span className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider px-0.5">
                 {cat}
               </span>
               <div className="grid grid-cols-2 gap-2.5">
@@ -151,32 +118,30 @@ export const WallpaperModal: React.FC<Props> = ({
                         onSelectWallpaper(wp.id);
                         onClose();
                       }}
-                      className={`relative rounded-2xl overflow-hidden border-2 text-left transition-all p-2.5 flex flex-col justify-between h-28 group cursor-pointer ${
+                      className={`relative rounded-2xl overflow-hidden border text-left transition-all p-2.5 flex flex-col justify-between h-28 group cursor-pointer ${
                         isSelected
-                          ? 'border-blue-600 ring-2 ring-blue-500/30 shadow-md'
-                          : 'border-slate-200 hover:border-slate-300 shadow-sm'
+                          ? 'border-[#007aff] ring-2 ring-[#007aff]/25'
+                          : 'border-black/[0.08] hover:border-black/20'
                       }`}
                       style={wp.style}
                     >
-                      {/* Active Checkmark Pill */}
-                      <div className="flex justify-between items-start">
-                        <span className="text-[10px] font-bold bg-white/90 text-slate-800 backdrop-blur-sm px-2 py-0.5 rounded-lg shadow-sm">
+                      <div className="flex justify-between items-start gap-1">
+                        <span className="text-[10px] font-semibold bg-white/90 text-[#1c1c1e] backdrop-blur-sm px-2 py-0.5 rounded-lg border border-black/[0.06]">
                           {wp.name}
                         </span>
                         {isSelected && (
-                          <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] shadow">
+                          <div className="w-5 h-5 rounded-full bg-[#007aff] text-white flex items-center justify-center text-[10px] shrink-0">
                             <i className="fa-solid fa-check"></i>
                           </div>
                         )}
                       </div>
 
-                      {/* Mock Mini Message Bubbles Preview */}
-                      <div className="space-y-1 w-full pointer-events-none opacity-85 group-hover:opacity-100 transition">
-                        <div className="bg-white text-[8px] font-medium text-slate-700 px-2 py-0.5 rounded-lg rounded-bl-xs w-3/4 shadow-sm truncate">
-                          Halo bro! 👋
+                      <div className="space-y-1 w-full pointer-events-none">
+                        <div className="bg-[#e9e9eb] text-[8px] font-medium text-[#1c1c1e] px-2 py-0.5 rounded-lg rounded-bl-xs w-3/4 truncate">
+                          Halo! 👋
                         </div>
-                        <div className="bg-emerald-100 text-[8px] font-medium text-emerald-900 px-2 py-0.5 rounded-lg rounded-br-xs w-3/4 ml-auto shadow-sm truncate text-right">
-                          Siap, apa kabar?
+                        <div className="bg-[#007aff] text-[8px] font-medium text-white px-2 py-0.5 rounded-lg rounded-br-xs w-3/4 ml-auto truncate text-right">
+                          Kabar baik!
                         </div>
                       </div>
                     </button>
@@ -187,12 +152,8 @@ export const WallpaperModal: React.FC<Props> = ({
           ))}
         </div>
 
-        {/* Footer */}
-        <div className="pt-3 border-t border-slate-100 flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
-          >
+        <div className="pt-3 border-t border-black/[0.06] flex justify-end">
+          <button onClick={onClose} className="ios-btn-primary w-full">
             Selesai
           </button>
         </div>

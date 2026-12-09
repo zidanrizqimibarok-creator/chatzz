@@ -99,7 +99,7 @@ export default function App() {
     ) {
       return saved;
     }
-    return 'telegram-blue';
+    return 'ios-slate';
   });
   const [shareOnlineStatus, setShareOnlineStatus] = useState<boolean>(() => {
     return localStorage.getItem('chatzz_share_online') !== 'false';
@@ -131,6 +131,8 @@ export default function App() {
   const [isShaking, setIsShaking] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastInfo | null>(null);
   const [debugLogs, setDebugLogs] = useState<string[]>([]);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const userExitedFullscreenRef = useRef<boolean>(false);
 
   // MQTT Connection State
   const [mqttStatus, setMqttStatus] = useState<'connecting' | 'connected' | 'error'>('connecting');
@@ -218,6 +220,53 @@ export default function App() {
   const triggerScreenShake = useCallback(() => {
     setIsShaking(true);
     setTimeout(() => setIsShaking(false), 450);
+  }, []);
+
+  // Auto Full Screen on first user interaction + manual toggle support
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const syncFsState = () => {
+      const active = !!document.fullscreenElement;
+      setIsFullscreen(active);
+    };
+    document.addEventListener('fullscreenchange', syncFsState);
+
+    const tryAutoFullscreen = () => {
+      if (userExitedFullscreenRef.current) return;
+      if (document.fullscreenElement) return;
+      const el = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: () => Promise<void>;
+      };
+      if (typeof el.requestFullscreen === 'function') {
+        el.requestFullscreen().catch(() => {});
+      } else if (typeof el.webkitRequestFullscreen === 'function') {
+        try {
+          el.webkitRequestFullscreen();
+        } catch {}
+      }
+    };
+
+    // Attempt immediately (works in installed PWA / permissive hosts) and on first gesture
+    tryAutoFullscreen();
+    window.addEventListener('pointerdown', tryAutoFullscreen, { once: true, passive: true });
+    window.addEventListener('keydown', tryAutoFullscreen, { once: true, passive: true });
+
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFsState);
+      window.removeEventListener('pointerdown', tryAutoFullscreen);
+      window.removeEventListener('keydown', tryAutoFullscreen);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    if (document.fullscreenElement) {
+      userExitedFullscreenRef.current = true;
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      userExitedFullscreenRef.current = false;
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
   }, []);
 
   const syncFromLocalVaultDB = useCallback(async (overrideSession?: LocalVaultSession | null) => {
@@ -2422,6 +2471,8 @@ export default function App() {
         <Header
           pin={myPin}
           isOnline={shareOnlineStatus ? myPresence === 'online' : false}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
           onCopyPin={handleCopyMyPin}
           onOpenQr={() => setIsQrScannerOpen(true)}
           onOpenBroadcast={() => setIsBroadcastModalOpen(true)}
@@ -2441,12 +2492,12 @@ export default function App() {
         />
 
         {/* Main Content Area: Responsive Split / Full-Screen View */}
-        <div className="flex-1 overflow-hidden relative flex flex-row">
+        <div className="flex-1 overflow-hidden relative flex flex-row bg-white">
           {/* Left Pane: Contacts List */}
           <div
             className={`${
               activeContact || activeGroup ? 'hidden md:flex' : 'flex'
-            } w-full md:w-80 lg:w-96 flex-col border-r border-slate-200/80 bg-white shrink-0 h-full relative overflow-hidden`}
+            } w-full md:w-80 lg:w-[360px] flex-col border-r border-black/[0.08] bg-white shrink-0 h-full relative overflow-hidden`}
           >
             <ContactsScreen
               myPin={myPin}
@@ -2480,7 +2531,7 @@ export default function App() {
           <div
             className={`${
               !activeContact && !activeGroup ? 'hidden md:flex' : 'flex'
-            } flex-1 flex-col h-full relative overflow-hidden bg-slate-50`}
+            } flex-1 flex-col h-full relative overflow-hidden bg-white`}
           >
             {/* Screen: Private Chat */}
             {activeContact && !activeGroup && (
@@ -2544,21 +2595,30 @@ export default function App() {
               />
             )}
 
-            {/* Desktop Empty State (when no conversation is selected) */}
+            {/* Desktop Empty State (Apple Messages minimal style) */}
             {!activeContact && !activeGroup && (
-              <div className="hidden md:flex flex-1 flex-col items-center justify-center p-8 text-center bg-slate-50 select-none">
-                <LumoLogo size="xl" className="mb-4 ring-1 ring-slate-200 shadow-sm" />
-                <h3 className="font-bold text-slate-900 text-lg mb-1">Lumo by Lynq</h3>
-                <p className="text-xs text-slate-500 max-w-sm leading-relaxed mb-5">
-                  Pilih kontak di sebelah kiri untuk mulai mengobrol, kirim stiker emoji animasi dan pesan suara, atau temui teman baru secara anonim.
+              <div className="hidden md:flex flex-1 flex-col items-center justify-center p-8 text-center bg-[#f2f2f7]/60 select-none">
+                <LumoLogo size="xl" className="mb-4" />
+                <h3 className="font-bold text-[#1c1c1e] text-lg tracking-tight mb-1">Lumo by Lynq</h3>
+                <p className="text-xs text-[#8e8e93] max-w-xs leading-relaxed mb-5">
+                  Pilih percakapan di samping, kirim stiker emoji animasi dan pesan suara, atau temui teman baru secara anonim.
                 </p>
-                <button
-                  onClick={() => setIsRandomChatOpen(true)}
-                  className="min-h-[40px] px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer"
-                >
-                  <i className="fa-solid fa-shuffle text-sky-400"></i>
-                  <span>Teman Random</span>
-                </button>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    onClick={() => setIsAddModalOpen(true)}
+                    className="min-h-[42px] px-5 py-2 bg-[#007aff] hover:bg-[#0066d6] text-white rounded-full text-xs font-semibold transition flex items-center gap-2 cursor-pointer"
+                  >
+                    <i className="fa-solid fa-plus text-xs"></i>
+                    <span>Pesan Baru</span>
+                  </button>
+                  <button
+                    onClick={() => setIsRandomChatOpen(true)}
+                    className="min-h-[42px] px-5 py-2 bg-white hover:bg-[#e5e5ea] text-[#1c1c1e] border border-black/[0.08] rounded-full text-xs font-semibold transition flex items-center gap-2 cursor-pointer"
+                  >
+                    <i className="fa-solid fa-shuffle text-[#007aff] text-xs"></i>
+                    <span>Teman Random</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -2803,27 +2863,28 @@ export default function App() {
 
       {/* Master Recovery Key Viewer Modal */}
       {recoveryKeyDisplay && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-none">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-5 shadow-2xl text-white space-y-4">
+        <div className="ios-backdrop" onClick={(e) => e.target === e.currentTarget && setRecoveryKeyDisplay(null)}>
+          <div className="ios-sheet p-5 space-y-4">
+            <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-1"></div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-full bg-[#ff9500]/15 text-[#ff9500] flex items-center justify-center">
                   <i className="fa-solid fa-key text-sm"></i>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-white">Kunci Pemulihan Darurat</h3>
-                  <p className="text-[11px] text-slate-400">Simpan di tempat aman offline</p>
+                  <h3 className="font-bold text-sm text-[#1c1c1e]">Kunci Pemulihan Darurat</h3>
+                  <p className="text-[11px] text-[#8e8e93]">Simpan di tempat aman offline</p>
                 </div>
               </div>
               <button
                 onClick={() => setRecoveryKeyDisplay(null)}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm"
+                className="w-8 h-8 rounded-full bg-[#f2f2f7] hover:bg-[#e5e5ea] text-[#8e8e93] flex items-center justify-center text-sm font-semibold"
               >
                 &times;
               </button>
             </div>
 
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3 font-mono text-xs text-amber-300 break-all">
+            <div className="bg-[#f2f2f7] border border-black/[0.06] rounded-2xl p-3.5 font-mono text-xs text-[#1c1c1e] break-all">
               {recoveryKeyDisplay}
             </div>
 
@@ -2834,15 +2895,15 @@ export default function App() {
                   setCopiedRecoveryKey(true);
                   setTimeout(() => setCopiedRecoveryKey(false), 2000);
                 }}
-                className="flex-1 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition"
+                className="flex-1 ios-btn-secondary"
               >
-                {copiedRecoveryKey ? 'Tersalin' : 'Salin Kunci'}
+                {copiedRecoveryKey ? 'Tersalin ✓' : 'Salin Kunci'}
               </button>
               <button
                 onClick={() => setRecoveryKeyDisplay(null)}
-                className="flex-1 min-h-[40px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition"
+                className="flex-1 ios-btn-primary"
               >
-                Tutup
+                Selesai
               </button>
             </div>
           </div>

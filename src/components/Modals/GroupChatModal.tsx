@@ -32,11 +32,11 @@ export const GroupChatModal: React.FC<Props> = ({
     setErrorMsg('');
     const trimmed = groupName.trim();
     if (!trimmed) {
-      setErrorMsg('Masukkan nama grup!');
+      setErrorMsg('Masukkan nama grup terlebih dahulu.');
       return;
     }
     if (selectedPins.length === 0) {
-      setErrorMsg('Pilih minimal 1 kontak untuk bergabung ke grup!');
+      setErrorMsg('Pilih minimal 1 kontak untuk bergabung ke grup.');
       return;
     }
     onCreateGroup(trimmed, selectedPins);
@@ -47,94 +47,98 @@ export const GroupChatModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-xs p-4 shadow-2xl border border-white flex flex-col max-h-[85vh]">
-        <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-200">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white text-xs shadow-md">
-            <i className="fa-solid fa-users"></i>
-          </div>
-          <div>
-            <h3 className="font-bold text-xs text-slate-800">Buat Grup Baru (BBM Groups)</h3>
-            <p className="text-[9px] text-slate-400">Obrolan multi-kontak serentak</p>
-          </div>
-        </div>
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
 
-        {errorMsg && (
-          <div className="bg-red-50 border border-red-200 text-red-600 text-[10px] p-2 rounded-xl mb-2 font-medium">
-            {errorMsg}
-          </div>
-        )}
-
-        <div className="mb-2">
-          <label className="text-[10px] font-bold text-slate-500 block mb-1">
-            NAMA GRUP CHATZZ
-          </label>
-          <input
-            type="text"
-            value={groupName}
-            onChange={(e) => setGroupName(e.target.value)}
-            placeholder="Contoh: Sahabat Nongkrong, Tim Kerja..."
-            maxLength={30}
-            className="w-full inset-panel px-3 py-1.5 text-xs outline-none rounded-xl font-sans"
-          />
-        </div>
-
-        <div className="text-[10px] font-bold text-slate-500 mb-1 flex justify-between items-center">
-          <span>PILIH ANGGOTA ({selectedPins.length})</span>
-        </div>
-
-        {/* Contact selection list */}
-        <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5 max-h-48 my-1">
-          {contacts.length === 0 ? (
-            <div className="text-center py-4 text-xs text-slate-400">
-              Belum ada kontak yang bisa ditambahkan.
-            </div>
-          ) : (
-            contacts.map((c) => {
-              const isSelected = selectedPins.includes(c.pin);
-              const displayName = c.customNickname || c.name;
-              return (
-                <div
-                  key={c.pin}
-                  onClick={() => toggleSelect(c.pin)}
-                  className={`p-2 rounded-xl border flex items-center justify-between cursor-pointer transition text-xs ${
-                    isSelected
-                      ? 'bg-blue-50 border-blue-400 text-blue-900 font-bold'
-                      : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center space-x-2 truncate">
-                    <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10px] shrink-0 font-bold">
-                      {displayName.charAt(0).toUpperCase()}
-                    </div>
-                    <span className="truncate">{displayName}</span>
-                  </div>
-                  <div
-                    className={`w-4 h-4 rounded flex items-center justify-center text-[10px] ${
-                      isSelected ? 'bg-blue-600 text-white' : 'border border-slate-300'
-                    }`}
-                  >
-                    {isSelected && <i className="fa-solid fa-check"></i>}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        <div className="flex space-x-2 pt-2 border-t border-slate-200 mt-2">
+        {/* Header */}
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
           <button
             onClick={onClose}
-            className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600"
+            className="text-[14px] text-[#007aff] font-medium hover:opacity-75 transition"
           >
             Batal
           </button>
+          <div className="text-center">
+            <h3 className="text-[15px] font-bold text-[#1c1c1e]">Grup Baru</h3>
+          </div>
           <button
             onClick={handleCreate}
-            className="flex-1 btn-jelly py-2 rounded-xl text-xs font-bold shadow"
+            className="text-[14px] text-[#007aff] font-semibold hover:opacity-75 transition"
           >
-            Buat Grup
+            Buat
           </button>
+        </div>
+
+        <div className="p-5 flex-1 overflow-y-auto space-y-4">
+          {errorMsg && (
+            <div className="bg-[#ff3b30]/10 text-[#ff3b30] text-[12px] px-3.5 py-2.5 rounded-xl font-medium">
+              {errorMsg}
+            </div>
+          )}
+
+          <div>
+            <label className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider block mb-1.5">
+              Nama Grup
+            </label>
+            <input
+              type="text"
+              value={groupName}
+              onChange={(e) => setGroupName(e.target.value)}
+              placeholder="Contoh: Sahabat Nongkrong, Tim Kerja..."
+              maxLength={30}
+              className="ios-input"
+              autoFocus
+            />
+          </div>
+
+          <div>
+            <div className="text-[11px] font-semibold text-[#8e8e93] uppercase tracking-wider mb-2 flex justify-between items-center">
+              <span>Pilih Anggota ({selectedPins.length})</span>
+            </div>
+
+            <div className="bg-[#f2f2f7] rounded-2xl overflow-hidden divide-y divide-black/[0.05] max-h-60 overflow-y-auto">
+              {contacts.length === 0 ? (
+                <div className="text-center py-8 text-[13px] text-[#8e8e93]">
+                  Belum ada kontak yang bisa ditambahkan.
+                </div>
+              ) : (
+                contacts.map((c) => {
+                  const isSelected = selectedPins.includes(c.pin);
+                  const displayName = c.customNickname || c.name;
+                  return (
+                    <button
+                      key={c.pin}
+                      type="button"
+                      onClick={() => toggleSelect(c.pin)}
+                      className="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-black/[0.03] active:bg-black/[0.06] transition text-left"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-[#007aff]/12 text-[#007aff] flex items-center justify-center text-[13px] font-semibold shrink-0">
+                          {displayName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[14px] font-medium text-[#1c1c1e] truncate">
+                            {displayName}
+                          </div>
+                          <div className="text-[11px] text-[#8e8e93] font-mono">{c.pin}</div>
+                        </div>
+                      </div>
+                      <div
+                        className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] transition ${
+                          isSelected
+                            ? 'bg-[#007aff] text-white'
+                            : 'border border-black/20 bg-white'
+                        }`}
+                      >
+                        {isSelected && <i className="fa-solid fa-check"></i>}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

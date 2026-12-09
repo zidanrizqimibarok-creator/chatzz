@@ -24,7 +24,6 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
   onOpenTransferModal,
   onOpenBackupModal,
 }) => {
-  // Strictly lock to login mode if an account already exists on this device
   const [isLoginMode, setIsLoginMode] = useState<boolean>(!!existingAccount);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -72,7 +71,7 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
     setErrorMsg('');
 
     if (existingAccount) {
-      setErrorMsg('Perangkat ini sudah terikat dengan 1 akun. Tidak dapat membuat akun kedua.');
+      setErrorMsg('Perangkat ini sudah terikat dengan 1 akun.');
       setIsLoginMode(true);
       return;
     }
@@ -144,13 +143,15 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4 select-none">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm shadow-2xl text-white p-6 relative flex flex-col max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-[#f2f2f7]/90 backdrop-blur-xl z-50 flex items-end sm:items-center justify-center sm:p-4 select-none animate-fade-in">
+      <div className="ios-sheet p-6 overflow-y-auto">
+        <div className="w-10 h-1 bg-[#d1d1d6] rounded-full mx-auto sm:hidden -mt-2 mb-4"></div>
+
         {/* Header Branding */}
         <div className="flex flex-col items-center text-center mb-5">
-          <LumoLogo size="lg" className="mb-3 ring-1 ring-white/15 shadow-lg" />
-          <h2 className="text-lg font-extrabold tracking-tight text-white">Lumo by Lynq</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <LumoLogo size="lg" className="mb-3" />
+          <h2 className="text-lg font-bold tracking-tight text-[#1c1c1e]">Lumo by Lynq</h2>
+          <p className="text-xs text-[#8e8e93] mt-0.5">
             {existingAccount
               ? 'Akun Terikat · Mode 1 Akun Ketat'
               : 'Identitas Lokal Aman · 1 Akun per Perangkat'}
@@ -158,32 +159,30 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
         </div>
 
         {errorMsg && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-xs p-3 rounded-2xl mb-4 font-medium flex items-center gap-2">
-            <i className="fa-solid fa-triangle-exclamation text-red-400 shrink-0"></i>
+          <div className="bg-[#ff3b30]/10 border border-[#ff3b30]/20 text-[#ff3b30] text-xs p-3 rounded-xl mb-4 font-medium flex items-center gap-2">
+            <i className="fa-solid fa-circle-exclamation shrink-0"></i>
             <span>{errorMsg}</span>
           </div>
         )}
 
-        {/* Step: Newly Created Account Confirmation */}
         {createdInfo ? (
-          <div className="space-y-4">
-            <div className="bg-emerald-950/40 border border-emerald-500/30 p-4 rounded-2xl space-y-1.5 text-center">
-              <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto text-base">
+          <div className="space-y-3.5">
+            <div className="bg-[#34c759]/10 p-4 rounded-2xl space-y-1 text-center">
+              <div className="w-9 h-9 rounded-full bg-[#34c759] text-white flex items-center justify-center mx-auto text-sm">
                 <i className="fa-solid fa-check"></i>
               </div>
-              <h3 className="font-bold text-sm text-emerald-300">Akun Lumo Siap Digunakan</h3>
-              <p className="text-[11px] text-slate-300 leading-relaxed">
+              <h3 className="font-bold text-sm text-[#1c1c1e] pt-1">Akun Siap Digunakan</h3>
+              <p className="text-[11px] text-[#3c3c43]">
                 Akun ini terikat secara eksklusif di perangkat ini.
               </p>
             </div>
 
-            {/* Permanent Account ID */}
-            <div className="bg-slate-800/70 border border-slate-700 p-3.5 rounded-2xl space-y-1">
-              <span className="text-[11px] text-slate-400 font-semibold block">
-                ID Kontak Permanen Anda
+            <div className="bg-[#f2f2f7] p-3.5 rounded-2xl space-y-1">
+              <span className="text-[11px] text-[#8e8e93] font-medium block">
+                ID Kontak Permanen
               </span>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-base font-bold text-sky-400">
+                <span className="font-mono text-base font-bold text-[#007aff]">
                   {createdInfo.accountId}
                 </span>
                 <button
@@ -193,19 +192,18 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
                     setCopiedId(true);
                     setTimeout(() => setCopiedId(false), 2000);
                   }}
-                  className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-xs font-semibold transition"
+                  className="px-3 py-1.5 bg-white hover:bg-[#e5e5ea] text-[#1c1c1e] rounded-full text-xs font-semibold transition"
                 >
-                  {copiedId ? 'Tersalin' : 'Salin'}
+                  {copiedId ? 'Tersalin ✓' : 'Salin'}
                 </button>
               </div>
             </div>
 
-            {/* Master Recovery Key */}
-            <div className="bg-amber-950/30 border border-amber-500/30 p-3 rounded-2xl space-y-1">
-              <span className="text-[11px] text-amber-300 font-semibold block">
+            <div className="bg-[#ff9500]/10 p-3.5 rounded-2xl space-y-1">
+              <span className="text-[11px] text-[#c26d00] font-semibold block">
                 Kunci Pemulihan Darurat (Simpan Baik-Baik)
               </span>
-              <div className="font-mono text-xs text-amber-200 bg-black/40 p-2.5 rounded-xl break-all">
+              <div className="font-mono text-xs text-[#1c1c1e] bg-white/80 p-2.5 rounded-xl break-all">
                 {createdInfo.recoveryKey}
               </div>
             </div>
@@ -213,22 +211,21 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => onAuthSuccess(createdInfo.session)}
-              className="w-full py-3 bg-sky-600 hover:bg-sky-500 text-white rounded-2xl text-xs font-bold transition shadow-md"
+              className="ios-btn-primary w-full"
             >
               Masuk ke Lumo
             </button>
           </div>
         ) : isLoginMode || existingAccount ? (
-          /* Strict Single-Account Unlock Form */
-          <form onSubmit={handleLogin} className="space-y-3.5">
+          <form onSubmit={handleLogin} className="space-y-3">
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
                 Akun Terikat
               </label>
               {existingAccount ? (
-                <div className="bg-slate-800/90 border border-slate-700 px-3.5 py-2.5 rounded-2xl text-xs text-white flex items-center justify-between">
-                  <span className="font-mono font-bold text-sky-400">{existingAccount.accountId}</span>
-                  <span className="text-slate-300 font-medium truncate max-w-[130px]">
+                <div className="bg-[#f2f2f7] px-3.5 py-2.5 rounded-xl text-xs text-[#1c1c1e] flex items-center justify-between">
+                  <span className="font-mono font-bold text-[#007aff]">{existingAccount.accountId}</span>
+                  <span className="text-[#3c3c43] font-medium truncate max-w-[140px]">
                     {existingAccount.username}
                   </span>
                 </div>
@@ -238,27 +235,29 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="LV-XXXX-XXXX atau username"
-                  className="w-full bg-slate-800 border border-slate-700 focus:border-sky-500 px-3.5 py-2.5 rounded-2xl text-xs text-white outline-none font-mono transition"
+                  className="ios-input font-mono"
                 />
               )}
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">Kata Sandi</label>
+              <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
+                Kata Sandi
+              </label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan kata sandi..."
                 disabled={lockSeconds > 0}
-                className="w-full bg-slate-800 border border-slate-700 focus:border-sky-500 px-3.5 py-2.5 rounded-2xl text-xs text-white outline-none transition disabled:opacity-50"
+                className="ios-input disabled:opacity-50"
               />
             </div>
 
             <button
               type="submit"
               disabled={isLoading || lockSeconds > 0}
-              className="w-full py-3 bg-sky-600 hover:bg-sky-500 text-white rounded-2xl text-xs font-bold transition shadow-md cursor-pointer disabled:opacity-50"
+              className="ios-btn-primary w-full mt-1"
             >
               {lockSeconds > 0
                 ? `Terkunci (${lockSeconds}s)`
@@ -268,27 +267,25 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
             </button>
 
             {!existingAccount && (
-              <div className="pt-2 border-t border-slate-800 space-y-2 text-center">
+              <div className="pt-3 border-t border-black/[0.06] space-y-2 text-center">
                 <button
                   type="button"
                   onClick={onOpenTransferModal}
-                  className="text-xs text-sky-400 hover:text-sky-300 font-semibold block w-full text-center transition"
+                  className="text-xs text-[#007aff] font-semibold block w-full py-1 hover:underline"
                 >
-                  Pindah Akun dari Perangkat Lain (QR / Kode)
+                  Pindah Akun dari Perangkat Lain (QR)
                 </button>
-
                 <button
                   type="button"
                   onClick={onOpenBackupModal}
-                  className="text-xs text-slate-400 hover:text-slate-300 font-medium block w-full text-center transition"
+                  className="text-xs text-[#8e8e93] hover:text-[#1c1c1e] font-medium block w-full py-1"
                 >
-                  Pulihkan dari Berkas Cadangan (.vault)
+                  Pulihkan dari Cadangan (.vault)
                 </button>
-
                 <button
                   type="button"
                   onClick={() => setIsLoginMode(false)}
-                  className="text-xs text-slate-300 hover:text-white font-semibold block w-full text-center transition pt-1"
+                  className="text-xs text-[#1c1c1e] font-semibold block w-full py-1"
                 >
                   Buat Akun Baru
                 </button>
@@ -296,22 +293,23 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
             )}
           </form>
         ) : (
-          /* First-Time Single Account Sign Up Form */
           <form onSubmit={handleSignUp} className="space-y-3">
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">Username</label>
+              <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
+                Username
+              </label>
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Minimal 3 karakter..."
                 maxLength={24}
-                className="w-full bg-slate-800 border border-slate-700 focus:border-sky-500 px-3.5 py-2.5 rounded-2xl text-xs text-white outline-none transition"
+                className="ios-input"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
                 Kata Sandi (Min. 6 huruf & angka)
               </label>
               <input
@@ -319,12 +317,12 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Contoh: Lumo2026"
-                className="w-full bg-slate-800 border border-slate-700 focus:border-sky-500 px-3.5 py-2.5 rounded-2xl text-xs text-white outline-none transition"
+                className="ios-input"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
                 Konfirmasi Kata Sandi
               </label>
               <input
@@ -332,12 +330,12 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Ulangi kata sandi..."
-                className="w-full bg-slate-800 border border-slate-700 focus:border-sky-500 px-3.5 py-2.5 rounded-2xl text-xs text-white outline-none transition"
+                className="ios-input"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-[#8e8e93] block mb-1 px-1">
                 Nama Perangkat
               </label>
               <input
@@ -345,34 +343,30 @@ export const LocalVaultAuthModal: React.FC<Props> = ({
                 value={deviceName}
                 onChange={(e) => setDeviceName(e.target.value)}
                 placeholder="Contoh: Ponsel Utama"
-                className="w-full bg-slate-800 border border-slate-700 focus:border-sky-500 px-3.5 py-2.5 rounded-2xl text-xs text-white outline-none transition"
+                className="ios-input"
               />
             </div>
 
-            <p className="text-[11px] text-slate-400 leading-normal px-1">
+            <p className="text-[11px] text-[#8e8e93] leading-normal px-1">
               Keamanan ketat: Perangkat ini hanya mengizinkan satu akun terikat secara lokal.
             </p>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-3 bg-sky-600 hover:bg-sky-500 text-white rounded-2xl text-xs font-bold transition shadow-md cursor-pointer disabled:opacity-50"
-            >
+            <button type="submit" disabled={isLoading} className="ios-btn-primary w-full">
               {isLoading ? 'Mengamankan Akun...' : 'Buat Akun Tunggal'}
             </button>
 
-            <div className="pt-2 border-t border-slate-800 text-center space-y-2">
+            <div className="pt-3 border-t border-black/[0.06] text-center space-y-2">
               <button
                 type="button"
                 onClick={onOpenTransferModal}
-                className="text-xs text-sky-400 hover:text-sky-300 font-semibold block w-full transition"
+                className="text-xs text-[#007aff] font-semibold block w-full py-1 hover:underline"
               >
-                Pindah Akun dari Perangkat Lain (QR / Kode)
+                Pindah Akun dari Perangkat Lain (QR)
               </button>
               <button
                 type="button"
                 onClick={onOpenBackupModal}
-                className="text-xs text-slate-400 hover:text-slate-300 font-medium block w-full transition"
+                className="text-xs text-[#8e8e93] hover:text-[#1c1c1e] font-medium block w-full py-1"
               >
                 Pulihkan Cadangan (.vault)
               </button>

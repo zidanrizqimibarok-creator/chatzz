@@ -24,54 +24,37 @@ export const PhotoCaptionModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xs p-4 shadow-2xl text-white flex flex-col">
-        <div className="flex justify-between items-center mb-2">
-          <span className="text-xs font-bold text-slate-300">
-            <i className="fa-solid fa-image text-emerald-400 mr-1"></i> Kirim Foto dengan Keterangan
-          </span>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white text-sm font-bold"
-          >
-            &times;
-          </button>
-        </div>
-
-        <div className="relative w-full max-h-56 bg-black rounded-2xl overflow-hidden mb-3 border border-slate-800 flex items-center justify-center">
-          <img
-            src={imageSrc}
-            alt="Upload preview"
-            className="max-h-56 object-contain"
-          />
-        </div>
-
-        <input
-          type="text"
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          placeholder="Tulis keterangan foto (opsional)..."
-          maxLength={100}
-          className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 outline-none mb-3"
-          autoFocus
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSend();
-          }}
-        />
-
-        <div className="flex space-x-2">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2 rounded-xl border border-slate-700 text-xs font-bold text-slate-300 hover:bg-slate-800"
-          >
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+          <button onClick={onClose} className="text-[14px] text-[#007aff] font-medium">
             Batal
           </button>
-          <button
-            onClick={handleSend}
-            className="flex-1 btn-success-jelly py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow"
-          >
-            <i className="fa-solid fa-paper-plane"></i>
-            <span>Kirim Foto</span>
+          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Keterangan Media</h3>
+          <button onClick={handleSend} className="text-[14px] text-[#007aff] font-semibold">
+            Kirim
+          </button>
+        </div>
+
+        <div className="p-5 space-y-3">
+          <div className="w-full max-h-52 bg-[#f2f2f7] rounded-2xl overflow-hidden flex items-center justify-center">
+            <img src={imageSrc} alt="Preview" className="max-h-52 object-contain" />
+          </div>
+          <input
+            type="text"
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder="Tulis keterangan (opsional)..."
+            maxLength={100}
+            className="ios-input"
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleSend();
+            }}
+          />
+          <button onClick={handleSend} className="ios-btn-primary w-full">
+            Kirim
           </button>
         </div>
       </div>

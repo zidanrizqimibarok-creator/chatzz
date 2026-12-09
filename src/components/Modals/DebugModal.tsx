@@ -18,36 +18,39 @@ export const DebugModal: React.FC<Props> = ({ isOpen, logs, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-4 shadow-2xl text-slate-300 font-mono text-[10px] flex flex-col h-80">
-        <div className="flex justify-between items-center mb-2 pb-2 border-b border-slate-800">
-          <span className="font-bold text-white flex items-center gap-1.5">
-            <i className="fa-solid fa-network-wired text-sky-400"></i> Log Aktivitas Jaringan Lumo
-          </span>
+    <div className="ios-backdrop" onClick={onClose}>
+      <div className="ios-sheet-wide" onClick={(e) => e.stopPropagation()}>
+        <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+          <div className="w-12" />
+          <h3 className="text-[15px] font-bold text-[#1c1c1e]">Aktivitas Sistem</h3>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white px-2 py-0.5 bg-slate-800 rounded-lg text-xs"
+            className="text-[14px] text-[#007aff] font-semibold w-12 text-right"
           >
             Tutup
           </button>
         </div>
-        <div
-          ref={scrollRef}
-          className="flex-1 overflow-y-auto space-y-1 bg-slate-950 p-2.5 rounded-xl border border-slate-800"
-        >
-          {logs.length === 0 ? (
-            <div className="text-slate-600 italic">Belum ada aktivitas.</div>
-          ) : (
-            logs.map((log, i) => (
-              <div key={i} className="leading-relaxed">
-                {log
-                  .replace(/MQTT/gi, 'Lumo')
-                  .replace(/EMQX/gi, 'Cloud')
-                  .replace(/WSS 8084/gi, 'SSL')
-                  .replace(/Firebase/gi, 'Backup')}
-              </div>
-            ))
-          )}
+
+        <div className="p-4">
+          <div
+            ref={scrollRef}
+            className="h-64 overflow-y-auto space-y-1.5 bg-[#f2f2f7] p-3 rounded-2xl font-mono text-[11px] text-[#3a3a3c]"
+          >
+            {logs.length === 0 ? (
+              <div className="text-[#8e8e93] italic text-center py-8">Belum ada aktivitas.</div>
+            ) : (
+              logs.map((log, i) => (
+                <div key={i} className="leading-relaxed break-words">
+                  {log
+                    .replace(/MQTT/gi, 'Lumo')
+                    .replace(/EMQX/gi, 'Cloud')
+                    .replace(/WSS 8084/gi, 'SSL')
+                    .replace(/Firebase/gi, 'Backup')}
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>

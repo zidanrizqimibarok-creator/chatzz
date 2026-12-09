@@ -7,7 +7,7 @@ interface Props {
   isMe?: boolean;
 }
 
-const POPULAR_REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🔥', '👏', '🎉', '🙏', '💯'];
+const POPULAR_REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🔥', '👏', '🎉'];
 
 export const ReactionPicker: React.FC<Props> = ({ isOpen, onSelect, onClose, isMe }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -30,9 +30,9 @@ export const ReactionPicker: React.FC<Props> = ({ isOpen, onSelect, onClose, isM
   return (
     <div
       ref={containerRef}
-      className={`absolute -top-10 ${
+      className={`absolute -top-11 ${
         isMe ? 'right-0' : 'left-0'
-      } bg-white/95 backdrop-blur-md rounded-full px-2 py-1 shadow-xl border border-blue-200 flex items-center space-x-1 z-30 animate-fade-in`}
+      } bg-white/95 backdrop-blur-xl rounded-full px-2.5 py-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.14)] border border-black/[0.08] flex items-center gap-1.5 z-30 animate-fade-in-slide`}
     >
       {POPULAR_REACTIONS.map((emoji) => (
         <button
@@ -43,23 +43,12 @@ export const ReactionPicker: React.FC<Props> = ({ isOpen, onSelect, onClose, isM
             onSelect(emoji);
             onClose();
           }}
-          className="hover:scale-130 active:scale-95 transition-transform text-base sm:text-lg p-1 rounded-full hover:bg-blue-50"
+          className="hover:scale-125 active:scale-95 transition-transform text-base p-1 rounded-full hover:bg-[#f2f2f7]"
           title={`React ${emoji}`}
         >
           {emoji}
         </button>
       ))}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onClose();
-        }}
-        className="text-slate-400 hover:text-slate-600 text-xs px-1"
-        title="Tutup"
-      >
-        &times;
-      </button>
     </div>
   );
 };
