@@ -8,6 +8,7 @@ import { ForwardModal } from './Modals/ForwardModal';
 import { RichMessageText } from './RichMessageText';
 import { PollMessageCard, parsePollMessage } from './PollMessageCard';
 import { ContactCardBubble, parseContactCardMessage } from './ContactCardBubble';
+import { AvatarView } from './AvatarView';
 import {
   CanvasEmojiEffectSpec,
   detectCanvasEmojiEffect,
@@ -18,12 +19,14 @@ import { formatClockTime, formatDayHeader, shouldShowTimeSeparator } from '../ut
 interface Props {
   myPin: string;
   myName: string;
+  myAvatarId?: string;
+  myAvatarUrl?: string;
   contacts?: Contact[];
   groups?: GroupRoom[];
   messages: GlobalMessage[];
   isConnected?: boolean;
   onlineCount?: number;
-  onlinePeers?: Record<string, { name?: string; status: string; lastSeen: number }>;
+  onlinePeers?: Record<string, { name?: string; avatarUrl?: string; status: string; lastSeen: number }>;
   typingPeers?: { pin: string; name: string }[];
   onClose: () => void;
   onSelectDirectPin?: (pin: string) => void;
@@ -49,6 +52,8 @@ const QUICK_PUBLIC_REPLIES = [
 export const GlobalChatScreen: React.FC<Props> = ({
   myPin,
   myName,
+  myAvatarId,
+  myAvatarUrl,
   contacts = [],
   groups = [],
   messages,
@@ -273,12 +278,12 @@ export const GlobalChatScreen: React.FC<Props> = ({
       className="absolute inset-0 h-[var(--app-height,100vh)] z-40 flex flex-col overflow-hidden select-none animate-fade-in lumo-overlay-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       onClick={() => activeActionId && setActiveActionId(null)}
     >
-      {/* Floating Liquid Glass Jelly Header */}
-      <div className="mx-2 mt-2 mb-1 h-14 jelly-bar rounded-[28px] px-2.5 sm:px-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* WhatsApp / Telegram-inspired Clean Public Chat Header */}
+      <div className="mx-1.5 sm:mx-2 mt-1.5 sm:mt-2 mb-1 h-14 jelly-bar rounded-[26px] px-2 sm:px-4 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <button
             onClick={onClose}
-            className="min-h-[42px] px-2.5 rounded-full jelly-row text-sky-600 flex items-center gap-1 transition cursor-pointer shrink-0 jelly-press"
+            className="min-h-[42px] min-w-[40px] px-2 rounded-full jelly-row text-sky-600 flex items-center gap-1 transition cursor-pointer shrink-0 jelly-press"
             title="Kembali"
           >
             <i className="fa-solid fa-chevron-left text-sm"></i>
@@ -462,24 +467,26 @@ export const GlobalChatScreen: React.FC<Props> = ({
                     isMe ? 'flex-row-reverse' : 'flex-row'
                   } ${isHighlighted ? 'bg-sky-400/15 p-1.5 -m-1.5' : ''}`}
                 >
-                  <div className="relative shrink-0">
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCopyText(m.id, safeSenderPin);
-                      }}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs cursor-pointer transition border border-white/50 shadow-xs ${
-                        isMe ? 'bg-sky-500' : 'bg-slate-500'
-                      }`}
-                      title={`Salin ID: ${safeSenderPin}`}
-                    >
-                      {safeSenderName.charAt(0).toUpperCase()}
-                    </div>
-                    <span
-                      className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
-                        isSenderOnline ? 'bg-emerald-500' : 'bg-slate-400'
-                      }`}
-                      title={isSenderOnline ? 'Online' : 'Offline'}
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCopyText(m.id, safeSenderPin);
+                    }}
+                    className="cursor-pointer shrink-0"
+                    title={`Salin ID: ${safeSenderPin}`}
+                  >
+                    <AvatarView
+                      name={safeSenderName}
+                      seed={safeSenderPin}
+                      avatarUrl={
+                        isMe
+                          ? myAvatarUrl
+                          : peerInfo?.avatarUrl || knownContact?.avatarUrl || m.senderAvatarUrl
+                      }
+                      avatarId={isMe ? myAvatarId : undefined}
+                      size="xs"
+                      showOnlineDot={true}
+                      isOnline={isSenderOnline}
                     />
                   </div>
 

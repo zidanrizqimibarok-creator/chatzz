@@ -35,6 +35,7 @@ export interface VaultBackupSnapshot {
     name?: string;
     status?: string;
     avatarId?: string;
+    avatarUrl?: string;
     theme?: string;
     notifSound?: string;
     shareOnlineStatus?: boolean;
@@ -146,6 +147,7 @@ export async function collectVaultSnapshotStreaming(): Promise<VaultBackupSnapsh
     name: localStorage.getItem('chatzz_user_name') || account.username,
     status: localStorage.getItem('chatzz_user_status') || 'Tersedia di Lumo',
     avatarId: localStorage.getItem('chatzz_avatar_id') || 'avatar_blue',
+    avatarUrl: localStorage.getItem('chatzz_avatar_url') || '',
     theme: localStorage.getItem('chatzz_theme') || 'jelly-blue',
     notifSound: localStorage.getItem('chatzz_notif_sound') || 'lumo-chime',
     shareOnlineStatus: localStorage.getItem('chatzz_share_online') !== 'false',
@@ -265,6 +267,10 @@ export async function restoreVaultSnapshotStreaming(
       if (snapshot.profile.name) localStorage.setItem('chatzz_user_name', snapshot.profile.name);
       if (snapshot.profile.status) localStorage.setItem('chatzz_user_status', snapshot.profile.status);
       if (snapshot.profile.avatarId) localStorage.setItem('chatzz_avatar_id', snapshot.profile.avatarId);
+      if (typeof snapshot.profile.avatarUrl === 'string') {
+        if (snapshot.profile.avatarUrl) localStorage.setItem('chatzz_avatar_url', snapshot.profile.avatarUrl);
+        else localStorage.removeItem('chatzz_avatar_url');
+      }
       if (snapshot.profile.theme) localStorage.setItem('chatzz_theme', snapshot.profile.theme);
       if (snapshot.profile.notifSound) localStorage.setItem('chatzz_notif_sound', snapshot.profile.notifSound);
       if (typeof snapshot.profile.shareOnlineStatus === 'boolean') {

@@ -1,20 +1,38 @@
-// Web Notification, Service Worker fallback, and Title Blinker across all Chrome browsers
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 let originalTitle = (typeof document !== 'undefined' && document.title) || 'Lumo by Lynq';
 let blinkInterval: ReturnType<typeof setInterval> | null = null;
 let unreadCounter = 0;
+let nativeChannelReady = false;
+let nativeListenerAttached = false;
+let nativeNotifSeq = Math.floor(Date.now() % 1000000);
 
 export type NotificationStatusKind = NotificationPermission | 'unsupported';
 
 export interface NotificationRequestResult {
   granted: boolean;
   permission: NotificationStatusKind;
-  reason: 'granted' | 'denied_by_browser' | 'iframe_blocked' | 'insecure_context' | 'unsupported' | 'dismissed';
+  reason:
+    | 'granted'
+    | 'denied_by_system'
+    | 'iframe_blocked'
+    | 'insecure_context'
+    | 'unsupported'
+    | 'dismissed';
   message: string;
 }
 
+export function isNativeApp(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
 export function isEmbeddedFrame(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined' || isNativeApp()) return false;
   try {
     return window.self !== window.top;
   } catch {
@@ -23,19 +41,132 @@ export function isEmbeddedFrame(): boolean {
 }
 
 export function getNotificationStatus(): NotificationStatusKind {
+  if (isNativeApp()) {
+    return (localStorage.getItem('lumo_native_notif_perm') as NotificationStatusKind) || 'default';
+  }
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return 'unsupported';
   }
   return Notification.permission;
 }
 
+export async function getNotificationStatusAsync(): Promise<NotificationStatusKind> {
+  if (isNativeApp()) {
+    try {
+      const check = await LocalNotifications.checkPermissions();
+      const mapped: NotificationStatusKind =
+        check.display === 'granted'
+          ? 'granted'
+          : check.display === 'denied'
+          ? 'denied'
+          : 'default';
+      localStorage.setItem('lumo_native_notif_perm', mapped);
+      return mapped;
+    } catch {
+      return getNotificationStatus();
+    }
+  }
+  return getNotificationStatus();
+}
+
+async function ensureNativeChannel(): Promise<void> {
+  if (!isNativeApp() || nativeChannelReady) return;
+  try {
+    await LocalNotifications.createChannel({
+      id: 'lumo_messages',
+      name: 'Pesan Lumo',
+      description: 'Notifikasi pesan masuk langsung dari Lumo',
+      importance: 5,
+      visibility: 1,
+      vibration: true,
+      lights: true,
+      lightColor: '#0284c7',
+    });
+    nativeChannelReady = true;
+  } catch {}
+}
+
+export async function initNotifications(): Promise<void> {
+  if (isNativeApp()) {
+    await ensureNativeChannel();
+    await getNotificationStatusAsync();
+    if (!nativeListenerAttached) {
+      nativeListenerAttached = true;
+      try {
+        LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+          const extra = event.notification?.extra as { pin?: string; groupId?: string } | undefined;
+          if (extra && (extra.pin || extra.groupId)) {
+            window.dispatchEvent(new CustomEvent('lumo-open-chat', { detail: extra }));
+          }
+          stopTitleBlink();
+        });
+      } catch {}
+    }
+    return;
+  }
+
+  if (
+    typeof window !== 'undefined' &&
+    'Notification' in window &&
+    Notification.permission === 'granted' &&
+    'serviceWorker' in navigator
+  ) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+}
+
 export async function requestNotificationPermissionDetailed(): Promise<NotificationRequestResult> {
+  // 1. Native Android APK Path via Capacitor LocalNotifications
+  if (isNativeApp()) {
+    try {
+      await ensureNativeChannel();
+      const current = await LocalNotifications.checkPermissions();
+      if (current.display === 'granted') {
+        localStorage.setItem('lumo_native_notif_perm', 'granted');
+        return {
+          granted: true,
+          permission: 'granted',
+          reason: 'granted',
+          message: 'Notifikasi aplikasi Lumo sudah aktif di perangkat Anda!',
+        };
+      }
+
+      const requested = await LocalNotifications.requestPermissions();
+      if (requested.display === 'granted') {
+        localStorage.setItem('lumo_native_notif_perm', 'granted');
+        return {
+          granted: true,
+          permission: 'granted',
+          reason: 'granted',
+          message: 'Notifikasi Lumo berhasil diaktifkan di HP Anda!',
+        };
+      }
+
+      localStorage.setItem('lumo_native_notif_perm', 'denied');
+      return {
+        granted: false,
+        permission: 'denied',
+        reason: 'denied_by_system',
+        message:
+          'Izin notifikasi ditolak sistem Android. Buka Setelan HP → Aplikasi → Lumo → Notifikasi → aktifkan Izinkan Notifikasi.',
+      };
+    } catch {
+      return {
+        granted: false,
+        permission: 'denied',
+        reason: 'denied_by_system',
+        message: 'Pastikan izin Notifikasi diaktifkan di Setelan Aplikasi Lumo pada HP Anda.',
+      };
+    }
+  }
+
+  // 2. Web Browser Path
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return {
       granted: false,
       permission: 'unsupported',
       reason: 'unsupported',
-      message: 'Browser ini belum mendukung notifikasi sistem. Lumo tetap mengirim notifikasi suara & banner dalam aplikasi.',
+      message: 'Perangkat ini memakai notifikasi suara & banner di dalam Lumo.',
     };
   }
 
@@ -44,7 +175,7 @@ export async function requestNotificationPermissionDetailed(): Promise<Notificat
       granted: false,
       permission: Notification.permission,
       reason: 'insecure_context',
-      message: 'Notifikasi Chrome hanya aktif melalui koneksi HTTPS yang aman.',
+      message: 'Notifikasi sistem web membutuhkan koneksi HTTPS yang aman.',
     };
   }
 
@@ -53,7 +184,7 @@ export async function requestNotificationPermissionDetailed(): Promise<Notificat
       granted: true,
       permission: 'granted',
       reason: 'granted',
-      message: 'Notifikasi Chrome sudah aktif!',
+      message: 'Notifikasi pesan Lumo sudah aktif!',
     };
   }
 
@@ -62,16 +193,15 @@ export async function requestNotificationPermissionDetailed(): Promise<Notificat
     return {
       granted: false,
       permission: 'denied',
-      reason: inFrame ? 'iframe_blocked' : 'denied_by_browser',
+      reason: inFrame ? 'iframe_blocked' : 'denied_by_system',
       message: inFrame
-        ? 'Browser memblokir pop-up izin di tampilan tersemat. Buka situs langsung di tab Chrome baru atau klik ikon pengaturan di kiri URL bar → Notifikasi → Izinkan.'
-        : 'Izin notifikasi sebelumnya diblokir Chrome. Klik ikon pengaturan/gembok di kiri bilah alamat Chrome → Notifikasi → ubah ke Izinkan.',
+        ? 'Tampilan tersemat membatasi pop-up izin. Buka Lumo di tab penuh atau aktifkan izin Notifikasi di pengaturan situs browser.'
+        : 'Izin notifikasi diblokir browser. Buka pengaturan situs di bilah alamat → Notifikasi → ubah ke Izinkan.',
     };
   }
 
   const startedAt = Date.now();
 
-  // MUST invoke Notification.requestPermission synchronously inside user click to preserve Chrome gesture token
   const res = await new Promise<NotificationPermission>((resolve) => {
     try {
       let settled = false;
@@ -84,7 +214,6 @@ export async function requestNotificationPermissionDetailed(): Promise<Notificat
       if (maybePromise && typeof maybePromise.then === 'function') {
         maybePromise.then(done).catch(() => done(Notification.permission));
       }
-      // Safety timeout if Chrome quietly drops prompt in restricted embed
       setTimeout(() => done(Notification.permission), 4000);
     } catch {
       resolve(Notification.permission);
@@ -99,7 +228,7 @@ export async function requestNotificationPermissionDetailed(): Promise<Notificat
       granted: true,
       permission: 'granted',
       reason: 'granted',
-      message: 'Notifikasi browser berhasil diaktifkan!',
+      message: 'Notifikasi Lumo berhasil diaktifkan!',
     };
   }
 
@@ -111,7 +240,7 @@ export async function requestNotificationPermissionDetailed(): Promise<Notificat
       granted: false,
       permission: res,
       reason: 'iframe_blocked',
-      message: 'Chrome menyembunyikan pop-up izin karena aplikasi dibuka di dalam frame. Klik ikon gembok di URL bar Chrome → Notifikasi → Izinkan, atau buka di tab penuh.',
+      message: 'Pop-up izin dibatasi mode pratinjau. Buka Lumo di tab penuh atau izinkan notifikasi dari ikon gembok/pengaturan situs.',
     };
   }
 
@@ -119,8 +248,8 @@ export async function requestNotificationPermissionDetailed(): Promise<Notificat
     return {
       granted: false,
       permission: 'denied',
-      reason: 'denied_by_browser',
-      message: 'Notifikasi diblokir oleh Chrome. Buka ikon pengaturan di kiri bilah alamat → Notifikasi → pilih Izinkan, lalu coba lagi.',
+      reason: 'denied_by_system',
+      message: 'Izin notifikasi diblokir. Buka Pengaturan Situs → Notifikasi → pilih Izinkan, lalu coba lagi.',
     };
   }
 
@@ -128,9 +257,7 @@ export async function requestNotificationPermissionDetailed(): Promise<Notificat
     granted: false,
     permission: res,
     reason: inFrame ? 'iframe_blocked' : 'dismissed',
-    message: inFrame
-      ? 'Pop-up izin dibatasi oleh mode pratinjau Chrome. Aktifkan izin Notifikasi dari ikon pengaturan di bilah alamat Chrome atau buka di tab penuh.'
-      : 'Pop-up izin ditutup sebelum dikonfirmasi. Klik Izinkan lagi dan pilih "Izinkan" saat Chrome bertanya.',
+    message: 'Pop-up izin ditutup sebelum dikonfirmasi. Ketuk Izinkan lagi lalu pilih Izinkan.',
   };
 }
 
@@ -142,22 +269,67 @@ export async function requestNotificationPermission(): Promise<boolean> {
 export function showWebNotification(
   title: string,
   body: string,
-  icon = '/logo.png'
+  icon = '/logo.png',
+  meta?: { pin?: string; groupId?: string }
 ) {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {
-      navigator.vibrate([120, 80, 120]);
+      navigator.vibrate([120, 70, 120]);
     } catch {}
   }
 
+  // Native Android APK Notification
+  if (isNativeApp()) {
+    nativeNotifSeq = (nativeNotifSeq + 1) % 2000000000;
+    const notifId = Math.max(1, nativeNotifSeq);
+    const cleanBody =
+      body.startsWith('[AUDIO]:')
+        ? '🎤 Pesan Suara'
+        : body.startsWith('[POLL]:')
+        ? '📊 Polling Baru'
+        : body.startsWith('[CONTACT]:')
+        ? '🪪 Kartu Kontak'
+        : body || 'Pesan baru masuk';
+
+    ensureNativeChannel()
+      .then(() =>
+        LocalNotifications.schedule({
+          notifications: [
+            {
+              id: notifId,
+              title,
+              body: cleanBody,
+              channelId: 'lumo_messages',
+              smallIcon: 'ic_stat_lumo',
+              iconColor: '#0284c7',
+              autoCancel: true,
+              extra: meta || {},
+            },
+          ],
+        })
+      )
+      .catch(() => {});
+    return;
+  }
+
+  // Web Browser Notification
   if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
     return;
   }
 
+  const cleanBody =
+    body.startsWith('[AUDIO]:')
+      ? '🎤 Pesan Suara'
+      : body.startsWith('[POLL]:')
+      ? '📊 Polling Baru'
+      : body.startsWith('[CONTACT]:')
+      ? '🪪 Kartu Kontak'
+      : body || 'Pesan baru masuk';
+
   const tag = 'lumo-msg-' + Date.now();
   try {
     const notif = new Notification(title, {
-      body,
+      body: cleanBody,
       icon,
       badge: icon,
       tag,
@@ -165,19 +337,21 @@ export function showWebNotification(
     notif.onclick = () => {
       try {
         window.focus();
+        if (meta && (meta.pin || meta.groupId)) {
+          window.dispatchEvent(new CustomEvent('lumo-open-chat', { detail: meta }));
+        }
         notif.close();
       } catch {}
       stopTitleBlink();
     };
   } catch {
-    // Android Chrome & strict mobile Chrome require ServiceWorkerRegistration.showNotification
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
         .getRegistration()
         .then((reg) => {
           if (reg) {
             return reg.showNotification(title, {
-              body,
+              body: cleanBody,
               icon,
               badge: icon,
               tag,
@@ -191,6 +365,7 @@ export function showWebNotification(
 }
 
 export function startTitleBlink(senderName: string, unreadCount = 1) {
+  if (isNativeApp()) return;
   unreadCounter = unreadCount;
   if (blinkInterval) return;
 
@@ -213,7 +388,9 @@ export function stopTitleBlink() {
     blinkInterval = null;
   }
   unreadCounter = 0;
-  document.title = 'Lumo by Lynq';
+  if (typeof document !== 'undefined') {
+    document.title = 'Lumo by Lynq';
+  }
 }
 
 if (typeof window !== 'undefined') {

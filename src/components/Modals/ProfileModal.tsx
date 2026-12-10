@@ -1,20 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Presence } from '../../types';
 import {
   getNotificationStatus,
+  getNotificationStatusAsync,
+  isNativeApp,
   NotificationStatusKind,
   requestNotificationPermissionDetailed,
   showWebNotification,
 } from '../../utils/webNotification';
+import { processProfilePhotoFile } from '../../utils/imageCrop';
+import { AvatarView } from '../AvatarView';
 
 interface Props {
   isOpen: boolean;
   currentName: string;
   currentStatus: string;
   currentPresence: Presence;
+  currentAvatarId?: string;
+  currentAvatarUrl?: string;
   shareOnlineStatus?: boolean;
   onClose: () => void;
-  onSave: (name: string, status: string, presence: Presence, shareOnlineStatus: boolean) => void;
+  onSave: (
+    name: string,
+    status: string,
+    presence: Presence,
+    shareOnlineStatus: boolean,
+    avatarUrl?: string
+  ) => void;
 }
 
 export const ProfileModal: React.FC<Props> = ({
@@ -22,6 +34,8 @@ export const ProfileModal: React.FC<Props> = ({
   currentName,
   currentStatus,
   currentPresence,
+  currentAvatarId = 'robot',
+  currentAvatarUrl = '',
   shareOnlineStatus = true,
   onClose,
   onSave,
@@ -30,34 +44,65 @@ export const ProfileModal: React.FC<Props> = ({
   const [status, setStatus] = useState(currentStatus);
   const [presence, setPresence] = useState<Presence>(currentPresence);
   const [shareOnline, setShareOnline] = useState<boolean>(shareOnlineStatus);
+  const [avatarUrl, setAvatarUrl] = useState<string>(currentAvatarUrl);
+  const [photoError, setPhotoError] = useState<string>('');
+  const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
   const [notifStatus, setNotifStatus] = useState<NotificationStatusKind>(() => getNotificationStatus());
   const [notifNote, setNotifNote] = useState<string>('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const nativeApk = isNativeApp();
 
   useEffect(() => {
     setName(currentName);
     setStatus(currentStatus);
     setPresence(currentPresence);
     setShareOnline(shareOnlineStatus);
+    setAvatarUrl(currentAvatarUrl || '');
+    setPhotoError('');
     setNotifStatus(getNotificationStatus());
     setNotifNote('');
-  }, [currentName, currentStatus, currentPresence, shareOnlineStatus, isOpen]);
+    if (isOpen) {
+      getNotificationStatusAsync().then((perm) => setNotifStatus(perm));
+    }
+  }, [currentName, currentStatus, currentPresence, currentAvatarUrl, shareOnlineStatus, isOpen]);
 
   if (!isOpen) return null;
 
   const handleSave = () => {
-    onSave(name.trim() || currentName, status.trim(), presence, shareOnline);
+    onSave(name.trim() || currentName, status.trim(), presence, shareOnline, avatarUrl);
+  };
+
+  const handlePhotoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPhotoError('');
+    setIsProcessingPhoto(true);
+    try {
+      const processed = await processProfilePhotoFile(file);
+      setAvatarUrl(processed);
+    } catch (err: any) {
+      setPhotoError(err?.message || 'Gagal memuat foto profil.');
+    } finally {
+      setIsProcessingPhoto(false);
+    }
   };
 
   const handleToggleNotif = () => {
-    // Call synchronously inside click handler so Chrome keeps user activation token
     const reqPromise = requestNotificationPermissionDetailed();
     reqPromise.then((res) => {
       setNotifStatus(res.permission);
       setNotifNote(res.message);
       if (res.granted) {
-        showWebNotification('Lumo by Lynq', 'Izin notifikasi pesan aktif di Chrome!');
+        showWebNotification('Lumo by Lynq', 'Notifikasi aktif! Pesan baru akan langsung muncul di perangkat ini.');
       }
     });
+  };
+
+  const handleTestNotif = () => {
+    showWebNotification('Tes Notifikasi Lumo', 'Notifikasi pesan Lumo berfungsi normal dan siap digunakan!');
+    setNotifNote('Notifikasi percobaan dikirim ke bilah notifikasi Anda.');
   };
 
   const notifGranted = notifStatus === 'granted';
@@ -71,23 +116,71 @@ export const ProfileModal: React.FC<Props> = ({
           <button onClick={onClose} className="text-[13px] text-sky-500 font-semibold hover:opacity-80">
             Batal
           </button>
-          <h3 className="text-[15px] font-bold">Profil &amp; Privasi</h3>
+          <h3 className="text-[15px] font-bold">Profil &amp; Foto</h3>
           <button onClick={handleSave} className="text-[13px] text-sky-500 font-bold hover:opacity-80">
             Simpan
           </button>
         </div>
 
         <div className="p-5 space-y-4 overflow-y-auto">
-          <div className="flex items-center gap-3.5 jelly-glass rounded-[24px] p-3.5">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-white font-bold text-lg flex items-center justify-center shadow-sm shrink-0 border border-white/50">
-              {(name || currentName || 'L').charAt(0).toUpperCase()}
+          {/* Custom Profile Photo Upload & Preview */}
+          <div className="jelly-glass rounded-[26px] p-4 flex flex-col items-center text-center gap-3">
+            <div className="relative">
+              <AvatarView
+                name={name || currentName || 'L'}
+                avatarUrl={avatarUrl}
+                avatarId={currentAvatarId}
+                size="xl"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isProcessingPhoto}
+                className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-sky-500 text-white border-2 border-white flex items-center justify-center shadow-md jelly-press cursor-pointer"
+                title="Ubah Foto Profil"
+              >
+                <i className={`fa-solid ${isProcessingPhoto ? 'fa-spinner fa-spin' : 'fa-camera'} text-xs`}></i>
+              </button>
             </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoSelected}
+              className="hidden"
+            />
+
             <div className="min-w-0">
               <div className="text-sm font-bold truncate">{name.trim() || currentName}</div>
               <div className="text-[11px] opacity-65 truncate">
                 {status.trim() || 'Tersedia di Lumo'}
               </div>
             </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isProcessingPhoto}
+                className="px-4 py-2 rounded-full bg-sky-500/15 text-sky-600 text-xs font-semibold hover:bg-sky-500/25 transition jelly-press cursor-pointer"
+              >
+                {avatarUrl ? 'Ganti Foto Profil' : 'Pasang Foto Profil'}
+              </button>
+              {avatarUrl && (
+                <button
+                  type="button"
+                  onClick={() => setAvatarUrl('')}
+                  className="px-3.5 py-2 rounded-full bg-rose-500/12 text-rose-500 text-xs font-semibold hover:bg-rose-500/20 transition jelly-press cursor-pointer"
+                >
+                  Hapus Foto
+                </button>
+              )}
+            </div>
+
+            {photoError && (
+              <p className="text-[11px] text-rose-500 font-medium">{photoError}</p>
+            )}
           </div>
 
           <div>
@@ -101,7 +194,6 @@ export const ProfileModal: React.FC<Props> = ({
               maxLength={25}
               placeholder="Masukkan nama Anda..."
               className="ios-input"
-              autoFocus
             />
           </div>
 
@@ -142,33 +234,43 @@ export const ProfileModal: React.FC<Props> = ({
               </label>
             </div>
 
-            <div className="p-3.5 space-y-2">
+            <div className="p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <span className="text-xs font-semibold block">
-                    Notifikasi Browser Chrome
+                    {nativeApk ? 'Notifikasi Aplikasi Lumo' : 'Notifikasi Perangkat'}
                   </span>
                   <span className="text-[11px] opacity-65 block mt-0.5">
                     {notifGranted
-                      ? 'Aktif saat aplikasi di latar belakang'
+                      ? nativeApk
+                        ? 'Aktif di panel notifikasi Android'
+                        : 'Aktif saat aplikasi di latar belakang'
                       : notifStatus === 'denied'
-                      ? 'Diblokir oleh pengaturan Chrome'
+                      ? nativeApk
+                        ? 'Nonaktif di Setelan Android (Aplikasi → Lumo)'
+                        : 'Diblokir oleh pengaturan browser'
                       : notifStatus === 'unsupported'
-                      ? 'Tidak didukung di browser ini'
-                      : 'Klik Izinkan untuk mengaktifkan pop-up'}
+                      ? 'Menggunakan suara & banner dalam aplikasi'
+                      : 'Ketuk Izinkan untuk mengaktifkan notifikasi pesan'}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleToggleNotif}
-                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition shrink-0 jelly-press ${
-                    notifGranted
-                      ? 'bg-emerald-500/15 text-emerald-600'
-                      : 'bg-sky-500 text-white shadow-sm'
-                  }`}
-                >
-                  {notifGranted ? 'Aktif ✓' : 'Izinkan'}
-                </button>
+                {notifGranted ? (
+                  <button
+                    type="button"
+                    onClick={handleTestNotif}
+                    className="px-3.5 py-2 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-semibold transition shrink-0 jelly-press cursor-pointer"
+                  >
+                    Tes Notif ✓
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleToggleNotif}
+                    className="px-3.5 py-2 rounded-full bg-sky-500 text-white shadow-sm text-xs font-semibold transition shrink-0 jelly-press cursor-pointer"
+                  >
+                    Izinkan
+                  </button>
+                )}
               </div>
               {notifNote && (
                 <div

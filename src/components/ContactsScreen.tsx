@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Contact, Presence, Story, GroupRoom, Message } from '../types';
 import { StoriesDrawer } from './StoriesDrawer';
+import { AvatarView } from './AvatarView';
 import { parseEmojiSticker } from '../utils/emojiSticker';
 import { formatLastSeen } from '../utils/dateTime';
 
@@ -10,11 +11,12 @@ interface Props {
   statusText: string;
   presence: Presence;
   avatarId?: string;
+  avatarUrl?: string;
   nowPlaying?: string;
   stories: Story[];
   contacts: Contact[];
   groups: GroupRoom[];
-  onlinePeers?: Record<string, { name?: string; status: string; lastSeen: number }>;
+  onlinePeers?: Record<string, { name?: string; avatarUrl?: string; status: string; lastSeen: number }>;
   chatSyncTick?: number;
   onOpenProfile: () => void;
   onOpenAvatarPicker: () => void;
@@ -35,21 +37,6 @@ interface Props {
   onMarkAllRead?: () => void;
   onEditNickname: (pin: string, current: string) => void;
   onViewStory: (story: Story) => void;
-}
-
-const AVATAR_TONES = [
-  'from-sky-400 to-blue-600',
-  'from-indigo-400 to-violet-600',
-  'from-emerald-400 to-teal-600',
-  'from-amber-400 to-orange-500',
-  'from-purple-400 to-fuchsia-600',
-  'from-rose-400 to-pink-600',
-];
-
-function getAvatarTone(seed: string) {
-  let sum = 0;
-  for (let i = 0; i < seed.length; i++) sum += seed.charCodeAt(i);
-  return AVATAR_TONES[sum % AVATAR_TONES.length];
 }
 
 export const ContactsScreen: React.FC<Props> = ({
@@ -268,22 +255,29 @@ export const ContactsScreen: React.FC<Props> = ({
       {/* Stories Jelly Row */}
       {stories.length > 0 && (
         <div className="mx-3 mb-2 px-3 py-2.5 jelly-glass rounded-[24px] flex items-center gap-3 overflow-x-auto no-scrollbar">
-          {stories.map((story) => (
-            <div
-              key={story.timestamp}
-              onClick={() => onViewStory(story)}
-              className="flex flex-col items-center gap-1 cursor-pointer shrink-0 jelly-press"
-            >
-              <div className="w-12 h-12 rounded-full p-[2.5px] ring-2 ring-sky-500 bg-white/50">
-                <div className="w-full h-full rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs">
-                  {story.senderName.charAt(0).toUpperCase()}
+          {stories.map((story) => {
+            const storyContact = contacts.find((c) => c.pin === story.sender);
+            const storyAvatar = onlinePeers[story.sender]?.avatarUrl || storyContact?.avatarUrl;
+            return (
+              <div
+                key={story.timestamp}
+                onClick={() => onViewStory(story)}
+                className="flex flex-col items-center gap-1 cursor-pointer shrink-0 jelly-press"
+              >
+                <div className="p-[2px] rounded-full ring-2 ring-sky-500 bg-white/50">
+                  <AvatarView
+                    name={story.senderName}
+                    seed={story.sender}
+                    avatarUrl={storyAvatar}
+                    size="lg"
+                  />
                 </div>
+                <span className="text-[10px] font-medium truncate max-w-[54px] text-center opacity-80">
+                  {story.senderName}
+                </span>
               </div>
-              <span className="text-[10px] font-medium truncate max-w-[54px] text-center opacity-80">
-                {story.senderName}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -411,11 +405,11 @@ export const ContactsScreen: React.FC<Props> = ({
           visibleContacts.map((contact) => {
               const displayName = contact.customNickname || contact.name;
               const preview = getContactPreview(contact.pin);
-              const avatarTone = getAvatarTone(contact.pin);
               const livePeer = onlinePeers[contact.pin];
               const isPeerOnline = livePeer ? livePeer.status === 'online' : !!contact.isOnline;
               const liveLastSeen = livePeer?.lastSeen || contact.lastSeen;
               const badgeUnread = Math.max(preview.unreadCount, contact.unreadCount || 0);
+              const contactAvatar = livePeer?.avatarUrl || contact.avatarUrl;
 
               return (
                 <div
@@ -426,20 +420,14 @@ export const ContactsScreen: React.FC<Props> = ({
                   }}
                   className="relative flex items-center gap-3 px-4 py-3 jelly-glass rounded-[26px] hover:brightness-105 transition cursor-pointer group"
                 >
-                  <div className="relative shrink-0">
-                    <div
-                      className={`w-12 h-12 rounded-full bg-gradient-to-br ${avatarTone} flex items-center justify-center text-white font-semibold text-base border border-white/50 shadow-sm`}
-                    >
-                      {displayName.charAt(0).toUpperCase()}
-                    </div>
-
-                    <span
-                      className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white ${
-                        isPeerOnline ? 'bg-emerald-500' : 'bg-slate-400'
-                      }`}
-                      title={isPeerOnline ? 'Online' : 'Offline'}
-                    />
-                  </div>
+                  <AvatarView
+                    name={displayName}
+                    seed={contact.pin}
+                    avatarUrl={contactAvatar}
+                    size="lg"
+                    showOnlineDot={true}
+                    isOnline={isPeerOnline}
+                  />
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">

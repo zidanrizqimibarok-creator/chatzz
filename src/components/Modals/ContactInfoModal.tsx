@@ -1,6 +1,7 @@
 import React from 'react';
 import { Contact, DisappearingTimer } from '../../types';
 import { formatLastSeen } from '../../utils/dateTime';
+import { AvatarView } from '../AvatarView';
 
 interface Props {
   isOpen: boolean;
@@ -64,14 +65,14 @@ export const ContactInfoModal: React.FC<Props> = ({
         <div className="p-5 overflow-y-auto space-y-4">
           {/* Contact Identity Card */}
           <div className="jelly-glass rounded-[28px] p-5 flex flex-col items-center text-center">
-            <div className="relative mb-3">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-white font-bold text-2xl flex items-center justify-center shadow-md border-2 border-white/60">
-                {savedName.charAt(0).toUpperCase()}
-              </div>
-              <span
-                className={`absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full border-2 border-white ${
-                  isOnline ? 'bg-emerald-500' : 'bg-slate-400'
-                }`}
+            <div className="mb-3">
+              <AvatarView
+                name={savedName}
+                seed={contact.pin}
+                avatarUrl={contact.avatarUrl}
+                size="xl"
+                showOnlineDot={true}
+                isOnline={isOnline}
               />
             </div>
 

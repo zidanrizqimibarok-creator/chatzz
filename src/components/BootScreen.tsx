@@ -7,70 +7,52 @@ interface Props {
   statusText?: string;
 }
 
-const BOOT_STEPS = [
-  'Menyiapkan ruang obrolan...',
-  'Memverifikasi brankas lokal...',
-  'Menyinkronkan koneksi...',
-  'Siap digunakan',
-];
-
 export const BootScreen: React.FC<Props> = ({ onComplete, onUserInteraction }) => {
-  const [progress, setProgress] = useState(0);
-  const [stepIndex, setStepIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        const next = prev + 25;
-        if (next >= 100) {
-          clearInterval(interval);
-          setStepIndex(BOOT_STEPS.length - 1);
-          setTimeout(() => {
-            setIsFading(true);
-            setTimeout(onComplete, 240);
-          }, 100);
-          return 100;
-        }
+    const fadeTimer = setTimeout(() => {
+      setIsFading(true);
+    }, 680);
 
-        const calculatedIndex = Math.min(
-          Math.floor((next / 100) * BOOT_STEPS.length),
-          BOOT_STEPS.length - 1
-        );
-        setStepIndex(calculatedIndex);
-        return next;
-      });
-    }, 85);
+    const doneTimer = setTimeout(() => {
+      onComplete();
+    }, 940);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(doneTimer);
+    };
   }, [onComplete]);
 
   return (
     <div
       onClick={() => onUserInteraction?.()}
-      className={`fixed inset-0 w-full h-full z-50 flex flex-col items-center justify-center p-6 sm:p-8 lumo-overlay-bg transition-opacity duration-300 select-none ${
+      className={`fixed inset-0 w-full h-full z-[120] flex flex-col items-center justify-between px-6 py-10 pb-safe lumo-overlay-bg transition-opacity duration-300 select-none ${
         isFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      <div className="jelly-glass rounded-[36px] px-10 py-9 flex flex-col items-center max-w-xs w-full">
-        <LumoLogo size="xl" className="mb-4 sticker-anim-spring" />
+      <div className="h-6 shrink-0" aria-hidden="true" />
 
-        <h1 className="text-2xl font-extrabold tracking-tight">Lumo</h1>
-        <p className="text-xs opacity-60 mt-0.5 mb-7 font-semibold">by Lynq</p>
-
-        <div className="w-44 h-2 bg-slate-400/20 rounded-full overflow-hidden mb-3 shadow-inner">
+      {/* Clean flagship splash: centered emblem with soft crystal glow */}
+      <div className="flex flex-col items-center justify-center lumo-boot-rise">
+        <div className="relative flex items-center justify-center">
           <div
-            className="h-full rounded-full transition-all duration-200"
+            className="absolute w-32 h-32 rounded-full pointer-events-none"
             style={{
-              width: `${progress}%`,
-              background: 'linear-gradient(90deg, #38bdf8, #0284c7)',
+              background:
+                'radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, transparent 72%)',
             }}
+            aria-hidden="true"
           />
+          <LumoLogo size="xl" className="!w-24 !h-24 !rounded-[28px] shadow-xl border-white/90" />
         </div>
+      </div>
 
-        <span className="text-xs opacity-70 font-medium text-center">
-          {BOOT_STEPS[stepIndex]}
-        </span>
+      {/* Quiet bottom brand signature (WhatsApp/Telegram style) */}
+      <div className="flex flex-col items-center gap-0.5 text-center">
+        <span className="text-[11px] font-medium opacity-45 tracking-wide">from</span>
+        <span className="text-sm font-bold tracking-tight opacity-85">Lynq</span>
       </div>
     </div>
   );

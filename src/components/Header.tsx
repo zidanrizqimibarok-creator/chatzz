@@ -1,9 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { LumoLogo } from './LumoLogo';
+import { AvatarView } from './AvatarView';
 import { formatClockTime } from '../utils/dateTime';
 
 interface Props {
   pin: string;
+  myName?: string;
+  avatarId?: string;
+  avatarUrl?: string;
+  className?: string;
   isOnline?: boolean;
   isConnected?: boolean;
   onlineCount?: number;
@@ -23,6 +28,10 @@ interface Props {
 
 export const Header: React.FC<Props> = ({
   pin,
+  myName = 'Lumo',
+  avatarId,
+  avatarUrl,
+  className = '',
   isOnline = true,
   isConnected = true,
   onlineCount = 1,
@@ -67,7 +76,7 @@ export const Header: React.FC<Props> = ({
   const effectiveOnline = isConnected;
 
   return (
-    <header className="mx-2 mt-2 mb-1 h-14 jelly-bar rounded-[28px] px-3 sm:px-4 flex items-center justify-between relative z-30 select-none shrink-0">
+    <header className={`mx-2 mt-2 mb-1 h-14 jelly-bar rounded-[28px] px-3 sm:px-4 flex items-center justify-between relative z-30 select-none shrink-0 ${className}`}>
       {/* Brand & Live Status + Clock */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="relative shrink-0">
@@ -268,10 +277,16 @@ export const Header: React.FC<Props> = ({
 
         <button
           onClick={onOpenProfile}
-          className="min-h-[40px] min-w-[40px] rounded-full jelly-glass text-sky-600 transition flex items-center justify-center cursor-pointer jelly-press"
-          title="Profil"
+          className="min-h-[40px] min-w-[40px] rounded-full jelly-glass text-sky-600 transition flex items-center justify-center cursor-pointer jelly-press p-0.5"
+          title="Profil & Foto"
         >
-          <i className="fa-regular fa-circle-user text-base"></i>
+          <AvatarView
+            name={myName}
+            seed={pin}
+            avatarUrl={avatarUrl}
+            avatarId={avatarId}
+            size="sm"
+          />
         </button>
       </div>
     </header>

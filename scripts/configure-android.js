@@ -6,26 +6,47 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
-const manifestPath = path.join(rootDir, 'android/app/src/main/AndroidManifest.xml');
-const resPath = path.join(rootDir, 'android/app/src/main/res');
+const androidDir = path.join(rootDir, 'android');
+const appDir = path.join(androidDir, 'app');
+const manifestPath = path.join(appDir, 'src/main/AndroidManifest.xml');
+const resPath = path.join(appDir, 'src/main/res');
 const logoPath = path.join(rootDir, 'public/logo.png');
 const stringsXmlPath = path.join(resPath, 'values/strings.xml');
-const buildGradlePath = path.join(rootDir, 'android/app/build.gradle');
+const buildGradlePath = path.join(appDir, 'build.gradle');
+const variablesGradlePath = path.join(androidDir, 'variables.gradle');
+const keystoreSrcPath = path.join(rootDir, 'scripts/lumo-signing.keystore');
+const keystoreDestPath = path.join(appDir, 'lumo-signing.keystore');
 
-console.log('--- Configuring Android for Lumo ---');
+console.log('--- Configuring Android for Lumo v1.3.0 ---');
 
-// 1. Android Manifest permissions & hardware features
+// 1. Copy deterministic Lumo signing keystore so every APK update installs cleanly without signature conflict
+if (fs.existsSync(keystoreSrcPath) && fs.existsSync(appDir)) {
+  fs.copyFileSync(keystoreSrcPath, keystoreDestPath);
+  console.log('✓ Deterministic Lumo signing keystore copied to android/app/lumo-signing.keystore.');
+}
+
+// 2. Optimize minSdkVersion in variables.gradle (Android 7.0+ / SDK 24 up to latest Android 16/17)
+if (fs.existsSync(variablesGradlePath)) {
+  let varsGradle = fs.readFileSync(variablesGradlePath, 'utf8');
+  varsGradle = varsGradle.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24');
+  fs.writeFileSync(variablesGradlePath, varsGradle, 'utf8');
+  console.log('✓ variables.gradle set minSdkVersion = 24 (widest Android support compatible with Capacitor 9).');
+}
+
+// 3. Android Manifest permissions, hardware acceleration & features
 if (fs.existsSync(manifestPath)) {
   let manifest = fs.readFileSync(manifestPath, 'utf8');
 
   const permissions = [
     'android.permission.INTERNET',
+    'android.permission.ACCESS_NETWORK_STATE',
+    'android.permission.WAKE_LOCK',
+    'android.permission.VIBRATE',
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.RECEIVE_BOOT_COMPLETED',
     'android.permission.CAMERA',
     'android.permission.RECORD_AUDIO',
     'android.permission.MODIFY_AUDIO_SETTINGS',
-    'android.permission.POST_NOTIFICATIONS',
-    'android.permission.VIBRATE',
-    'android.permission.ACCESS_NETWORK_STATE',
   ];
 
   const features = [
@@ -47,26 +68,28 @@ if (fs.existsSync(manifestPath)) {
     }
   }
 
-  // Enable usesCleartextTraffic for WebSockets & MQTT network connections
   if (!manifest.includes('android:usesCleartextTraffic="true"')) {
     manifest = manifest.replace(
       '<application',
-      '<application android:usesCleartextTraffic="true"'
+      '<application android:usesCleartextTraffic="true" android:hardwareAccelerated="true"'
+    );
+  } else if (!manifest.includes('android:hardwareAccelerated="true"')) {
+    manifest = manifest.replace(
+      '<application',
+      '<application android:hardwareAccelerated="true"'
     );
   }
 
   if (addedPerms) {
     manifest = manifest.replace('</manifest>', `${addedPerms}</manifest>`);
-    fs.writeFileSync(manifestPath, manifest, 'utf8');
-    console.log('✓ AndroidManifest.xml updated with camera, audio, and notification permissions.');
-  } else {
-    console.log('• AndroidManifest.xml permissions already configured.');
   }
+  fs.writeFileSync(manifestPath, manifest, 'utf8');
+  console.log('✓ AndroidManifest.xml updated with notifications, background wake, camera, audio & GPU acceleration.');
 } else {
   console.log('! AndroidManifest.xml not found yet (will be created by cap add android).');
 }
 
-// 2. Set App Name to "Lumo" in strings.xml
+// 4. Set App Name to "Lumo" in strings.xml
 if (fs.existsSync(stringsXmlPath)) {
   let stringsXml = fs.readFileSync(stringsXmlPath, 'utf8');
   stringsXml = stringsXml.replace(
@@ -81,16 +104,58 @@ if (fs.existsSync(stringsXmlPath)) {
   console.log('✓ strings.xml set app_name to "Lumo".');
 }
 
-// 3. Configure Version 1.2 in android/app/build.gradle
+// 5. Configure Version 1.3.0 (versionCode 130) + Consistent SigningConfig in android/app/build.gradle
 if (fs.existsSync(buildGradlePath)) {
   let gradle = fs.readFileSync(buildGradlePath, 'utf8');
-  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 120');
-  gradle = gradle.replace(/versionName\s+".*?"/, 'versionName "1.2"');
+  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 130');
+  gradle = gradle.replace(/versionName\s+".*?"/, 'versionName "1.3.0"');
+
+  if (!gradle.includes('lumoSigning')) {
+    const signingBlock = `    signingConfigs {
+        lumoSigning {
+            storeFile file('lumo-signing.keystore')
+            storePassword 'lumo2026android'
+            keyAlias 'lumokey'
+            keyPassword 'lumo2026android'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.lumoSigning
+        }`;
+    gradle = gradle.replace(/buildTypes\s*\{/, signingBlock);
+    gradle = gradle.replace(
+      /release\s*\{/,
+      `release {\n            signingConfig signingConfigs.lumoSigning`
+    );
+  }
+
   fs.writeFileSync(buildGradlePath, gradle, 'utf8');
-  console.log('✓ build.gradle configured to Version 1.2 (versionCode 120).');
+  console.log('✓ build.gradle configured to Version 1.3.0 (versionCode 130) with deterministic Lumo signing.');
 }
 
-// 4. Replace Launcher Icons with Lumo Logo across all densities
+// 6. Add monochrome notification vector icon (ic_stat_lumo.xml) for Android notification bar
+if (fs.existsSync(resPath)) {
+  const drawableDir = path.join(resPath, 'drawable');
+  if (!fs.existsSync(drawableDir)) {
+    fs.mkdirSync(drawableDir, { recursive: true });
+  }
+  const notifIconXml = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M20,2H4C2.9,2 2,2.9 2,4v18l4,-4h14c1.1,0 2,-0.9 2,-2V4C22,2.9 21.1,2 20,2zM13.5,13.5l-1.5,3l-1.5,-3l-3,-1.5l3,-1.5l1.5,-3l1.5,3l3,1.5L13.5,13.5z" />
+</vector>
+`;
+  fs.writeFileSync(path.join(drawableDir, 'ic_stat_lumo.xml'), notifIconXml, 'utf8');
+  console.log('✓ Added Android notification smallIcon drawable (ic_stat_lumo.xml).');
+}
+
+// 7. Replace Launcher Icons with Lumo Logo across all densities
 if (fs.existsSync(logoPath) && fs.existsSync(resPath)) {
   const logoBuffer = fs.readFileSync(logoPath);
   const mipmapDirs = [
@@ -123,7 +188,7 @@ if (fs.existsSync(logoPath) && fs.existsSync(resPath)) {
     console.log('✓ Removed default Capacitor anydpi-v26 icons so native Lumo logo is always displayed.');
   }
 
-  // Copy to drawable splash screens and drawables if present
+  // Copy to drawable splash screens if present
   const drawableDirs = [
     'drawable',
     'drawable-port-hdpi',

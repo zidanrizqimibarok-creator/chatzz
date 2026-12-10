@@ -99,6 +99,7 @@ export interface GlobalMessage {
   id: string;
   senderPin: string;
   senderName: string;
+  senderAvatarUrl?: string;
   text: string;
   time: string;
   timestamp: number;

@@ -1,5 +1,5 @@
-// Service Worker for Chatzz Messenger Background Notifications
-self.addEventListener('install', (event) => {
+// Service Worker for Lumo by Lynq Background Notifications
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
@@ -19,6 +19,7 @@ self.addEventListener('notificationclick', (event) => {
       if (self.clients.openWindow) {
         return self.clients.openWindow('/');
       }
+      return undefined;
     })
   );
 });

@@ -9,6 +9,7 @@ import { RichMessageText } from './RichMessageText';
 import { EmojiSticker } from './EmojiSticker';
 import { EmojiEffectOverlay } from './EmojiEffectOverlay';
 import { ContactCardBubble, parseContactCardMessage } from './ContactCardBubble';
+import { AvatarView } from './AvatarView';
 import {
   CanvasEmojiEffectSpec,
   detectCanvasEmojiEffect,
@@ -28,7 +29,7 @@ interface Props {
   groups?: GroupRoom[];
   messages: Message[];
   isPartnerTyping?: boolean;
-  onlinePeers?: Record<string, { name?: string; status: string; lastSeen: number }>;
+  onlinePeers?: Record<string, { name?: string; avatarUrl?: string; status: string; lastSeen: number }>;
   pinnedMessage?: PinnedMessageInfo | null;
   disappearingTimer?: DisappearingTimer;
   onBack: () => void;
@@ -497,12 +498,12 @@ export const ChatScreen: React.FC<Props> = ({
       className="h-[var(--app-height,100vh)] flex-1 flex flex-col bg-transparent overflow-hidden relative select-none"
       onClick={() => selectedActionTimestamp && setSelectedActionTimestamp(null)}
     >
-      {/* Floating Liquid Glass Jelly Chat Header */}
-      <div className="mx-2 mt-2 mb-1 h-14 jelly-bar rounded-[28px] px-2.5 sm:px-3.5 flex items-center justify-between z-20 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* WhatsApp / Telegram-inspired Clean Chat Header */}
+      <div className="mx-1.5 sm:mx-2 mt-1.5 sm:mt-2 mb-1 h-14 jelly-bar rounded-[26px] px-2 sm:px-3.5 flex items-center justify-between z-20 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <button
             onClick={onBack}
-            className="min-h-[42px] px-2.5 rounded-full jelly-row text-sky-600 flex items-center gap-1 transition shrink-0 cursor-pointer jelly-press"
+            className="min-h-[42px] min-w-[40px] px-2 rounded-full jelly-row text-sky-600 flex items-center gap-1 transition shrink-0 cursor-pointer jelly-press"
             title="Kembali"
           >
             <i className="fa-solid fa-chevron-left text-sm"></i>
@@ -512,20 +513,17 @@ export const ChatScreen: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setIsContactInfoOpen(true)}
-            className="flex items-center gap-2 min-w-0 text-left cursor-pointer hover:opacity-85 transition"
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer hover:opacity-85 transition"
             title="Lihat Info & Ubah Nama Kontak"
           >
-            <div className="relative shrink-0">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-semibold text-xs border border-white/50 shadow-sm">
-                {displayName.charAt(0).toUpperCase()}
-              </div>
-              <span
-                className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
-                  isPeerOnline ? 'bg-emerald-500' : 'bg-slate-400'
-                }`}
-                title={isPeerOnline ? 'Online' : 'Offline'}
-              />
-            </div>
+            <AvatarView
+              name={displayName}
+              seed={contact.pin}
+              avatarUrl={livePeer?.avatarUrl || contact.avatarUrl}
+              size="sm"
+              showOnlineDot={true}
+              isOnline={isPeerOnline}
+            />
 
             <div className="min-w-0">
               <h3 className="font-semibold text-[14px] truncate leading-tight flex items-center gap-1.5">
@@ -763,13 +761,13 @@ export const ChatScreen: React.FC<Props> = ({
 
       {/* Messages Canvas Wrapper */}
       <div
-        className="relative flex-1 flex flex-col overflow-hidden rounded-[28px] mx-1.5"
+        className="relative flex-1 flex flex-col overflow-hidden rounded-[24px] sm:rounded-[28px] mx-1 sm:mx-1.5"
         style={activeWallpaper.style}
       >
         <div
           ref={scrollContainerRef}
           onScroll={handleScroll}
-          className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5 relative"
+          className="flex-1 overflow-y-auto overscroll-y-contain px-3 sm:px-3.5 py-3 space-y-2.5 relative"
         >
         <EmojiEffectOverlay effect={canvasEffect} />
 

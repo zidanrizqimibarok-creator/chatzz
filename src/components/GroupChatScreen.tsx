@@ -11,6 +11,7 @@ import { EmojiSticker } from './EmojiSticker';
 import { EmojiEffectOverlay } from './EmojiEffectOverlay';
 import { PollMessageCard, parsePollMessage } from './PollMessageCard';
 import { ContactCardBubble, parseContactCardMessage } from './ContactCardBubble';
+import { AvatarView } from './AvatarView';
 import {
   CanvasEmojiEffectSpec,
   detectCanvasEmojiEffect,
@@ -25,7 +26,7 @@ interface Props {
   contacts: Contact[];
   groups?: GroupRoom[];
   messages: Message[];
-  onlinePeers?: Record<string, { name?: string; status: string; lastSeen: number }>;
+  onlinePeers?: Record<string, { name?: string; avatarUrl?: string; status: string; lastSeen: number }>;
   typingMembers?: { pin: string; name: string }[];
   pinnedMessage?: PinnedMessageInfo | null;
   onBack: () => void;
@@ -500,12 +501,12 @@ export const GroupChatScreen: React.FC<Props> = ({
       className="absolute inset-0 h-[var(--app-height,100vh)] bg-transparent flex flex-col z-20 select-none"
       onClick={() => selectedActionTs && setSelectedActionTs(null)}
     >
-      {/* Floating Liquid Glass Jelly Group Header */}
-      <div className="mx-2 mt-2 mb-1 h-14 jelly-bar rounded-[28px] px-2.5 sm:px-3.5 flex items-center justify-between z-20 shrink-0">
-        <div className="flex items-center gap-2 overflow-hidden">
+      {/* WhatsApp / Telegram-inspired Clean Group Header */}
+      <div className="mx-1.5 sm:mx-2 mt-1.5 sm:mt-2 mb-1 h-14 jelly-bar rounded-[26px] px-2 sm:px-3.5 flex items-center justify-between z-20 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-hidden">
           <button
             onClick={onBack}
-            className="min-h-[42px] px-2.5 rounded-full jelly-row text-sky-600 flex items-center gap-1 transition shrink-0 cursor-pointer jelly-press"
+            className="min-h-[42px] min-w-[40px] px-2 rounded-full jelly-row text-sky-600 flex items-center gap-1 transition shrink-0 cursor-pointer jelly-press"
             title="Kembali"
           >
             <i className="fa-solid fa-chevron-left text-sm"></i>
@@ -711,9 +712,21 @@ export const GroupChatScreen: React.FC<Props> = ({
                   } group ${isHighlighted ? 'bg-sky-400/15 p-1.5 -m-1.5' : ''}`}
                 >
                   {!isMe && (
-                    <span className={`text-[11px] font-semibold ml-3 mb-0.5 ${memberColor}`}>
-                      {senderDisplayName}
-                    </span>
+                    <div className="flex items-center gap-1.5 ml-1.5 mb-0.5">
+                      <AvatarView
+                        name={senderDisplayName}
+                        seed={msg.sender}
+                        avatarUrl={
+                          onlinePeers[msg.sender]?.avatarUrl ||
+                          contacts.find((c) => c.pin === msg.sender)?.avatarUrl
+                        }
+                        size="xs"
+                        className="scale-75 origin-left"
+                      />
+                      <span className={`text-[11px] font-semibold -ml-1 ${memberColor}`}>
+                        {senderDisplayName}
+                      </span>
+                    </div>
                   )}
 
                   {sticker.isSticker ? (

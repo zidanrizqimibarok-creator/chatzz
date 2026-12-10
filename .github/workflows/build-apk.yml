@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -36,21 +39,36 @@ jobs:
             npx cap add android
           fi
 
-      - name: Configure Android Permissions, App Name, Version & Lumo Icons
+      - name: Configure Android Permissions, Signing, SDK, Version & Lumo Icons
         run: node scripts/configure-android.js
 
       - name: Sync Web Assets to Android
         run: npx cap sync android
 
-      - name: Build Android Debug APK
+      - name: Build Consistently Signed Lumo APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          mkdir -p ../release-apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../release-apk/Lumo-v1.3.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../release-apk/Lumo-latest.apk
 
       - name: Upload Lumo APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Lumo-APK-v1.2
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: Lumo-APK-v1.3.0
+          path: release-apk/Lumo-v1.3.0.apk
           if-no-files-found: error
+
+      - name: Publish Direct Download APK Release (Optional)
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.3.0
+          name: Lumo v1.3.0
+          files: |
+            release-apk/Lumo-v1.3.0.apk
+            release-apk/Lumo-latest.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

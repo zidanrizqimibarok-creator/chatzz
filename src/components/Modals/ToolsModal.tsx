@@ -2,11 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { AppTheme, AutoLockOption } from '../../types';
 import {
   getNotificationStatus,
+  getNotificationStatusAsync,
+  isNativeApp,
   NotificationStatusKind,
   requestNotificationPermissionDetailed,
   showWebNotification,
 } from '../../utils/webNotification';
 import { playMessageSound } from '../../utils/sound';
+import { LUMO_APP_VERSION } from '../../config/version';
+import type { UpdateCheckStatus } from './InAppUpdateModal';
 
 interface Props {
   isOpen: boolean;
@@ -68,11 +72,27 @@ export const ToolsModal: React.FC<Props> = ({
   const [activeTab, setActiveTab] = useState<TabType>('theme');
   const [notifPermission, setNotifPermission] = useState<NotificationStatusKind>(() => getNotificationStatus());
   const [notifFeedback, setNotifFeedback] = useState<string>('');
+  const [updateStatus, setUpdateStatus] = useState<UpdateCheckStatus | null>(null);
+
+  const nativeApk = isNativeApp();
 
   useEffect(() => {
     setNotifPermission(getNotificationStatus());
     setNotifFeedback('');
+    setUpdateStatus(null);
+    if (isOpen) {
+      getNotificationStatusAsync().then((perm) => setNotifPermission(perm));
+    }
   }, [isOpen]);
+
+  useEffect(() => {
+    const handleUpdateStatus = (ev: Event) => {
+      const detail = (ev as CustomEvent<UpdateCheckStatus>).detail;
+      if (detail) setUpdateStatus(detail);
+    };
+    window.addEventListener('lumo-update-status', handleUpdateStatus);
+    return () => window.removeEventListener('lumo-update-status', handleUpdateStatus);
+  }, []);
 
   if (!isOpen) return null;
 
@@ -286,15 +306,19 @@ export const ToolsModal: React.FC<Props> = ({
                 <div className="px-4 py-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold">Notifikasi Browser Chrome</div>
+                      <div className="text-xs font-semibold">
+                        {nativeApk ? 'Notifikasi Aplikasi Lumo' : 'Notifikasi Perangkat'}
+                      </div>
                       <div className="text-[11px] opacity-65">
                         {notifPermission === 'granted'
                           ? 'Aktif untuk pesan baru masuk'
                           : notifPermission === 'denied'
-                          ? 'Diblokir di pengaturan Chrome'
+                          ? nativeApk
+                            ? 'Diblokir di Setelan HP (Aplikasi → Lumo)'
+                            : 'Diblokir di pengaturan browser'
                           : notifPermission === 'unsupported'
-                          ? 'Browser belum mendukung Notification API'
-                          : 'Klik Izinkan untuk memunculkan pop-up Chrome'}
+                          ? 'Menggunakan suara & banner dalam aplikasi'
+                          : 'Ketuk Izinkan untuk mengaktifkan pemberitahuan'}
                       </div>
                     </div>
                     <button
@@ -427,17 +451,50 @@ export const ToolsModal: React.FC<Props> = ({
                     <i className="fa-solid fa-chevron-right text-[10px] opacity-40"></i>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new CustomEvent('lumo-check-update'))}
-                  className="w-full px-4 py-3.5 text-left text-xs font-semibold hover:bg-white/30 flex items-center justify-between text-sky-600 dark:text-sky-400"
-                >
-                  <span className="flex items-center gap-2">
-                    <i className="fa-solid fa-cloud-arrow-down text-xs"></i>
-                    <span>Periksa Pembaruan Lumo (In-App OTA)</span>
-                  </span>
-                  <i className="fa-solid fa-rotate text-[10px] opacity-70"></i>
-                </button>
+                <div className="px-4 py-3.5 space-y-2.5">
+                  <button
+                    type="button"
+                    disabled={updateStatus?.checking}
+                    onClick={() => window.dispatchEvent(new CustomEvent('lumo-check-update'))}
+                    className="w-full text-left text-xs font-semibold flex items-center justify-between text-sky-600 dark:text-sky-400 disabled:opacity-60"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <i className="fa-solid fa-cloud-arrow-down text-xs shrink-0"></i>
+                      <span className="truncate">Periksa Pembaruan Lumo (v{LUMO_APP_VERSION})</span>
+                    </span>
+                    <i
+                      className={`fa-solid fa-rotate text-[11px] opacity-75 shrink-0 ${
+                        updateStatus?.checking ? 'animate-spin' : ''
+                      }`}
+                    ></i>
+                  </button>
+
+                  {updateStatus && (
+                    <div className="rounded-[16px] bg-slate-500/10 px-3 py-2.5 text-[11px] space-y-2 leading-relaxed">
+                      <p className="opacity-85">{updateStatus.message}</p>
+                      {!updateStatus.checking && (
+                        <div className="flex flex-wrap items-center gap-3 pt-0.5 font-semibold">
+                          <a
+                            href={updateStatus.releasesUrl || 'https://github.com/zidanrizqimibarok-creator/chatzz.id/releases'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sky-600 dark:text-sky-400 hover:underline"
+                          >
+                            Buka Rilis APK
+                          </a>
+                          <a
+                            href={updateStatus.actionsUrl || 'https://github.com/zidanrizqimibarok-creator/chatzz.id/actions'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sky-600 dark:text-sky-400 hover:underline"
+                          >
+                            Buka GitHub Actions
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <button

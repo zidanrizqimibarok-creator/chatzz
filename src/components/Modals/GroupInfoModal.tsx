@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { GroupRoom, Contact } from '../../types';
+import { AvatarView } from '../AvatarView';
 
 interface Props {
   isOpen: boolean;
@@ -233,13 +234,12 @@ export const GroupInfoModal: React.FC<Props> = ({
                 return (
                   <div key={pin} className="px-3.5 py-2.5 flex items-center justify-between">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs text-white shrink-0 ${
-                          isMe ? 'bg-sky-500' : isMemberCreator ? 'bg-amber-500' : 'bg-slate-500'
-                        }`}
-                      >
-                        {displayName.charAt(0).toUpperCase()}
-                      </div>
+                      <AvatarView
+                        name={displayName}
+                        seed={pin}
+                        avatarUrl={contact?.avatarUrl}
+                        size="xs"
+                      />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[13px] font-medium truncate">

@@ -1,5 +1,11 @@
 {
   "appId": "id.lumo.app",
   "appName": "Lumo",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_lumo",
+      "iconColor": "#0284c7"
+    }
+  }
 }

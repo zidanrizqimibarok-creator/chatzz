@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import mqtt, { MqttClient } from 'mqtt';
+import { App as CapacitorApp } from '@capacitor/app';
 import {
   Contact,
   Message,
@@ -28,7 +29,11 @@ import { ContactsScreen } from './components/ContactsScreen';
 import { ChatScreen } from './components/ChatScreen';
 import { GroupChatScreen } from './components/GroupChatScreen';
 import { GlobalChatScreen } from './components/GlobalChatScreen';
-import { showWebNotification, startTitleBlink } from './utils/webNotification';
+import {
+  initNotifications,
+  showWebNotification,
+  startTitleBlink,
+} from './utils/webNotification';
 import {
   getCurrentSession,
   verifyActiveSession,
@@ -128,6 +133,9 @@ export default function App() {
   const [avatarId, setAvatarId] = useState<string>(() => {
     return localStorage.getItem('chatzz_avatar_id') || 'robot';
   });
+  const [myAvatarUrl, setMyAvatarUrl] = useState<string>(() => {
+    return localStorage.getItem('chatzz_avatar_url') || '';
+  });
   const [nowPlaying, setNowPlaying] = useState<string>(() => {
     return localStorage.getItem('chatzz_now_playing') || '';
   });
@@ -181,7 +189,7 @@ export default function App() {
   });
 
   const [onlinePeers, setOnlinePeers] = useState<
-    Record<string, { name?: string; status: Presence; lastSeen: number }>
+    Record<string, { name?: string; avatarUrl?: string; status: Presence; lastSeen: number }>
   >({});
 
   const [globalMessages, setGlobalMessages] = useState<GlobalMessage[]>(() => {
@@ -476,6 +484,8 @@ export default function App() {
       if (savedStatus) setMyStatus(savedStatus);
       const savedAvatar = localStorage.getItem('chatzz_avatar_id');
       if (savedAvatar) setAvatarId(savedAvatar);
+      const savedAvatarUrl = localStorage.getItem('chatzz_avatar_url') || '';
+      setMyAvatarUrl(savedAvatarUrl);
       const savedSound = localStorage.getItem('chatzz_notif_sound') as NotificationSound | null;
       if (savedSound) setNotifSound(savedSound);
       setShareOnlineStatus(localStorage.getItem('chatzz_share_online') !== 'false');
@@ -646,6 +656,7 @@ export default function App() {
         sender: myPin,
         pin: myPin,
         name: myName,
+        avatarUrl: myAvatarUrl || undefined,
         status,
         lastSeen: Date.now(),
         timestamp: Date.now(),
@@ -667,6 +678,7 @@ export default function App() {
         type: 'PRESENCE_PING',
         sender: myPin,
         name: myName,
+        avatarUrl: myAvatarUrl || undefined,
         timestamp: Date.now(),
       };
       if (mqttClientRef.current?.connected) {
@@ -688,10 +700,20 @@ export default function App() {
       const visible = document.visibilityState === 'visible';
       broadcastPresence(visible);
       if (visible) {
+        if (mqttClientRef.current && !mqttClientRef.current.connected) {
+          try {
+            mqttClientRef.current.reconnect();
+          } catch {}
+        }
         requestPeersPresence();
       }
     };
     const handleOnline = () => {
+      if (mqttClientRef.current && !mqttClientRef.current.connected) {
+        try {
+          mqttClientRef.current.reconnect();
+        } catch {}
+      }
       broadcastPresence(document.visibilityState === 'visible');
       requestPeersPresence();
     };
@@ -700,9 +722,40 @@ export default function App() {
 
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('online', handleOnline);
+    window.addEventListener('focus', handleOnline);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('pagehide', handleUnload);
     window.addEventListener('beforeunload', handleUnload);
+
+    let appStateHandle: { remove: () => Promise<void> } | null = null;
+    let effectDisposed = false;
+    try {
+      CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) {
+          if (mqttClientRef.current && !mqttClientRef.current.connected) {
+            try {
+              mqttClientRef.current.reconnect();
+            } catch {}
+          }
+          broadcastPresence(true);
+          requestPeersPresence();
+          if (stateRef.current.activeContactPin) {
+            callbacksRef.current.markConversationAsRead(stateRef.current.activeContactPin);
+          }
+          if (stateRef.current.activeGroup) {
+            callbacksRef.current.sendGroupReadACK(stateRef.current.activeGroup.id);
+          }
+        } else {
+          broadcastPresence(false);
+        }
+      }).then((h) => {
+        if (effectDisposed) {
+          h.remove().catch(() => {});
+        } else {
+          appStateHandle = h;
+        }
+      });
+    } catch {}
 
     broadcastPresence(document.visibilityState === 'visible');
     if (document.visibilityState === 'visible') {
@@ -716,14 +769,17 @@ export default function App() {
     }, 20000);
 
     return () => {
+      effectDisposed = true;
       clearInterval(heartbeatTimer);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('online', handleOnline);
+      window.removeEventListener('focus', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('pagehide', handleUnload);
       window.removeEventListener('beforeunload', handleUnload);
+      appStateHandle?.remove().catch(() => {});
     };
-  }, [myPin, myName, shareOnlineStatus, mqttStatus, vaultSession]);
+  }, [myPin, myName, myAvatarUrl, shareOnlineStatus, mqttStatus, vaultSession]);
 
   // Explicit presence topic subscriptions per contact & group member for instant online/offline updates
   useEffect(() => {
@@ -828,11 +884,53 @@ export default function App() {
     showToast('Tema Diperbarui', `Tema diubah.`);
   };
 
-  // Avatar Setter
+  // Avatar & Profile Photo Setters
+  const publishUpdatedProfilePresence = useCallback(
+    (nextName: string, nextAvatarUrl: string) => {
+      if (!myPin || !mqttClientRef.current?.connected) return;
+      const now = Date.now();
+      const status: Presence = !shareOnlineStatus
+        ? 'hidden'
+        : document.visibilityState === 'visible'
+        ? 'online'
+        : 'offline';
+      const payload = {
+        type: 'PRESENCE_UPDATE',
+        sender: myPin,
+        pin: myPin,
+        name: nextName,
+        avatarUrl: nextAvatarUrl || '',
+        status,
+        lastSeen: now,
+        timestamp: now,
+      };
+      mqttClientRef.current.publish(`chatzz/presence/${myPin}`, JSON.stringify(payload), {
+        qos: 1,
+        retain: true,
+      });
+      try {
+        globalBcRef.current?.postMessage({ topic: 'presence', data: payload });
+      } catch {}
+    },
+    [myPin, shareOnlineStatus]
+  );
+
   const handleSelectAvatar = (avId: string) => {
     setAvatarId(avId);
     localStorage.setItem('chatzz_avatar_id', avId);
-    showToast('Avatar Diperbarui', 'Foto avatar retro berhasil dipasang.');
+    showToast('Avatar Diperbarui', 'Ikon avatar berhasil dipasang.');
+  };
+
+  const handleSaveProfilePhoto = (photoDataUrl: string) => {
+    setMyAvatarUrl(photoDataUrl);
+    if (photoDataUrl) {
+      localStorage.setItem('chatzz_avatar_url', photoDataUrl);
+      showToast('Foto Profil Disimpan', 'Foto profil baru Anda kini tampil di kontak.');
+    } else {
+      localStorage.removeItem('chatzz_avatar_url');
+      showToast('Foto Profil Dihapus', 'Kembali menggunakan avatar bawaan.');
+    }
+    publishUpdatedProfilePresence(myName, photoDataUrl);
   };
 
   // Sound Setter
@@ -1151,6 +1249,8 @@ export default function App() {
           ...prev,
           [data.sender]: {
             name: data.name || prev[data.sender]?.name,
+            avatarUrl:
+              typeof data.avatarUrl === 'string' ? data.avatarUrl : prev[data.sender]?.avatarUrl,
             status: 'online',
             lastSeen: now,
           },
@@ -1165,6 +1265,7 @@ export default function App() {
           sender: currentPin,
           pin: currentPin,
           name: stateRef.current.myName,
+          avatarUrl: stateRef.current.myAvatarUrl || undefined,
           status: myStatusNow,
           lastSeen: now,
           timestamp: now,
@@ -1293,25 +1394,46 @@ export default function App() {
           const nextStatus: Presence = (data.status as Presence) || 'offline';
           const isOnline = nextStatus === 'online';
           const lastSeenVal = data.lastSeen || now;
+          const nextAvatar =
+            typeof data.avatarUrl === 'string' ? data.avatarUrl : undefined;
           setOnlinePeers((prev) => ({
             ...prev,
             [senderPin]: {
               name: data.name || prev[senderPin]?.name,
+              avatarUrl: nextAvatar !== undefined ? nextAvatar : prev[senderPin]?.avatarUrl,
               status: nextStatus,
               lastSeen: lastSeenVal,
             },
           }));
-          setContacts((prev) =>
-            prev.map((c) =>
-              c.pin === senderPin
-                ? {
-                    ...c,
-                    isOnline,
-                    lastSeen: lastSeenVal,
-                  }
-                : c
-            )
-          );
+          setContacts((prev) => {
+            let changed = false;
+            const nextContacts = prev.map((c) => {
+              if (c.pin !== senderPin) return c;
+              const resolvedAvatar = nextAvatar !== undefined ? nextAvatar : c.avatarUrl;
+              const resolvedName = data.name || c.name;
+              if (
+                c.isOnline !== isOnline ||
+                c.lastSeen !== lastSeenVal ||
+                c.avatarUrl !== resolvedAvatar ||
+                c.name !== resolvedName
+              ) {
+                changed = true;
+              }
+              return {
+                ...c,
+                name: resolvedName,
+                avatarUrl: resolvedAvatar,
+                isOnline,
+                lastSeen: lastSeenVal,
+              };
+            });
+            if (changed && nextAvatar !== undefined) {
+              try {
+                localStorage.setItem('chatzz_user_contacts', JSON.stringify(nextContacts));
+              } catch {}
+            }
+            return nextContacts;
+          });
         }
         return;
       }
@@ -1464,9 +1586,16 @@ export default function App() {
             playMessageSound(currentNotifSound);
             showToast(contactObj.customNickname || contactObj.name, data.text);
 
-            if (document.hidden) {
-              showWebNotification(contactObj.customNickname || contactObj.name, data.text);
-              startTitleBlink(contactObj.customNickname || contactObj.name);
+            if (document.hidden || !isChatActiveVisible) {
+              showWebNotification(
+                contactObj.customNickname || contactObj.name,
+                data.text,
+                '/logo.png',
+                { pin: partnerPin }
+              );
+              if (document.hidden) {
+                startTitleBlink(contactObj.customNickname || contactObj.name);
+              }
             }
           }
 
@@ -1760,12 +1889,16 @@ export default function App() {
             playMessageSound(currentNotifSound);
             showToast(data.groupName || 'Grup Lumo', `${data.senderName || data.sender}: ${data.text}`);
 
-            if (document.hidden) {
+            if (document.hidden || !isGroupOpenVisible) {
               showWebNotification(
                 data.groupName ? `[${data.groupName}] ${data.senderName || data.sender}` : data.senderName || data.sender,
-                data.text
+                data.text,
+                '/logo.png',
+                { groupId }
               );
-              startTitleBlink(data.groupName || data.senderName || 'Grup');
+              if (document.hidden) {
+                startTitleBlink(data.groupName || data.senderName || 'Grup');
+              }
             }
           }
         }
@@ -1905,7 +2038,11 @@ export default function App() {
         setOnlinePeers((prev) => ({
           ...prev,
           [data.senderPin]: {
-            name: data.senderName,
+            name: data.name || data.senderName || prev[data.senderPin]?.name,
+            avatarUrl:
+              typeof data.senderAvatarUrl === 'string'
+                ? data.senderAvatarUrl
+                : prev[data.senderPin]?.avatarUrl,
             status: 'online',
             lastSeen: Date.now(),
           },
@@ -1918,6 +2055,7 @@ export default function App() {
           id: data.id,
           senderPin: data.senderPin || 'UNKNOWN',
           senderName: data.senderName || 'Pengguna Lumo',
+          senderAvatarUrl: data.senderAvatarUrl,
           text: data.text,
           time: data.time || formatClockTime(data.timestamp || Date.now()),
           timestamp: data.timestamp || Date.now(),
@@ -1940,6 +2078,7 @@ export default function App() {
   const stateRef = useRef({
     myPin,
     myName,
+    myAvatarUrl,
     myPresence,
     notifSound,
     shareOnlineStatus,
@@ -1951,6 +2090,7 @@ export default function App() {
   stateRef.current = {
     myPin,
     myName,
+    myAvatarUrl,
     myPresence,
     notifSound,
     shareOnlineStatus,
@@ -2018,6 +2158,8 @@ export default function App() {
             ...prev,
             [senderPin]: {
               name: d.name || prev[senderPin]?.name,
+              avatarUrl:
+                typeof d.avatarUrl === 'string' ? d.avatarUrl : prev[senderPin]?.avatarUrl,
               status: (d.status as Presence) || 'online',
               lastSeen: d.lastSeen || Date.now(),
             },
@@ -2071,12 +2213,12 @@ export default function App() {
         localStorage.setItem('chatzz_device_id', d);
         return d;
       })();
-    const clientId = 'chatzz_' + myPin + '_' + savedDeviceId;
+    const clientId = 'lumo_' + myPin + '_' + savedDeviceId;
     const client = mqtt.connect(brokerUrl, {
       clientId,
       keepalive: 25,
-      clean: true,
-      reconnectPeriod: 2000,
+      clean: false,
+      reconnectPeriod: 1500,
       connectTimeout: 10000,
       will: {
         topic: `chatzz/presence/${myPin}`,
@@ -2085,6 +2227,7 @@ export default function App() {
           sender: myPin,
           pin: myPin,
           name: stateRef.current.myName || myName,
+          avatarUrl: stateRef.current.myAvatarUrl || undefined,
           status: 'offline',
           lastSeen: Date.now(),
           timestamp: Date.now(),
@@ -2135,6 +2278,7 @@ export default function App() {
           sender: myPin,
           pin: myPin,
           name: stateRef.current.myName,
+          avatarUrl: stateRef.current.myAvatarUrl || undefined,
           status: initialPresenceStatus,
           lastSeen: Date.now(),
           timestamp: Date.now(),
@@ -2149,6 +2293,7 @@ export default function App() {
           type: 'ONLINE_SYNC',
           sender: myPin,
           name: stateRef.current.myName,
+          avatarUrl: stateRef.current.myAvatarUrl || undefined,
           timestamp: Date.now(),
         }),
         { qos: 1 }
@@ -2159,6 +2304,7 @@ export default function App() {
           type: 'PRESENCE_PING',
           sender: myPin,
           name: stateRef.current.myName,
+          avatarUrl: stateRef.current.myAvatarUrl || undefined,
           timestamp: Date.now(),
         }),
         { qos: 0 }
@@ -2224,7 +2370,11 @@ export default function App() {
             setOnlinePeers((prev) => ({
               ...prev,
               [senderPin]: {
-                name: data.name,
+                name: data.name || prev[senderPin]?.name,
+                avatarUrl:
+                  typeof data.avatarUrl === 'string'
+                    ? data.avatarUrl
+                    : prev[senderPin]?.avatarUrl,
                 status: peerStatus,
                 lastSeen: data.lastSeen || data.timestamp || Date.now(),
               },
@@ -2293,7 +2443,16 @@ export default function App() {
       }
     });
 
+    const mqttWatchdog = setInterval(() => {
+      if (document.visibilityState === 'visible' && !client.connected && !client.reconnecting) {
+        try {
+          client.reconnect();
+        } catch {}
+      }
+    }, 12000);
+
     return () => {
+      clearInterval(mqttWatchdog);
       client.end();
       mqttClientRef.current = null;
     };
@@ -2801,8 +2960,14 @@ export default function App() {
     showToast('Pesan Diteruskan', `Diteruskan ke ${count} tujuan.`);
   };
 
-  // Save Profile
-  const handleSaveProfile = (name: string, status: string, presence: Presence, shareOnline: boolean = true) => {
+  // Save Profile & Photo
+  const handleSaveProfile = (
+    name: string,
+    status: string,
+    presence: Presence,
+    shareOnline: boolean = true,
+    nextAvatarUrl?: string
+  ) => {
     setMyName(name);
     setMyStatus(status);
     setMyPresence(presence);
@@ -2811,7 +2976,20 @@ export default function App() {
     localStorage.setItem('chatzz_user_status', status);
     localStorage.setItem('chatzz_user_presence', presence);
     localStorage.setItem('chatzz_share_online', shareOnline ? 'true' : 'false');
+
+    const resolvedAvatarUrl = nextAvatarUrl !== undefined ? nextAvatarUrl : myAvatarUrl;
+    if (nextAvatarUrl !== undefined) {
+      setMyAvatarUrl(nextAvatarUrl);
+      if (nextAvatarUrl) {
+        localStorage.setItem('chatzz_avatar_url', nextAvatarUrl);
+      } else {
+        localStorage.removeItem('chatzz_avatar_url');
+      }
+    }
+
+    publishUpdatedProfilePresence(name, resolvedAvatarUrl);
     setIsProfileModalOpen(false);
+    showToast('Profil Disimpan', 'Profil dan foto berhasil diperbarui.');
   };
 
   // Create Group Room
@@ -3325,6 +3503,171 @@ export default function App() {
     [sendGroupReadACK]
   );
 
+  const navAndBackRef = useRef({
+    handleOpenOrAddPin,
+    handleSelectGroup,
+    isGlobalOpen,
+    activeContactPin,
+    activeGroup,
+    hasModalOpen:
+      isAddModalOpen ||
+      isProfileModalOpen ||
+      isStoryModalOpen ||
+      isScheduleModalOpen ||
+      isToolsModalOpen ||
+      isDebugModalOpen ||
+      isQrScannerOpen ||
+      isBroadcastModalOpen ||
+      isGroupModalOpen ||
+      isNowPlayingModalOpen ||
+      isAvatarPickerOpen ||
+      isSoundModalOpen ||
+      isStatsModalOpen ||
+      isDeviceTransferOpen ||
+      isEncryptedBackupOpen ||
+      !!contactToDelete ||
+      isClearCacheConfirmOpen ||
+      !!viewingStory ||
+      !!editingContact ||
+      !!recoveryKeyDisplay ||
+      isSettingUpPasscode,
+    closeModals: () => {
+      setIsAddModalOpen(false);
+      setIsProfileModalOpen(false);
+      setIsStoryModalOpen(false);
+      setIsScheduleModalOpen(false);
+      setIsToolsModalOpen(false);
+      setIsDebugModalOpen(false);
+      setIsQrScannerOpen(false);
+      setIsBroadcastModalOpen(false);
+      setIsGroupModalOpen(false);
+      setIsNowPlayingModalOpen(false);
+      setIsAvatarPickerOpen(false);
+      setIsSoundModalOpen(false);
+      setIsStatsModalOpen(false);
+      setIsDeviceTransferOpen(false);
+      setIsEncryptedBackupOpen(false);
+      setContactToDelete(null);
+      setIsClearCacheConfirmOpen(false);
+      setViewingStory(null);
+      setEditingContact(null);
+      setRecoveryKeyDisplay(null);
+      setIsSettingUpPasscode(false);
+    },
+  });
+  navAndBackRef.current = {
+    handleOpenOrAddPin,
+    handleSelectGroup,
+    isGlobalOpen,
+    activeContactPin,
+    activeGroup,
+    hasModalOpen:
+      isAddModalOpen ||
+      isProfileModalOpen ||
+      isStoryModalOpen ||
+      isScheduleModalOpen ||
+      isToolsModalOpen ||
+      isDebugModalOpen ||
+      isQrScannerOpen ||
+      isBroadcastModalOpen ||
+      isGroupModalOpen ||
+      isNowPlayingModalOpen ||
+      isAvatarPickerOpen ||
+      isSoundModalOpen ||
+      isStatsModalOpen ||
+      isDeviceTransferOpen ||
+      isEncryptedBackupOpen ||
+      !!contactToDelete ||
+      isClearCacheConfirmOpen ||
+      !!viewingStory ||
+      !!editingContact ||
+      !!recoveryKeyDisplay ||
+      isSettingUpPasscode,
+    closeModals: () => {
+      setIsAddModalOpen(false);
+      setIsProfileModalOpen(false);
+      setIsStoryModalOpen(false);
+      setIsScheduleModalOpen(false);
+      setIsToolsModalOpen(false);
+      setIsDebugModalOpen(false);
+      setIsQrScannerOpen(false);
+      setIsBroadcastModalOpen(false);
+      setIsGroupModalOpen(false);
+      setIsNowPlayingModalOpen(false);
+      setIsAvatarPickerOpen(false);
+      setIsSoundModalOpen(false);
+      setIsStatsModalOpen(false);
+      setIsDeviceTransferOpen(false);
+      setIsEncryptedBackupOpen(false);
+      setContactToDelete(null);
+      setIsClearCacheConfirmOpen(false);
+      setViewingStory(null);
+      setEditingContact(null);
+      setRecoveryKeyDisplay(null);
+      setIsSettingUpPasscode(false);
+    },
+  };
+
+  // Initialize Native/Web Notifications, Notification-Tap Deep Linking, and Android Hardware Back Button
+  useEffect(() => {
+    initNotifications().catch(() => {});
+
+    const handleOpenFromNotif = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ pin?: string; groupId?: string }>).detail;
+      if (!detail) return;
+      if (detail.groupId) {
+        const targetGroup = stateRef.current.groups.find((g) => g.id === detail.groupId);
+        if (targetGroup) {
+          setIsGlobalOpen(false);
+          navAndBackRef.current.handleSelectGroup(targetGroup);
+        }
+      } else if (detail.pin) {
+        setIsGlobalOpen(false);
+        navAndBackRef.current.handleOpenOrAddPin(detail.pin);
+      }
+    };
+    window.addEventListener('lumo-open-chat', handleOpenFromNotif);
+
+    let backHandle: { remove: () => Promise<void> } | null = null;
+    let disposed = false;
+    try {
+      CapacitorApp.addListener('backButton', () => {
+        const nav = navAndBackRef.current;
+        if (nav.hasModalOpen) {
+          nav.closeModals();
+          return;
+        }
+        if (nav.isGlobalOpen) {
+          setIsGlobalOpen(false);
+          return;
+        }
+        if (nav.activeGroup) {
+          setActiveGroup(null);
+          setActiveGroupMessages([]);
+          return;
+        }
+        if (nav.activeContactPin) {
+          setActiveContactPin(null);
+          setIsPartnerTyping(false);
+          return;
+        }
+        CapacitorApp.minimizeApp().catch(() => {});
+      }).then((h) => {
+        if (disposed) {
+          h.remove().catch(() => {});
+        } else {
+          backHandle = h;
+        }
+      });
+    } catch {}
+
+    return () => {
+      disposed = true;
+      window.removeEventListener('lumo-open-chat', handleOpenFromNotif);
+      backHandle?.remove().catch(() => {});
+    };
+  }, []);
+
   // Block Contact
   const handleToggleBlock = () => {
     if (!activeContactPin) return;
@@ -3556,6 +3899,7 @@ export default function App() {
       id: `gm_${now}_${Math.random().toString(36).substring(2, 7)}`,
       senderPin: myPin,
       senderName: myName,
+      senderAvatarUrl: myAvatarUrl || undefined,
       text,
       time: formatClockTime(now),
       timestamp: now,
@@ -4176,9 +4520,13 @@ export default function App() {
           />
         )}
 
-        {/* Window Header */}
+        {/* Window Header (Hidden on mobile when inside a conversation for distraction-free WhatsApp/Telegram view) */}
         <Header
           pin={myPin}
+          myName={myName}
+          avatarId={avatarId}
+          avatarUrl={myAvatarUrl}
+          className={activeContact || activeGroup || isGlobalOpen ? 'hidden md:flex' : 'flex'}
           isOnline={shareOnlineStatus ? myPresence === 'online' : false}
           isConnected={mqttStatus === 'connected'}
           onlineCount={totalOnlineCount}
@@ -4215,6 +4563,7 @@ export default function App() {
               statusText={myStatus}
               presence={myPresence}
               avatarId={avatarId}
+              avatarUrl={myAvatarUrl}
               nowPlaying={nowPlaying}
               stories={stories}
               contacts={contacts}
@@ -4391,6 +4740,8 @@ export default function App() {
           <GlobalChatScreen
             myPin={myPin}
             myName={myName}
+            myAvatarId={avatarId}
+            myAvatarUrl={myAvatarUrl}
             contacts={contacts}
             groups={groups}
             messages={globalMessages}
@@ -4445,6 +4796,8 @@ export default function App() {
         currentName={myName}
         currentStatus={myStatus}
         currentPresence={myPresence}
+        currentAvatarId={avatarId}
+        currentAvatarUrl={myAvatarUrl}
         shareOnlineStatus={shareOnlineStatus}
         onClose={() => setIsProfileModalOpen(false)}
         onSave={handleSaveProfile}
@@ -4548,8 +4901,11 @@ export default function App() {
       <AvatarPickerModal
         isOpen={isAvatarPickerOpen}
         currentAvatar={avatarId}
+        currentAvatarUrl={myAvatarUrl}
+        userName={myName}
         onClose={() => setIsAvatarPickerOpen(false)}
         onSelect={handleSelectAvatar}
+        onSelectPhoto={handleSaveProfilePhoto}
       />
 
       <NotificationSoundModal
@@ -4592,6 +4948,7 @@ export default function App() {
           setMyPin('LV-NEW-USER');
           setMyName('Pengguna Baru');
           setMyStatus('Tersedia di Lumo');
+          setMyAvatarUrl('');
           setContacts([]);
           setGroups([]);
           setActiveContactPin(null);
@@ -4630,6 +4987,7 @@ export default function App() {
           setVaultSession(null);
           setMyPin('LV-NEW-USER');
           setMyName('Pengguna Baru');
+          setMyAvatarUrl('');
           setContacts([]);
           setGroups([]);
           setActiveContactPin(null);
