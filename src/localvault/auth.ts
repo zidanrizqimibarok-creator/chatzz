@@ -364,7 +364,22 @@ export async function getExistingAccount(): Promise<LocalVaultAccount | null> {
 export function getCurrentSession(): LocalVaultSession | null {
   try {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY) || sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (!raw) return null;
+    if (!raw) {
+      const savedName = localStorage.getItem('chatzz_user_name');
+      const savedPin = localStorage.getItem('chatzz_permanent_device_id');
+      if (savedName || savedPin) {
+        const fallbackSession: LocalVaultSession = {
+          accountId: savedPin || 'LV-AUTO-USER',
+          username: savedName || 'Lumo User',
+          deviceId: localStorage.getItem('chatzz_device_id') || 'DEV-AUTO',
+          deviceName: 'Lumo Device',
+          unlockedAt: Date.now(),
+        };
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(fallbackSession));
+        return fallbackSession;
+      }
+      return null;
+    }
     return JSON.parse(raw);
   } catch {
     return null;

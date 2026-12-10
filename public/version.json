@@ -1,8 +1,8 @@
 {
-  "version": "1.3.3",
-  "apkVersionCode": 133,
-  "apkDownloadUrl": "https://github.com/zidanrizqimibarok-creator/chatzz.id/releases/latest/download/Lumo-v1.3.3.apk",
+  "version": "1.3.4",
+  "apkVersionCode": 134,
+  "apkDownloadUrl": "https://github.com/zidanrizqimibarok-creator/chatzz.id/releases/latest/download/Lumo-v1.3.4.apk",
   "actionsUrl": "https://github.com/zidanrizqimibarok-creator/chatzz.id/actions",
-  "notes": "Pembaruan Lumo v1.3.3: Penyesuaian minSdkVersion = 26 (Android 8.0+) untuk kompatibilitas penuh dan optimal di Android 15 & Android 16.",
-  "timestamp": 1765360500000
+  "notes": "Pembaruan Lumo v1.3.4: Notifikasi instan langsung muncul di latar belakang seperti WhatsApp, nada dering notifikasi disesuaikan ke suara default sistem, dan pemulihan sesi otomatis setelah update (tanpa perlu masukin sandi lagi).",
+  "timestamp": 1765361000000
 }

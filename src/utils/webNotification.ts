@@ -81,6 +81,7 @@ async function ensureNativeChannel(): Promise<void> {
       vibration: true,
       lights: true,
       lightColor: '#0284c7',
+      sound: 'default',
     });
     nativeChannelReady = true;
   } catch {}

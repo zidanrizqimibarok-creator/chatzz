@@ -17,7 +17,7 @@ const variablesGradlePath = path.join(androidDir, 'variables.gradle');
 const keystoreSrcPath = path.join(rootDir, 'scripts/lumo-signing.keystore');
 const keystoreDestPath = path.join(appDir, 'lumo-signing.keystore');
 
-console.log('--- Configuring Android for Lumo v1.3.3 (Modern Android 15/16 Compatibility) ---');
+console.log('--- Configuring Android for Lumo v1.3.4 ---');
 
 // 1. Copy deterministic Lumo signing keystore so every APK update installs cleanly without signature conflict
 if (fs.existsSync(keystoreSrcPath) && fs.existsSync(appDir)) {
@@ -25,7 +25,7 @@ if (fs.existsSync(keystoreSrcPath) && fs.existsSync(appDir)) {
   console.log('✓ Deterministic Lumo signing keystore copied to android/app/lumo-signing.keystore.');
 }
 
-// 2. Optimize minSdkVersion in variables.gradle (Android 8.0+ / SDK 26 for flawless modern Android 15/16 compatibility)
+// 2. Optimize minSdkVersion in variables.gradle (Android 8.0+ / SDK 26 for modern Android 15/16 compatibility)
 if (fs.existsSync(variablesGradlePath)) {
   let varsGradle = fs.readFileSync(variablesGradlePath, 'utf8');
   varsGradle = varsGradle.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 26');
@@ -104,11 +104,11 @@ if (fs.existsSync(stringsXmlPath)) {
   console.log('✓ strings.xml set app_name to "Lumo".');
 }
 
-// 5. Configure Version 1.3.3 (versionCode 133) + Consistent v1/v2/v3 SigningConfig in android/app/build.gradle
+// 5. Configure Version 1.3.4 (versionCode 134) + Consistent v1/v2/v3 SigningConfig in android/app/build.gradle
 if (fs.existsSync(buildGradlePath)) {
   let gradle = fs.readFileSync(buildGradlePath, 'utf8');
-  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 133');
-  gradle = gradle.replace(/versionName\s+".*?"/, 'versionName "1.3.3"');
+  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 134');
+  gradle = gradle.replace(/versionName\s+".*?"/, 'versionName "1.3.4"');
 
   if (!gradle.includes('lumoSigning')) {
     const signingBlock = `    signingConfigs {
@@ -134,7 +134,7 @@ if (fs.existsSync(buildGradlePath)) {
   }
 
   fs.writeFileSync(buildGradlePath, gradle, 'utf8');
-  console.log('✓ build.gradle configured to Version 1.3.3 (versionCode 133) with v1+v2+v3 Lumo signing.');
+  console.log('✓ build.gradle configured to Version 1.3.4 (versionCode 134) with v1+v2+v3 Lumo signing.');
 }
 
 // 6. Add monochrome notification vector icon (ic_stat_lumo.xml) for Android notification bar
