@@ -1,8 +1,8 @@
 {
-  "version": "1.3.2",
-  "apkVersionCode": 132,
-  "apkDownloadUrl": "https://github.com/zidanrizqimibarok-creator/chatzz.id/releases/latest/download/Lumo-v1.3.2.apk",
+  "version": "1.3.3",
+  "apkVersionCode": 133,
+  "apkDownloadUrl": "https://github.com/zidanrizqimibarok-creator/chatzz.id/releases/latest/download/Lumo-v1.3.3.apk",
   "actionsUrl": "https://github.com/zidanrizqimibarok-creator/chatzz.id/actions",
-  "notes": "Pembaruan Lumo v1.3.2: Tampilan setelan baru bergaya WhatsApp/Telegram yang bersih & intuitif, perbaikan total layar putih/in-app update di Android, pengamanan pengiriman chat real-time, dan peningkatan ketahanan WebSocket saat bangun dari sleep.",
-  "timestamp": 1765359000000
+  "notes": "Pembaruan Lumo v1.3.3: Penyesuaian minSdkVersion = 26 (Android 8.0+) untuk kompatibilitas penuh dan optimal di Android 15 & Android 16.",
+  "timestamp": 1765360500000
 }

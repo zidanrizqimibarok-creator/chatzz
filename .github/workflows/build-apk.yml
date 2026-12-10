@@ -52,33 +52,33 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           mkdir -p ../release-apk
-          cp app/build/outputs/apk/debug/app-debug.apk ../release-apk/Lumo-v1.3.2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../release-apk/Lumo-v1.3.3.apk
           cp app/build/outputs/apk/debug/app-debug.apk ../release-apk/Lumo-latest.apk
 
       - name: Verify APK Signature, Alignment & Manifest
         run: |
           BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           echo "Using Android build-tools: $BUILD_TOOLS_DIR"
-          "$BUILD_TOOLS_DIR/zipalign" -c -v 4 release-apk/Lumo-v1.3.2.apk | tail -n 8
-          "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs release-apk/Lumo-v1.3.2.apk
-          "$BUILD_TOOLS_DIR/aapt2" dump badging release-apk/Lumo-v1.3.2.apk | head -n 30
-          unzip -l release-apk/Lumo-v1.3.2.apk | grep -E "META-INF/.*\.(RSA|DSA|EC|SF|MF)" || true
+          "$BUILD_TOOLS_DIR/zipalign" -c -v 4 release-apk/Lumo-v1.3.3.apk | tail -n 8
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs release-apk/Lumo-v1.3.3.apk
+          "$BUILD_TOOLS_DIR/aapt2" dump badging release-apk/Lumo-v1.3.3.apk | head -n 30
+          unzip -l release-apk/Lumo-v1.3.3.apk | grep -E "META-INF/.*\.(RSA|DSA|EC|SF|MF)" || true
 
       - name: Upload Lumo APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Lumo-APK-v1.3.2
-          path: release-apk/Lumo-v1.3.2.apk
+          name: Lumo-APK-v1.3.3
+          path: release-apk/Lumo-v1.3.3.apk
           if-no-files-found: error
 
       - name: Publish Direct Download APK Release (Optional)
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.2
-          name: Lumo v1.3.2
+          tag_name: v1.3.3
+          name: Lumo v1.3.3
           files: |
-            release-apk/Lumo-v1.3.2.apk
+            release-apk/Lumo-v1.3.3.apk
             release-apk/Lumo-latest.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
