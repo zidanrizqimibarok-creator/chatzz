@@ -56,7 +56,12 @@ class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const rootElement = document.getElementById('root')!;
+if (!(rootElement as any)._lumoRoot) {
+  (rootElement as any)._lumoRoot = ReactDOM.createRoot(rootElement);
+}
+
+(rootElement as any)._lumoRoot.render(
   <React.StrictMode>
     <ErrorBoundary>
       <App />
@@ -69,4 +74,3 @@ if ('serviceWorker' in navigator && window.isSecureContext && !isNativeApp()) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
-
