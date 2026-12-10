@@ -275,23 +275,44 @@ export const InAppUpdateModal: React.FC<Props> = ({ onShowToast }) => {
         <div className="space-y-2 pt-1">
           {needsApkUpgrade ? (
             <>
-              <a
-                href={apkDownloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ios-btn-primary w-full"
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    if ((window as any).Capacitor && (window as any).Capacitor.Plugins?.Browser) {
+                      (window as any).Capacitor.Plugins.Browser.open({ url: apkDownloadUrl });
+                    } else {
+                      window.open(apkDownloadUrl, '_system') || window.open(apkDownloadUrl, '_blank');
+                    }
+                  } catch {
+                    window.open(apkDownloadUrl, '_blank');
+                  }
+                  onShowToast('Mulai Mengunduh', 'Membuka tautan unduhan APK di browser eksternal...');
+                }}
+                className="ios-btn-primary w-full cursor-pointer"
               >
                 <i className="fa-solid fa-download text-xs"></i>
                 <span>Unduh Update APK v{latestVersion}</span>
-              </a>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(apkDownloadUrl).then(() => {
+                    onShowToast('Tautan Disalin', 'URL APK disalin ke clipboard.');
+                  });
+                }}
+                className="ios-btn-secondary w-full"
+              >
+                <i className="fa-regular fa-copy text-xs"></i>
+                <span>Salin Tautan APK</span>
+              </button>
               <a
                 href={actionsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ios-btn-secondary w-full"
+                className="text-[11px] text-sky-600 dark:text-sky-400 font-semibold hover:underline block pt-1"
               >
-                <i className="fa-brands fa-github text-xs"></i>
-                <span>Buka Build GitHub Actions</span>
+                Buka Build GitHub Actions →
               </a>
             </>
           ) : (

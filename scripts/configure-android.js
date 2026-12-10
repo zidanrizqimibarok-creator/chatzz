@@ -17,7 +17,7 @@ const variablesGradlePath = path.join(androidDir, 'variables.gradle');
 const keystoreSrcPath = path.join(rootDir, 'scripts/lumo-signing.keystore');
 const keystoreDestPath = path.join(appDir, 'lumo-signing.keystore');
 
-console.log('--- Configuring Android for Lumo v1.3.1 ---');
+console.log('--- Configuring Android for Lumo v1.3.2 ---');
 
 // 1. Copy deterministic Lumo signing keystore so every APK update installs cleanly without signature conflict
 if (fs.existsSync(keystoreSrcPath) && fs.existsSync(appDir)) {
@@ -104,11 +104,11 @@ if (fs.existsSync(stringsXmlPath)) {
   console.log('✓ strings.xml set app_name to "Lumo".');
 }
 
-// 5. Configure Version 1.3.1 (versionCode 131) + Consistent v1/v2/v3 SigningConfig in android/app/build.gradle
+// 5. Configure Version 1.3.2 (versionCode 132) + Consistent v1/v2/v3 SigningConfig in android/app/build.gradle
 if (fs.existsSync(buildGradlePath)) {
   let gradle = fs.readFileSync(buildGradlePath, 'utf8');
-  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 131');
-  gradle = gradle.replace(/versionName\s+".*?"/, 'versionName "1.3.1"');
+  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 132');
+  gradle = gradle.replace(/versionName\s+".*?"/, 'versionName "1.3.2"');
 
   if (!gradle.includes('lumoSigning')) {
     const signingBlock = `    signingConfigs {

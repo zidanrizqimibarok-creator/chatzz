@@ -4824,7 +4824,14 @@ export default function App() {
         autoLockOption={autoLockOption}
         accountId={myPin}
         deviceId={vaultSession?.deviceId}
+        accountName={myName}
+        accountStatus={myStatus}
+        avatarUrl={myAvatarUrl}
         onClose={() => setIsToolsModalOpen(false)}
+        onOpenProfile={() => {
+          setIsToolsModalOpen(false);
+          setIsProfileModalOpen(true);
+        }}
         onSelectTheme={handleSelectTheme}
         onToggleShareOnlineStatus={(val) => {
           setShareOnlineStatus(val);
