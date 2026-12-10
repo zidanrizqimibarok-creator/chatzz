@@ -1,8 +1,8 @@
 {
-  "version": "1.3.0",
-  "apkVersionCode": 130,
-  "apkDownloadUrl": "https://github.com/zidanrizqimibarok-creator/chatzz.id/releases/latest/download/Lumo-v1.3.0.apk",
+  "version": "1.3.1",
+  "apkVersionCode": 131,
+  "apkDownloadUrl": "https://github.com/zidanrizqimibarok-creator/chatzz.id/releases/latest/download/Lumo-v1.3.1.apk",
   "actionsUrl": "https://github.com/zidanrizqimibarok-creator/chatzz.id/actions",
-  "notes": "Pembaruan Lumo v1.3.0: Notifikasi native Android, sinkronisasi chat real-time tanpa refresh, foto profil, booting minimalis, tampilan obrolan bersih, dan update APK bertanda tangan konsisten.",
-  "timestamp": 1765353600000
+  "notes": "Pembaruan Lumo v1.3.1: Perbaikan tanda tangan APK (v1+v2+v3 & sertifikat valid 2020-2055) agar lolos parsing di semua Android, notifikasi native, chat real-time, foto profil & tampilan bersih.",
+  "timestamp": 1765355400000
 }

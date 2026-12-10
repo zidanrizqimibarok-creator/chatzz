@@ -17,7 +17,7 @@ const variablesGradlePath = path.join(androidDir, 'variables.gradle');
 const keystoreSrcPath = path.join(rootDir, 'scripts/lumo-signing.keystore');
 const keystoreDestPath = path.join(appDir, 'lumo-signing.keystore');
 
-console.log('--- Configuring Android for Lumo v1.3.0 ---');
+console.log('--- Configuring Android for Lumo v1.3.1 ---');
 
 // 1. Copy deterministic Lumo signing keystore so every APK update installs cleanly without signature conflict
 if (fs.existsSync(keystoreSrcPath) && fs.existsSync(appDir)) {
@@ -104,11 +104,11 @@ if (fs.existsSync(stringsXmlPath)) {
   console.log('✓ strings.xml set app_name to "Lumo".');
 }
 
-// 5. Configure Version 1.3.0 (versionCode 130) + Consistent SigningConfig in android/app/build.gradle
+// 5. Configure Version 1.3.1 (versionCode 131) + Consistent v1/v2/v3 SigningConfig in android/app/build.gradle
 if (fs.existsSync(buildGradlePath)) {
   let gradle = fs.readFileSync(buildGradlePath, 'utf8');
-  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 130');
-  gradle = gradle.replace(/versionName\s+".*?"/, 'versionName "1.3.0"');
+  gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 131');
+  gradle = gradle.replace(/versionName\s+".*?"/, 'versionName "1.3.1"');
 
   if (!gradle.includes('lumoSigning')) {
     const signingBlock = `    signingConfigs {
@@ -117,6 +117,9 @@ if (fs.existsSync(buildGradlePath)) {
             storePassword 'lumo2026android'
             keyAlias 'lumokey'
             keyPassword 'lumo2026android'
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
     buildTypes {
@@ -131,7 +134,7 @@ if (fs.existsSync(buildGradlePath)) {
   }
 
   fs.writeFileSync(buildGradlePath, gradle, 'utf8');
-  console.log('✓ build.gradle configured to Version 1.3.0 (versionCode 130) with deterministic Lumo signing.');
+  console.log('✓ build.gradle configured to Version 1.3.1 (versionCode 131) with v1+v2+v3 Lumo signing.');
 }
 
 // 6. Add monochrome notification vector icon (ic_stat_lumo.xml) for Android notification bar
